@@ -50,7 +50,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(blogPostingJsonLd(post)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(blogBreadcrumbJsonLd(post)) }} />
       {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(faq) }} />}
-      <Link href="/blog" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/blog" prefetch={false} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> Journal
       </Link>
       <article>
@@ -84,7 +84,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               className="h-auto w-full rounded-2xl bg-muted object-cover"
             />
             <figcaption className="mt-2 text-xs text-muted-foreground">
-              Photo: {post.photo.credit} · <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">Credits</Link>
+              Photo: {post.photo.credit} · <Link href="/credits" prefetch={false} className="underline underline-offset-2 hover:text-foreground">Credits</Link>
             </figcaption>
           </figure>
         )}
@@ -100,7 +100,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <p className="mt-2 text-base leading-7 text-muted-foreground">
             Get a free day-by-day {post.plannerCity} plan built from spots locals rate. Your first plan needs no account.
           </p>
-          <Link href={plannerHref(post.plannerCity)}
+          <Link href={plannerHref(post.plannerCity)} prefetch={false}
             className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             Plan a free {post.plannerCity} trip
           </Link>
@@ -112,7 +112,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <ul className="mt-3 grid gap-3">
             {related.map((p) => (
               <li key={p.slug}>
-                <Link href={`/blog/${p.slug}`} className="block min-h-11 rounded-2xl bg-surface p-4 shadow-surface hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <Link href={`/blog/${p.slug}`} prefetch={false} className="block min-h-11 rounded-2xl bg-surface p-4 shadow-surface hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                   <span className="block text-base font-medium text-foreground">{p.title}</span>
                   <span className="mt-1 block text-sm text-muted-foreground">{p.description}</span>
                 </Link>
