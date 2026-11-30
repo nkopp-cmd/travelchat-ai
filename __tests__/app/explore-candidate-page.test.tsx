@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase", () => ({ createSupabaseAdmin: mocks.admin }));
 vi.mock("@/lib/app-data/preview-itinerary-list", () => ({ isPreviewItineraryListCandidate: mocks.gate }));
 vi.mock("@/lib/app-data/preview-explore", () => ({ previewPublicItineraries: mocks.list, previewPopularCities: mocks.cities }));
 vi.mock("@/app/explore/explore-content", () => ({ ExploreContent: () => null }));
-import ExplorePage from "@/app/explore/page";
+import ExplorePage, { metadata } from "@/app/explore/page";
 import { ExploreContent } from "@/app/explore/explore-content";
 
 type Props = { itineraries: unknown[]; popularCities: string[] };
@@ -36,6 +36,11 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe("explore preview candidate page", () => {
+  it("uses the Explore base URL for canonical and share metadata", () => {
+    expect(metadata.alternates?.canonical).toBe("https://www.localley.io/explore");
+    expect(metadata.openGraph?.url).toBe(metadata.alternates?.canonical);
+  });
+
   it("reads public itineraries and cities from D1 without opening Supabase", async () => {
     const page = await ExplorePage({ searchParams: Promise.resolve({ city: "seoul", duration: "2-3", sort: "likes", data_candidate: "d1" }) });
     expect(mocks.gate).toHaveBeenCalledWith("localley-next-preview.nkopp.workers.dev", "d1");
