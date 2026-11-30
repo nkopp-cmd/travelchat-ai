@@ -154,6 +154,7 @@ VITEST_FILES=(
   __tests__/components/city-spot-directory-payload.test.tsx
   __tests__/components/city-trip-story-card.test.tsx
   __tests__/components/spot-journal-links.test.tsx
+  __tests__/components/post-planner-link.test.tsx
   __tests__/lib/weekly-post-topic.test.ts
   __tests__/lib/weekly-post-draft.test.ts
   __tests__/lib/weekly-post-gates.test.ts
@@ -617,6 +618,8 @@ ESLINT_FILES=(
   components/blog/city-trip-story-card.tsx
   components/blog/spot-journal-links.tsx
   __tests__/components/spot-journal-links.test.tsx
+  components/blog/post-planner-link.tsx
+  __tests__/components/post-planner-link.test.tsx
   __tests__/lib/blog.test.ts
   __tests__/lib/blog-related.test.ts
   __tests__/lib/blog-country-posts.test.ts
