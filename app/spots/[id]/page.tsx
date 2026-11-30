@@ -19,7 +19,7 @@ import { LazyReviewList } from "@/components/spots/lazy-review-list";
 import { VenueHeroPhoto, VenuePhotoThumbnails, VenueCardPhoto } from "@/components/spots/spot-photo-image";
 import { VenuePhotoProvider, type DirectPhotoCredit } from "@/components/spots/venue-photo-provider";
 import { SpotDetailMap } from "@/components/spots/spot-detail-map";
-import { SpotJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";
+import { SpotJsonLd, BreadcrumbJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
 import { pageMeta, shareImage } from "@/lib/seo/meta";
 import { spotMetaDescription, spotPageTitle } from "@/lib/seo/spot-card";
 import { spotSearchSnippet } from "@/lib/seo/spot-search-snippets";
@@ -582,6 +582,8 @@ export default async function SpotPage({
   const citySlug = inferSpotCitySlug(spot);
   const knownCity = citySlug ? city : null; // address fallback is not a planner city
   const primaryArea = getPrimaryArea(spot.location.address, city);
+  // SEO refresh FAQ: one visible answer per Search Console query (shared/seo/ARTICLE.md); never on a candidate preview.
+  const faq = candidate ? undefined : spotSearchSnippet(spot.id)?.faq;
   const [relatedSpots, guide, viralMentions, directory, indexableRows, offeredPlannerCities] = await Promise.all([
     candidate ? Promise.resolve([] as RelatedSpot[]) : timed("related", getRelatedSpots(spot, city)),
     candidate ? Promise.resolve(null) : spotGuide(spot.id),
@@ -652,6 +654,7 @@ export default async function SpotPage({
         url={`/spots/${id}`}
         localleyScore={spot.localleyScore}
       />
+      {faq && <FAQJsonLd items={faq} />}
       <BreadcrumbJsonLd
         items={[
           { name: "Home", url: "/" },
@@ -826,6 +829,18 @@ export default async function SpotPage({
             <PlanTripButton spotId={spot.id} spotName={spot.name} href={plan.href} testId="spot-plan-trip-nearby" label={plan.label} />
             <p className="mt-2 text-center text-sm text-muted-foreground">First plan free · no sign-up</p>
           </div>
+        )}
+
+        {faq && (
+          <section data-testid="spot-faq" className="space-y-4">
+            <h2 className="text-xl font-bold">Questions travellers ask</h2>
+            {faq.map((f) => (
+              <div key={f.question}>
+                <h3 className="font-semibold">{f.question}</h3>
+                <p className="mt-1 text-base leading-7 text-muted-foreground">{f.answer}</p>
+              </div>
+            ))}
+          </section>
         )}
 
         {!candidate && <LocalleySignup source="spot" city={citySlug ?? undefined} heading={knownCity ? `More ${knownCity} picks by email` : "The Localley newsletter"} />}
