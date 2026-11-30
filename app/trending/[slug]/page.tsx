@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
@@ -6,12 +7,16 @@ import { SpotCard } from "@/components/spots/spot-card";
 import { SpotCardEvents } from "@/components/spots/spot-card-events";
 import { Flame, Newspaper } from "@/components/ui/icons";
 import { fetchViralEvent } from "@/lib/viral/events";
-import { pageMeta } from "@/lib/seo/meta";
+import { getCityBySlug } from "@/lib/cities";
+import { pageMeta, shareImage } from "@/lib/seo/meta";
+import { isOwnSpotPhotoPath } from "@/lib/spots/own-photo";
 
 // Live public data, edge-cached for 5 minutes (cloudflare/opennext/edge-html-cache.ts).
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
+
+const findEvent = cache(fetchViralEvent);
 
 const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 function formatDate(date: string | null) {
@@ -20,18 +25,19 @@ function formatDate(date: string | null) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const data = await fetchViralEvent((await params).slug);
+  const data = await findEvent((await params).slug);
   if (!data) return { title: "Viral spots", robots: { index: false } };
   const { event, spots } = data;
   const title = `${event.label}: every spot`;
   const description = `${spots.length} ${spots.length === 1 ? "place" : "places"} from ${event.articleCount} news ${event.articleCount === 1 ? "report" : "reports"}, on a map you can add to your trip.`;
-  // pageMeta: og/twitter image + title (a bare openGraph without images dropped the root og:image). Default share
-  // image only: a Places photo URL would bill Google on every crawler fetch.
-  return pageMeta({ title, description, path: `/trending/${event.slug}` });
+  // Reuse a stored photo or the city hub photo to keep share crawlers off the Places photo route.
+  const photo = spots.map(({ spot }) => spot.ownPhoto).find((src) => src && isOwnSpotPhotoPath(src));
+  const image = shareImage([photo, getCityBySlug(event.citySlug)?.heroImage]);
+  return pageMeta({ title, description, path: `/trending/${event.slug}`, image });
 }
 
 export default async function ViralEventPage({ params }: Props) {
-  const data = await fetchViralEvent((await params).slug);
+  const data = await findEvent((await params).slug);
   if (!data || !data.spots.length) notFound();
   const { event, spots } = data;
   const jsonLd = {
