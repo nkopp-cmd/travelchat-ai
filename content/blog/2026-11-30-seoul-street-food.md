@@ -4,7 +4,7 @@ description: Best street food in Seoul: Gwangjang, Mangwon, Namdaemun and Tongin
 published: 2026-11-30
 updated: 2026-11-30
 photo: /media/spot/a855020b-e87e-4b9c-8477-cfe37b546e11/4a1b10860443b383fb15a99f8749057396a3ecb600364fe3e04257d241cd7906.webp
-photoAlt: A pan of red tteokbokki rice cakes cooking at a table in Sindang-dong Tteokbokki Town, Seoul
+photoAlt: A blue sign spanning the street at the entrance to Sindang-dong Tteokbokki Town in Seoul
 photoSize: 1280x853
 photoCredit: 이범수 · KOGL Type 1 · Korea Tourism Organization
 ---
