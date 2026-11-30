@@ -40,7 +40,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", state.fetch);
 });
 
-describe("generated preview accessibility (Push DI2)", () => {
+// axe.run in jsdom takes 2-6 s on a loaded CI runner (DD4 timed out at 5 s on 2026-11-30): allow 30 s.
+describe("generated preview accessibility (Push DI2)", { timeout: 30_000 }, () => {
   it("the stored trip with both save buttons and the email form has no serious or critical violation", async () => {
     storeGeneratedPreview(localStorage, plan);
     const { container } = view();
