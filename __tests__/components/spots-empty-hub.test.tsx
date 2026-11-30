@@ -1,12 +1,15 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "@/components/spots/spots-explorer";
 import type { FilterOptions, SpotsFilterState } from "@/lib/spots/types";
 
+const push = vi.fn();
+const searchParams = vi.fn(() => new URLSearchParams());
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   usePathname: () => "/spots/city/penang",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParams(),
 }));
 vi.mock("@/components/spots/spots-filter-bar", () => ({ SpotsFilterBar: () => <div>Filters</div> }));
 vi.mock("@/components/spots/spots-pagination", () => ({ SpotsPagination: () => null, spotsPageHref: () => "#" }));
@@ -21,6 +24,11 @@ const explorer = (totalCount: number, currentFilters: SpotsFilterState, hubCityN
 );
 
 describe("empty city hub (Push FI1)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    push.mockClear();
+  });
+
   it("shows the next step, not a filter hint, when the hub city has no spots", () => {
     render(explorer(0, filters(), "Penang"));
     expect(screen.getByRole("heading", { level: 2, name: "Plan your days in Penang" })).toBeTruthy();
@@ -29,10 +37,14 @@ describe("empty city hub (Push FI1)", () => {
     expect(screen.getByRole("link", { name: "Plan a free trip" }).getAttribute("href")).toBe("/itineraries/new");
     expect(screen.getByRole("link", { name: "Browse all spots" }).getAttribute("href")).toBe("/spots");
   });
-  it("keeps the filter hint when another filter emptied the list", () => {
-    render(explorer(0, filters({ category: "Food" }), "Penang"));
-    expect(screen.getAllByText("No spots found").length).toBeGreaterThan(0);
+  it("clears a search with no matches and keeps the city and selected view", () => {
+    searchParams.mockReturnValueOnce(new URLSearchParams("search=beach&sort=name&view=list&page=3"));
+    render(explorer(0, filters({ search: "beach" }), "Penang"));
+    expect(screen.getByRole("heading", { level: 2, name: "No spots found" })).toBeTruthy();
+    expect(screen.getAllByText("No spots found")).toHaveLength(1);
     expect(screen.queryByTestId("empty-hub-next-step")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear Penang filters" }));
+    expect(push).toHaveBeenCalledWith("/spots/city/penang?view=list", { scroll: false });
   });
   it("says 1 spot, not 1 spots", () => {
     render(explorer(1, filters(), "Nara"));

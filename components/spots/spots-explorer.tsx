@@ -369,14 +369,24 @@ export function SpotsExplorer({
                                 aria-hidden="true"
                             />
                         </div>
-                        <p className="text-xl font-semibold mb-2">No spots found</p>
-                        <p className="text-muted-foreground mb-4">
-                            Try adjusting your filters or search query
-                        </p>
                         {hasActiveFilters && (
-                            <Button onClick={clearFilters} variant="outline">
-                                Clear all filters
-                            </Button>
+                            <>
+                                <p className="text-muted-foreground mb-4">
+                                    Try a different search or clear your filters.
+                                </p>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        if (hubCityName) {
+                                            updateFilters({ category: null, score: null, search: null, sortBy: "score" });
+                                        } else {
+                                            clearFilters();
+                                        }
+                                    }}
+                                >
+                                    {hubCityName ? `Clear ${hubCityName} filters` : "Clear all filters"}
+                                </Button>
+                            </>
                         )}
                     </div>
                 )}
