@@ -1,6 +1,12 @@
 /brand/logo-v1-*
   Cache-Control: public, max-age=31536000, immutable
 
+/share/journal-v1.webp
+  Cache-Control: public, max-age=31536000, immutable
+
+/share/wanderlog-compare-v1.webp
+  Cache-Control: public, max-age=31536000, immutable
+
 /images/landing/seoul-preset-v1-*
   Cache-Control: public, max-age=31536000, immutable
 
