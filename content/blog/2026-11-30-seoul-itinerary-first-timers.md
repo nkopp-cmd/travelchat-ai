@@ -36,9 +36,9 @@ The first three days cover the old city: two palaces, the hanok lanes, the marke
 
 ### Day 1: Gyeongbokgung, Bukchon and Gwangjang Market
 
-Start at [Gyeongbokgung Palace](/spots/cbd403a4-1912-45b8-8ae1-fc13b4c2f1e5) when it opens, then walk to the [National Palace Museum](/spots/789a49f1-3142-49b3-96cb-ce7b684f156b) beside it. Adult entry to Gyeongbokgung costs 3,000 won, and visitors in a full hanbok enter free.
+Start at [Gyeongbokgung Palace](/spots/cbd403a4-1912-45b8-8ae1-fc13b4c2f1e5) when it opens, then walk to the [National Palace Museum](/spots/789a49f1-3142-49b3-96cb-ce7b684f156b) beside it. Admission costs 3,000 won for international visitors aged 19–64. The palace grants free admission to visitors wearing a qualifying hanbok.
 
-Walk east to [Bukchon Hanok Village](/spots/939f049d-86d8-4ae8-a5ce-1611ac8e7dcb). People live in these houses, so keep your voice low. In the central lanes, tourists may visit only from 10:00 to 17:00.
+Walk east to [Bukchon Hanok Village](/spots/939f049d-86d8-4ae8-a5ce-1611ac8e7dcb). People live in these houses, so keep your voice low. Tourists can visit the residential Red Zone around Bukchon-ro 11-gil from 10:00 to 17:00.
 
 Have dinner at [Gwangjang Market](/spots/7f258ce1-b46c-4ab7-96ce-02a5fe5d6b67): mung bean pancakes and gimbap at the stalls. End with the [Cheonggyecheon night walk](/spots/11107241-dfb3-4cfc-a0c5-d243630f07b8).
 
@@ -66,13 +66,15 @@ Spend the evening around [Hongdae Playground Street](/spots/3b06b8d0-6718-4616-b
 
 ## 5-day Seoul itinerary: a slow local day and a half day outside Seoul
 
-With a fifth day, slow down. Spend the morning in [Seochon Hanok Village](/spots/33a3b41d-206e-4228-963f-925756e3aa6e) and eat lunch at the [Tongin Market dosirak café](/spots/f738cbe0-5937-4af0-b244-a5f0970f181f), where you fill a lunch box with coins from the market stalls.
+Keep the fifth day open for a slower Seoul route or a half-day at Suwon Hwaseong Fortress. If you stay in Seoul, spend the morning in [Seochon Hanok Village](/spots/33a3b41d-206e-4228-963f-925756e3aa6e) and eat lunch at the [Tongin Market dosirak café](/spots/f738cbe0-5937-4af0-b244-a5f0970f181f), where you fill a lunch box with coins from the market stalls.
 
-In the afternoon, either walk and snack through [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202) near the Han River, or take a half-day guided DMZ tour if you did not do it on day 4. On a clear evening, go up the [Lotte World Tower observatory](/spots/e0749279-b03e-4cb2-97e8-859ce5e84c68) in Jamsil.
+Spend the afternoon at [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202) and walk to the Han River if the weather is clear. If you choose Suwon, take Line 1 to Suwon Station in the morning and catch a city bus from Exit 9 to Paldalmun Gate. See the south gate and choose one stretch of the fortress wall before returning to Seoul for dinner.
 
 With a week or more, add two or three days by the sea in Busan. The KTX from Seoul Station takes about 2.5 hours; see [things to do in Busan](/blog/things-to-do-in-busan) for beaches, markets and a 2-day plan.
 
 ## Seoul day by day: areas, stops and subway lines
+
+Start with the three central Seoul days. Add the Seongsu and Hongdae day if you have four days, or a slower day if you have five.
 
 | Day | Area | Main stops | Nearest subway | Closed on |
 | --- | --- | --- | --- | --- |
@@ -88,12 +90,21 @@ Closing days: Royal Palaces and Tombs Center, Korea Heritage Service, checked 30
 
 Buy a T-money card at the airport or at any convenience store, top it up with cash, and tap it on every subway train and bus. Signs and announcements in the subway are in English.
 
-From Incheon Airport, the AREX Express train runs nonstop to Seoul Station in 43 minutes from Terminal 1 and 51 minutes from Terminal 2, for 13,000 won per adult. The All-Stop train takes about 59 minutes from Terminal 1, costs 4,750 won with a transport card, and stops at Hongik University for Hongdae. Fares checked on the AREX site on 30 November 2026.
+From Incheon Airport, choose the Express for a reserved seat to Seoul Station. Choose the All-Stop train for a direct ride to Hongik University if you stay in Hongdae. Buy a separate ticket to board the Express.
+
+| Train to Seoul Station | From Terminal 1 | Adult fare, Terminal 1 | Adult fare, Terminal 2 |
+| --- | --- | --- | --- |
+| AREX Express | 43 min | ₩13,000 | ₩13,000 |
+| AREX All-Stop | About 59 min | ₩4,750 with a transport card | ₩5,350 with a transport card |
+
+Sources: Seoul Tourism Organization and AREX. Fares and journey times checked on 30 November 2026.
 
 ## First-timer mistakes to avoid in Seoul
 
+Check palace days and Bukchon hours before you set your route. Leave an open hour each day for a longer walk or meal.
+
 - Planning Gyeongbokgung on a Tuesday, or Changdeokgung and Deoksugung on a Monday.
-- Walking through Bukchon in the evening: tourists may visit the central lanes only from 10:00 to 17:00.
+- Going to the Bukchon Red Zone after 17:00. Tourist access resumes at 10:00 the next day.
 - Putting Seongsu, Gangnam and Hongdae on one day. They are far apart; keep one side of the city per day.
 - Taking only cards to the old markets. Many small stalls prefer cash.
 - Filling every hour. Leave room for one café or one long market meal each day.
@@ -128,10 +139,11 @@ Pro gives unlimited trips and chat edits to change any day of your plan. It cost
 
 Make this itinerary for your own dates in the [Seoul trip planner](/itineraries/new?city=Seoul). Your first trip each month is free. For unlimited trips and chat edits, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ways to start: ready-made [trip templates](/templates), all [Seoul spots](/spots), and how Localley compares in [Localley vs Wanderlog](/vs/wanderlog).
+More ways to start: ready-made [trip templates](/templates), all [Seoul spots](/spots/city/seoul), and how Localley compares in [Localley vs Wanderlog](/vs/wanderlog).
 
 ## Sources
 
 - Palace closing days and Gyeongbokgung fees: [Royal Palaces and Tombs Center, Korea Heritage Service](https://royal.khs.go.kr/ROYAL/contents/R702000000.do) and [admission fees](https://royal.khs.go.kr/ROYAL/contents/R703000000.do).
-- Airport train times and fares: [AREX Express](https://www.airportrailroad.com/train/express/introduce) and [AREX All-Stop fares](https://www.airportrailroad.com/train/normal/fare).
-- Bukchon visiting hours: Jongno District Office, Bukchon special management area (Red Zone) rules.
+- Airport train times and fares: [Visit Seoul’s airport transfer guide](https://english.visitseoul.net/airport-to-seoul), [AREX Express](https://www.airportrailroad.com/train/express/introduce) and [AREX All-Stop fares](https://www.airportrailroad.com/train/normal/fare).
+- [Seoul Metropolitan Government’s Bukchon Red Zone rules](https://english.seoul.go.kr/notice-on-restrictions-for-tourist-visits-to-bukchon-special-management-area-effective-from-november-2024/).
+- [Suwon City directions to Hwaseong Fortress](https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01/sw-visitsuwon-01-01/sw-visitsuwon-01-01-02.jsp).
