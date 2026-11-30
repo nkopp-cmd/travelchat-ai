@@ -253,5 +253,17 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(winter.description.length).toBeLessThanOrEqual(155);
     expect(blogPost("seoul-hidden-gems")!.body).toContain("](/blog/seoul-in-winter)");
   });
-});
 
+  it("the Tokyo hidden gems article carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
+    const tokyo = blogPost("tokyo-hidden-gems")!;
+    expect(postFaq(tokyo.body)).toHaveLength(5);
+    expect(tokyo.body).toContain("](/pricing)");
+    expect(tokyo.body).toContain("checked on 30 November 2026");
+    expect(tokyo.body).toContain("| Shibamata Taishakuten | Katsushika | 9:00–16:00 | Shibamata | ¥400 gallery and garden |");
+    expect(tokyo.plannerCity).toBe("Tokyo");
+    expect(tokyo.title.length).toBeLessThanOrEqual(60);
+    expect(tokyo.description.length).toBeGreaterThanOrEqual(140);
+    expect(tokyo.description.length).toBeLessThanOrEqual(155);
+    expect(blogPost("paying-in-tokyo")!.body).toContain("](/blog/tokyo-hidden-gems)");
+  });
+});
