@@ -825,7 +825,13 @@ export default async function SpotPage({
           </section>
         )}
 
-        {!candidate && <SpotJournalLinks spotId={spot.id} />}
+        {!candidate && (
+          <SpotJournalLinks
+            spotId={spot.id}
+            city={knownCity && citySlug ? { name: knownCity, slug: citySlug } : null}
+            planCity={knownCity && offeredPlannerCities?.has(knownCity) ? knownCity : undefined}
+          />
+        )}
 
         {!candidate && (
           <div className="mx-auto w-full max-w-md">
