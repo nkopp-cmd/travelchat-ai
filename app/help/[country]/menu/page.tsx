@@ -71,7 +71,7 @@ export default async function HelpMenuPage({ params }: { params: Promise<{ count
       <PageHeader eyebrow={`${country.flag} ${country.name}`} eyebrowIcon={Utensils} title="Help me order this"
         lede="Take a photo of the menu. Read every dish in English, then show your choice to the staff." />
       <div id="menu-help" data-lang={country.language} className="mt-6">
-        <label className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-2xl bg-primary px-5 text-base font-semibold text-primary-foreground sm:w-auto">
+        <label className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-2xl bg-primary px-5 text-base font-semibold text-primary-foreground focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary sm:w-auto">
           Take a menu photo
           <input id="menu-file" type="file" accept="image/jpeg,image/png,image/webp,image/*" capture="environment" className="sr-only" />
         </label>

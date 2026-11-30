@@ -9,9 +9,8 @@
 //
 // Only pages with `initialRevalidateSeconds: false` qualify: they change only
 // on deploy, and the HTML ships in the same asset upload as its hashed chunks.
-// The bytes are copied unchanged, scripts included. The one exception is "/"
-// (CRITICAL_CSS_PAGES): its render-blocking stylesheets are replaced by inlined
-// critical CSS plus async full sheets (inlineCriticalCss below).
+// The bytes are copied unchanged except for the pages in CRITICAL_CSS_PAGES.
+// Their critical CSS is inlined and their full stylesheets load asynchronously.
 import assert from "node:assert/strict";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import Beasties from "beasties";
@@ -26,6 +25,7 @@ import { deferChunkScripts } from "./cf-defer-scripts.mjs";
 // so it stays on the Worker with the edge HTML cache (cloudflare/opennext/edge-html-cache.ts).
 // "Help me say this" phrase cards (app/help): force-static, one page per country in lib/help/phrases.ts.
 export const HELP_COUNTRY_SLUGS = ["korea", "japan", "thailand", "vietnam", "taiwan", "singapore"];
+const HELP_MENU_ROUTES = HELP_COUNTRY_SLUGS.map((slug) => `/help/${slug}/menu`);
 export const STATIC_PUBLIC_PAGES = {
   "/": "index.html",
   "/pricing": "pricing.html",
@@ -33,7 +33,7 @@ export const STATIC_PUBLIC_PAGES = {
   ...Object.fromEntries(HELP_COUNTRY_SLUGS.map((slug) => [`/help/${slug}`, `help/${slug}.html`])),
   ...Object.fromEntries(HELP_COUNTRY_SLUGS.map((slug) => [`/help/${slug}/pay`, `help/${slug}/pay.html`])),
   ...Object.fromEntries(HELP_COUNTRY_SLUGS.map((slug) => [`/help/${slug}/open`, `help/${slug}/open.html`])),
-  ...Object.fromEntries(HELP_COUNTRY_SLUGS.map((slug) => [`/help/${slug}/menu`, `help/${slug}/menu.html`])),
+  ...Object.fromEntries(HELP_MENU_ROUTES.map((route) => [route, `${route.slice(1)}.html`])),
   // Journal (app/blog): force-static, one page per content/blog post. The RSS route stays on the Worker.
   "/blog": "blog.html",
   ...Object.fromEntries(blogSlugs().map((slug) => [`/blog/${slug}`, `blog/${slug}.html`])),
@@ -53,8 +53,11 @@ export const STATIC_PUBLIC_PAGES = {
  * 1200 ms), held by the same three blocking sheets. No hero, so its scripts stay unchanged.
  * Other pages keep the exact bytes.
  * Push DR3: "/vs/wanderlog" too (text LCP, no hero, same blocking sheets).
+ * The Help menu uploader also has a text first view and uses the same blocking sheets.
  */
-export const CRITICAL_CSS_PAGES = new Set(["/", "/pricing", ...blogSlugs().map((slug) => `/blog/${slug}`), "/vs/wanderlog"]);
+export const CRITICAL_CSS_PAGES = new Set([
+  "/", "/pricing", ...HELP_MENU_ROUTES, ...blogSlugs().map((slug) => `/blog/${slug}`), "/vs/wanderlog",
+]);
 
 const STYLESHEET_LINK = /<link\b[^>]*\brel="stylesheet"[^>]*>/g;
 const hrefOf = (tag) => /\bhref="([^"]+)"/.exec(tag)?.[1] ?? null;
