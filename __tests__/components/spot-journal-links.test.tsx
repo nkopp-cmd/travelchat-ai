@@ -43,8 +43,30 @@ describe("spot -> Journal posts map (push FD3)", () => {
     expect(renderToStaticMarkup(<SpotJournalLinks spotId="00000000-0000-0000-0000-000000000000" />)).toBe("");
   });
 
-  it("the spot page renders the block", () => {
+  it("the spot page renders the block with its city and planner city", () => {
     const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
-    expect(src).toContain("<SpotJournalLinks spotId={spot.id} />");
+    expect(src).toMatch(/<SpotJournalLinks\s+spotId=\{spot\.id\}\s+city=/);
+    expect(src).toContain("offeredPlannerCities?.has(knownCity)");
+  });
+
+  it("push FG1: a spot without posts shows its city's guides, paying-in first, max 3, plus Plan it", () => {
+    const NONE = "00000000-0000-0000-0000-000000000000";
+    const bangkok = { name: "Bangkok", slug: "bangkok" };
+    const html = renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={bangkok} planCity="Bangkok" />);
+    expect(html).toContain("Bangkok guides from the Journal");
+    const hrefs = [...html.matchAll(/href="(\/blog\/[^"]+)"/g)].map((m) => m[1]);
+    expect(hrefs[0]).toBe("/blog/paying-in-bangkok");
+    expect(hrefs.length).toBeLessThanOrEqual(3);
+    expect(html).toContain('href="/itineraries/new?city=Bangkok"');
+    // no planner city -> no Plan it link; no city -> nothing
+    expect(renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={bangkok} />)).not.toContain("/itineraries/new");
+    expect(renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={null} />)).toBe("");
+  });
+
+  it("push FG1: a spot with its own posts keeps 'In the Journal' and no city fallback or Plan it", () => {
+    const html = renderToStaticMarkup(<SpotJournalLinks spotId={GWANGJANG} city={{ name: "Seoul", slug: "seoul" }} planCity="Seoul" />);
+    expect(html).toContain("In the Journal");
+    expect(html).not.toContain("guides from the Journal");
+    expect(html).not.toContain("/itineraries/new");
   });
 });
