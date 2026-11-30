@@ -229,4 +229,16 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(seoul.description.length).toBeGreaterThanOrEqual(140);
     expect(seoul.description.length).toBeLessThanOrEqual(155);
   });
+
+  it("the Seoul hidden gems article carries 5 FAQ items, a dated table and the pricing CTA", () => {
+    const gems = blogPost("seoul-hidden-gems")!;
+    expect(postFaq(gems.body)).toHaveLength(5);
+    expect(gems.body).toContain("](/pricing)");
+    expect(gems.body).toContain("checked on 30 November 2026");
+    expect(gems.plannerCity).toBe("Seoul");
+    expect(gems.title.length).toBeLessThanOrEqual(60);
+    expect(gems.description.length).toBeGreaterThanOrEqual(140);
+    expect(gems.description.length).toBeLessThanOrEqual(155);
+  });
 });
+
