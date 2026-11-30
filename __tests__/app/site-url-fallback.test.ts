@@ -22,8 +22,8 @@ describe("site URL fallback", () => {
       const hits = rules.filter((rule) => rule.re.test(url)).sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
       return hits[0]?.allow ?? true;
     };
-    for (const url of ["/spots/377bb2cb-1/tips", "/sign-up?redirect_url=%2Fspots%2Fx%2Ftips", "/sign-in?redirect_url=%2Fdashboard"]) expect(allowed(url), url).toBe(false);
-    for (const url of ["/", "/spots/377bb2cb-1", "/spots/city/seoul", "/blog/tips-for-seoul", "/sign-up", "/itineraries/new?city=Seoul"]) expect(allowed(url), url).toBe(true);
+    for (const url of ["/spots/377bb2cb-1/tips", "/sign-up?redirect_url=%2Fspots%2Fx%2Ftips", "/sign-in?redirect_url=%2Fdashboard", "/api/auth/get-session"]) expect(allowed(url), url).toBe(false);
+    for (const url of ["/", "/spots/377bb2cb-1", "/spots/city/seoul", "/blog/tips-for-seoul", "/sign-up", "/itineraries/new?city=Seoul", "/pricing", "/api/spots/377bb2cb-1/reviews", "/api/spots/377bb2cb-1/photos"]) expect(allowed(url), url).toBe(true);
   });
 
   it("slows SEO-tool crawlers and keeps them off share cards, but leaves search engines on the '*' rules (Push DM1)", () => {
