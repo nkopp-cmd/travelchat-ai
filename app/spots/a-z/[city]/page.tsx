@@ -48,6 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: `All ${entries.length} spots in ${city.name}, A–Z`,
       description: cityAzDescription(city.name, city.country),
       path: cityAzPath(city.slug),
+      image: city.heroImage,
     }),
     ...(thin ? { robots: { index: false, follow: true } } : {}),
   };
