@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { TemplatePicker, getTemplateUrl } from "@/components/templates/template-picker";
@@ -57,6 +57,18 @@ describe("getTemplateUrl", () => {
 });
 
 describe("TemplatePicker", () => {
+  it("announces the selected pace when the filter changes", () => {
+    render(<TemplatePicker templates={templates} />);
+
+    const filters = within(screen.getByRole("group", { name: "Travel pace" }));
+    expect(filters.getByRole("button", { name: "All", pressed: true })).toBeTruthy();
+
+    fireEvent.click(filters.getByRole("button", { name: "Active" }));
+
+    expect(filters.getByRole("button", { name: "Active", pressed: true })).toBeTruthy();
+    expect(filters.getByRole("button", { name: "All", pressed: false })).toBeTruthy();
+  });
+
   it("keeps template cards compact and leaves room for the sticky mobile CTA", () => {
     render(<TemplatePicker templates={templates} />);
 
