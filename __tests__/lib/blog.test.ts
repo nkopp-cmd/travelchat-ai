@@ -240,5 +240,18 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(gems.description.length).toBeGreaterThanOrEqual(140);
     expect(gems.description.length).toBeLessThanOrEqual(155);
   });
+
+  it("the Seoul winter article carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
+    const winter = blogPost("seoul-in-winter")!;
+    expect(postFaq(winter.body)).toHaveLength(5);
+    expect(winter.body).toContain("](/pricing)");
+    expect(winter.body).toContain("checked on 30 November 2026");
+    expect(winter.body).toContain("| January | 2.1°C | −5.5°C |");
+    expect(winter.plannerCity).toBe("Seoul");
+    expect(winter.title.length).toBeLessThanOrEqual(60);
+    expect(winter.description.length).toBeGreaterThanOrEqual(140);
+    expect(winter.description.length).toBeLessThanOrEqual(155);
+    expect(blogPost("seoul-hidden-gems")!.body).toContain("](/blog/seoul-in-winter)");
+  });
 });
 
