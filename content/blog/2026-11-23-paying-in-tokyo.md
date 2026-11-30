@@ -70,7 +70,7 @@ Tipping is not customary. Pay the bill, including any stated service or table ch
 
 ### How can I plan payments around my itinerary?
 
-Match your payment options to the places you plan to visit: carry yen for cash-needed stops, and check card or wallet acceptance before ordering. You can [plan a Tokyo itinerary](/itineraries/new?city=Tokyo) and consider where you may want cash on hand.
+Match your payment options to the places you plan to visit: carry yen for cash-needed stops, and check card or wallet acceptance before ordering. You can [plan a Tokyo itinerary](/itineraries/new?city=Tokyo) and consider where you may want cash on hand. For quieter local streets where small shops often take cash, see [Tokyo hidden gems](/blog/tokyo-hidden-gems).
 
 ## Sources
 
