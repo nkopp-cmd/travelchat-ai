@@ -3,7 +3,7 @@
 // Stages: read top spots from D1 -> KTO gallery search -> download -> quality gate (size, sharpness, dHash dedupe)
 // -> subscription vision check (codex exec, $0) -> webp -> R2 upload (--upload) -> manifest.
 // The spot_photos insert waits for the 'kto' source CHECK (NEEDS.md "NEED commons photos"); it is not done here.
-// Usage: node scripts/photos/kto-harvest.mjs --out <dir> [--city Seoul] [--limit 200] [--review] [--upload]
+// Usage: node scripts/photos/kto-harvest.mjs --out <dir> [--city Seoul] [--limit 200] [--review] [--upload] [--ids <file of spot ids>]
 // Order per spot: Korean name (stored, else from the EngService2 row with the same English name) -> gallery search
 // -> KorService2 searchKeyword2 (+ detailImage2) -> EngService2 nearby.
 // Env: KTO_SERVICE_KEY (gallery + EngService2), DATA_GO_KR_PROJECT_KEY (KorService2; KTO_SERVICE_KEY is not
@@ -13,6 +13,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { parseIdList } from "./commons-harvest-lib.mjs";
 import {
     KTO_LICENCE, dHash, isDuplicate, ktoCredit, matchGallery, qualityProblems, reviewPrompt, reviewSaysYes,
     matchTour, searchKeywords, spotPhotoKey, TOUR_RADIUS_M, matchKor, korDetailImages, koreanNameFromEng, KOR_RADIUS_M,
@@ -38,6 +39,8 @@ const MAX_CALLS = Number(option("max-calls", "900"));
 const city = option("city", "Seoul");
 const limit = Number(option("limit", "200"));
 const outDir = option("out");
+// --ids <file>: only these spots of --city (comma or newline list), e.g. guide pages that wait for an own photo.
+const ids = option("ids") ? parseIdList(fs.readFileSync(option("ids"), "utf8")) : null;
 if (!outDir || !/^[A-Za-z]+$/.test(city) || !(limit > 0 && limit <= 2000)) {
     console.error("usage: kto-harvest.mjs --out <dir> [--city Seoul] [--limit 200] [--review] [--upload]");
     process.exit(2);
@@ -53,7 +56,7 @@ function wrangler(...rest) {
 }
 
 function topSpots() {
-    const sql = `SELECT id, name, category, latitude, longitude FROM spots WHERE visible = 1 AND city = '${city}' ORDER BY trending_score DESC, localley_score DESC LIMIT ${limit}`;
+    const sql = `SELECT id, name, category, latitude, longitude FROM spots WHERE visible = 1 AND city = '${city}'${ids ? ` AND id IN (${ids.map((id) => `'${id}'`).join(",")})` : ""} ORDER BY trending_score DESC, localley_score DESC LIMIT ${limit}`;
     const rows = JSON.parse(wrangler("d1", "execute", "localley-app", "--remote", "--json", "--command", sql))[0].results;
     return rows.map((row) => {
         let name = {};
