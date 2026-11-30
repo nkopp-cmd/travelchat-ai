@@ -174,7 +174,7 @@ export function PricingPlans({ hero, initialPlannerLimit = null }: { hero: React
                     {checkoutClosed && (
                         <div role="status" data-testid="pricing-checkout-closed" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-raised px-4 py-3 text-sm text-foreground">
                             <p>Checkout closed. You were not charged. Pick a plan below when you are ready.</p>
-                            <Link href="/itineraries/new" className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">Plan a free trip</Link>
+                            <Link prefetch={false} href="/itineraries/new" className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">Plan a free trip</Link>
                         </div>
                     )}
                     <section className="grid gap-6 py-8 md:grid-cols-[1fr_320px] md:items-end lg:py-12">
