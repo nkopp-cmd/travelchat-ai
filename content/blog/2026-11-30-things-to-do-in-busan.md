@@ -114,7 +114,7 @@ Yes. Open the [Busan trip planner](/itineraries/new?city=Busan), choose your dat
 
 Put these Busan spots into a day-by-day route in the [Busan trip planner](/itineraries/new?city=Busan). Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: ready-made [trip templates](/templates), all [Busan spots](/spots), the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) and [how to pay in Seoul](/blog/paying-in-seoul), which also works for cards and cash in Busan.
+More ideas: ready-made [trip templates](/templates), all [Busan spots](/spots/city/busan), the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) and [how to pay in Seoul](/blog/paying-in-seoul), which also works for cards and cash in Busan.
 
 ## Sources
 
