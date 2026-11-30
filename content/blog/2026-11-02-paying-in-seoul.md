@@ -21,7 +21,7 @@ Cash matters most at markets: before you go, browse [Localley's Seoul spot guide
 
 ## Cash: keep a small reserve
 
-You still need cash for traditional markets, street food stalls, small rural businesses and topping up a physical transit card.
+You still need cash for traditional markets, street food stalls, small rural businesses and topping up a physical transit card. For what to eat at the markets and typical stall prices, see [Seoul street food](/blog/seoul-street-food).
 
 - Carry **KRW 50,000–100,000** a day for food and market purchases.
 - Ask for small notes: **KRW 1,000, 5,000 and 10,000**. Market stalls often cannot change a KRW 50,000 note.
