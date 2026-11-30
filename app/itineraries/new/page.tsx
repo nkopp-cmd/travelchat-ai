@@ -18,7 +18,7 @@ export const metadata: Metadata = pageMeta({
   socialTitle: "Localley free trip planner",
   description: "Pick a city and get a free day-by-day plan built from spots locals rate: Seoul, Tokyo, Osaka, Bangkok, Singapore and more. Your first plan needs no account.",
   path: "/itineraries/new",
-  image: `${SITE_URL}/share/free-trip-planner-v1.webp`,
+  image: `${SITE_URL}/share/photo-v2-free-trip-planner.webp`,
 });
 
 const plannerJsonLd = {

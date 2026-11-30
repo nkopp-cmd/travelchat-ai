@@ -23,7 +23,7 @@ export const metadata: Metadata = pageMeta({
   title: "Help me say this",
   description: "Show-to-staff phrase cards in Korean, Japanese, Thai, Vietnamese and Chinese for travellers in Asia.",
   path: "/help",
-  image: `${SITE_URL}/share/help-phrases-v1.webp`,
+  image: `${SITE_URL}/share/photo-v2-help-phrases.webp`,
 });
 
 export const dynamic = "force-static";
