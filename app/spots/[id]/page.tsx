@@ -72,6 +72,7 @@ import { PreviewSaveSpotButton } from "@/components/spots/preview-save-spot-butt
 import { previewSavedSpotActor } from "@/lib/app-data/preview-saved-spot-actor";
 import { previewSpotPageData } from "@/lib/app-data/preview-spot-page";
 import { plannerCities } from "@/lib/cities-catalog";
+import { SpotJournalLinks } from "@/components/blog/spot-journal-links";
 
 const LIQUID_CARD =
   "rounded-lg bg-surface/[0.86] backdrop-blur-xl";
@@ -823,6 +824,8 @@ export default async function SpotPage({
             ) : null}
           </section>
         )}
+
+        {!candidate && <SpotJournalLinks spotId={spot.id} />}
 
         {!candidate && (
           <div className="mx-auto w-full max-w-md">

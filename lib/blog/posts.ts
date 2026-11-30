@@ -127,6 +127,29 @@ export function blogPlannerCities(posts: readonly BlogPost[] = BLOG_POSTS): stri
   return [...new Set(posts.flatMap((p) => (p.plannerCity ? [p.plannerCity] : [])))];
 }
 
+const SPOT_LINK = /\]\(\/spots\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})[)#?]/g;
+
+/** FD3: spot id -> the posts whose body links /spots/<id>, newest first, each post once. Pure: built from the bundled post bodies. */
+export function spotJournalMap(posts: readonly BlogPost[] = BLOG_POSTS): Map<string, BlogPost[]> {
+  const map = new Map<string, BlogPost[]>();
+  const sorted = [...posts].sort((a, b) => b.published.localeCompare(a.published));
+  for (const post of sorted) {
+    for (const id of new Set(Array.from(post.body.matchAll(SPOT_LINK), (m) => m[1]))) {
+      const list = map.get(id);
+      if (list) list.push(post); else map.set(id, [post]);
+    }
+  }
+  return map;
+}
+
+let bundledSpotJournal: Map<string, BlogPost[]> | undefined;
+
+/** FD3: the Journal posts that link one spot (at most limit), from the bundled posts; no DB call. */
+export function spotJournalPosts(spotId: string, limit = 4, posts?: readonly BlogPost[]): BlogPost[] {
+  const map = posts ? spotJournalMap(posts) : (bundledSpotJournal ??= spotJournalMap());
+  return (map.get(spotId.toLowerCase()) ?? []).slice(0, limit);
+}
+
 /** Trip-story plan T7: the newest trip-story post (own illustration + planner link) for one city, for its city pages. */
 export function cityTripStory(cityName: string, posts: readonly BlogPost[] = BLOG_POSTS): BlogPost | undefined {
   return posts
