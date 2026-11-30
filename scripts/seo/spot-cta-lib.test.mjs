@@ -7,7 +7,7 @@ test("spotIdOf reads only /spots/<id>", () => {
   assert.equal(spotIdOf("https://www.localley.io/spots/02802b01-1431-4efa-9a10-658d531abbb3"), "02802b01-1431-4efa-9a10-658d531abbb3");
   assert.equal(spotIdOf("https://www.localley.io/spots/abc/"), "abc");
   assert.equal(spotIdOf("https://www.localley.io/spots/abc/og"), null);
-  assert.equal(spotIdOf("https://www.localley.io/spots?city=seoul"), null);
+  assert.equal(spotIdOf("https://www.localley.io/spots/city/seoul"), null);
   assert.equal(spotIdOf("not a url"), null);
 });
 

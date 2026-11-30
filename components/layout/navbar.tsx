@@ -45,7 +45,7 @@ export function Navbar() {
   const isLanding = pathname === "/";
   // Push AF3: phones show "Join free" (only one action fits next to Sign in); the visitor returns to this page after sign-up.
   const joinTarget = !pathname || /^\/(?:sign-in|sign-up)(?:\/|$)/.test(pathname) ? "/" : pathname;
-  // Push BR2: the query (/spots?city=tokyo) is read from location on intent, so the edge HTML stays static (no
+  // Push BR2: the query (/spots?sort=new) is read from location on intent, so the edge HTML stays static (no
   // useSearchParams bailout). It counts only for the path it was read on; a stale query never follows a navigation.
   const [seenQuery, setSeenQuery] = useState<{ path: string; search: string } | null>(null);
   const readQuery = () => { const { pathname: path, search } = window.location; if (seenQuery?.path !== path || seenQuery.search !== search) setSeenQuery({ path, search }); };

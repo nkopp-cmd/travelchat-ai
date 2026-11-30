@@ -32,7 +32,7 @@ export function homeGuideSpots(rows: readonly SitemapSpotRow[], limit = 12): Hom
  */
 export function homeHubLinks(rows: readonly SitemapSpotRow[], hubs: readonly string[] = []) {
   return ENABLED_CITIES.filter((city) => (hubs.length ? hubs.includes(city.name) : hubIndexable(rows, city.name)))
-    .map(({ name, slug }) => ({ name, href: `/spots?city=${slug}`, azHref: `/spots/a-z/${encodeURIComponent(slug)}` }));
+    .map(({ name, slug }) => ({ name, href: `/spots/city/${slug}`, azHref: `/spots/a-z/${encodeURIComponent(slug)}` }));
 }
 
 /**

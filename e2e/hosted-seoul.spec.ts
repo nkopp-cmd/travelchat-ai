@@ -111,7 +111,7 @@ for (const width of [390, 900, 1440]) {
         return { ...response, ...await shot("landing") };
       });
       await check("Seoul map 24 real pins and tiles", async () => {
-        const response = await navigate("/spots?city=seoul&view=map");
+        const response = await navigate("/spots/city/seoul?view=map");
         expect(response.status).toBe(200);
         await expect(page.getByRole("button", { name: "Map view", exact: true })).toHaveAttribute("aria-pressed", "true");
         const map = pinMap(page.getByRole("region", { name: "Discovery map", exact: true }));
@@ -174,7 +174,7 @@ for (const width of [390, 900, 1440]) {
         return { filteredPins: count, searchedPins, names, search: name, ...await shot("filtered-search") };
       });
       await check("service worker scope and second map load", async () => {
-        await navigate("/spots?city=seoul&view=map");
+        await navigate("/spots/city/seoul?view=map");
         const map = pinMap(page.getByRole("region", { name: "Discovery map", exact: true }));
         await expect.poll(() => pinnedTotal(map)).toBe(24);
         const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => ({ scope: r.scope, script: r.active?.scriptURL })));

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CityDirectoryEntry } from "@/lib/spots/city-directory";
 
-// Push CB2: the full A-Z list moved off the /spots?city= hub to /spots/a-z/<city>. The hub's first paint waits for
+// Push CB2: the full A-Z list moved off the city hub to /spots/a-z/<city>. The hub's first paint waits for
 // its whole HTML, and every spot UUID cost bytes twice (HTML + RSC payload).
 const CATEGORIES = ["Cafe", "Food", "Bar", "Shopping", null] as const;
 const entries: CityDirectoryEntry[] = Array.from({ length: 480 }, (_, i) => ({

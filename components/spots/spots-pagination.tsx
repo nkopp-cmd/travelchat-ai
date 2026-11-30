@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { spotsListingHref } from "@/lib/spots/hub-url";
 import type React from "react";
 
 interface SpotsPaginationProps {
@@ -20,6 +21,8 @@ export function spotsPageHref(pathname: string, search: string, page: number): s
     const params = new URLSearchParams(search);
     if (page <= 1) params.delete("page");
     else params.set("page", String(page));
+    // Push FF1: a legacy /spots?city= listing builds its page links on the path hub.
+    if (pathname === "/spots") return spotsListingHref(params);
     const query = params.toString();
     return query ? `${pathname}?${query}` : pathname;
 }

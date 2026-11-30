@@ -10,7 +10,7 @@ photoCredit: Korea Tourism Organization / 니오타니 스튜디오 (KOGL Type 1
 ---
 Seoul is one of the easiest cities in Asia to pay in. A foreign Visa or Mastercard works in most shops, cafés, convenience stores and taxis. A few places still need cash, and the transit card is a separate step. This guide tells you what to carry, where cash still matters and what to say at the counter.
 
-Cash matters most at markets: before you go, browse [Localley's Seoul spot guide](/spots?city=seoul) or open a market page such as [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202), [Songpa-dong Traditional Market](/spots/b95aa4bc-1f50-4ff1-a0e5-9c3dcc6a047d), [Jegi-dong Herbal Medicine Market](/spots/96bcfa8e-f46d-4fd8-b140-12db5d5678e8) or [Dongdaemun Design Plaza Night Market](/spots/60585537-cdae-491f-a518-6b75c231927e).
+Cash matters most at markets: before you go, browse [Localley's Seoul spot guide](/spots/city/seoul) or open a market page such as [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202), [Songpa-dong Traditional Market](/spots/b95aa4bc-1f50-4ff1-a0e5-9c3dcc6a047d), [Jegi-dong Herbal Medicine Market](/spots/96bcfa8e-f46d-4fd8-b140-12db5d5678e8) or [Dongdaemun Design Plaza Night Market](/spots/60585537-cdae-491f-a518-6b75c231927e).
 
 ## Cards: your main way to pay
 

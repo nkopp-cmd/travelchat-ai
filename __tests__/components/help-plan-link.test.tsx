@@ -58,7 +58,7 @@ describe("help guide link to the free planner", () => {
 
   it("gives the indexed /help page crawl paths to the Ring-1 city hubs and the templates", () => {
     const html = renderToStaticMarkup(<HelpPage />);
-    for (const href of ["/spots?city=seoul", "/spots?city=tokyo", "/spots?city=bangkok", "/spots?city=singapore", "/templates"]) {
+    for (const href of ["/spots/city/seoul", "/spots/city/tokyo", "/spots/city/bangkok", "/spots/city/singapore", "/templates"]) {
       expect(html).toContain(`href="${href}"`);
     }
   });
@@ -68,7 +68,7 @@ describe("help guide link to the free planner", () => {
     const html = renderToStaticMarkup(<HelpPage />);
     for (const city of ["seoul", "tokyo", "bangkok", "singapore"]) {
       expect(html).toContain(`href="/spots/a-z/${city}"`);
-      expect(html).toContain(`href="/spots?city=${city}"`);
+      expect(html).toContain(`href="/spots/city/${city}"`);
     }
   });
 });

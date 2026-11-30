@@ -6,11 +6,11 @@
 
 - [Home](https://www.localley.io/): what Localley does and where to start.
 - [Local spots](https://www.localley.io/spots): browse rated local spots by city and category.
-- [Seoul spots](https://www.localley.io/spots?city=seoul): local spots in Seoul.
-- [Tokyo spots](https://www.localley.io/spots?city=tokyo): local spots in Tokyo.
-- [Bangkok spots](https://www.localley.io/spots?city=bangkok): local spots in Bangkok.
-- [Singapore spots](https://www.localley.io/spots?city=singapore): local spots in Singapore.
-- [Taipei spots](https://www.localley.io/spots?city=taipei): local spots in Taipei.
+- [Seoul spots](https://www.localley.io/spots/city/seoul): local spots in Seoul.
+- [Tokyo spots](https://www.localley.io/spots/city/tokyo): local spots in Tokyo.
+- [Bangkok spots](https://www.localley.io/spots/city/bangkok): local spots in Bangkok.
+- [Singapore spots](https://www.localley.io/spots/city/singapore): local spots in Singapore.
+- [Taipei spots](https://www.localley.io/spots/city/taipei): local spots in Taipei.
 
 ## Travel help
 

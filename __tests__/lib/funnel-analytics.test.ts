@@ -8,7 +8,7 @@ describe("funnel analytics", () => {
     const origin = "https://www.localley.io";
     expect(funnelSource("", origin)).toBe("direct");
     expect(funnelSource("https://www.localley.io/", origin)).toBe("home");
-    expect(funnelSource("https://www.localley.io/spots?city=seoul", origin)).toBe("spots");
+    expect(funnelSource("https://www.localley.io/spots/city/seoul", origin)).toBe("spots");
     expect(funnelSource("https://www.localley.io/pricing", origin)).toBe("pricing");
     expect(funnelSource("https://www.localley.io/itineraries", origin)).toBe("other");
     expect(funnelSource("https://news.example/?q=private", origin)).toBe("other");

@@ -6,15 +6,15 @@ const A = "f242e187-56ee-4cc8-9736-52f4ea46aebc";
 
 test("internalLinks keeps same-site page paths, drops api, assets and other hosts", () => {
   const html = `<a href="/spots/a-z/seoul">x</a><a class="c" href="https://www.localley.io/spots/${A}#top">y</a>
-    <a href="/spots?city=tokyo&amp;page=2">z</a><a href="https://example.com/x">e</a><a href="/api/x">a</a><a href="/og.png">i</a><a href="/blog/">b</a>`;
-  assert.deepEqual([...internalLinks(html)].sort(), ["/blog", "/spots/a-z/seoul", `/spots/${A}`, "/spots?city=tokyo&page=2"]);
+    <a href="/spots/city/tokyo?view=list&amp;page=2">z</a><a href="https://example.com/x">e</a><a href="/api/x">a</a><a href="/og.png">i</a><a href="/blog/">b</a>`;
+  assert.deepEqual([...internalLinks(html)].sort(), ["/blog", "/spots/a-z/seoul", "/spots/city/tokyo?view=list&page=2", `/spots/${A}`]);
 });
 
 test("pageType classifies city lists and spot pages", () => {
   assert.equal(pageType(`/spots/${A}`), "spot");
   assert.equal(pageType("/spots/a-z/ho-chi-minh"), "city");
-  assert.equal(pageType("/spots?city=seoul"), "city");
-  assert.equal(pageType("/spots?city=seoul&page=2"), "other");
+  assert.equal(pageType("/spots/city/seoul"), "city");
+  assert.equal(pageType("/spots/city/seoul?page=2"), "other");
   assert.equal(pageType("/blog"), "other");
 });
 

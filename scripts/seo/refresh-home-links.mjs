@@ -43,7 +43,7 @@ async function main() {
     const hub = names.get(slug);
     if (!hub) throw new Error(`hub ${slug} is not in lib/cities.ts`);
     hubs.push(hub);
-    rows.push(...hubRows(await get(`${SITE}/spots?city=${slug}`), hub, lastmods));
+    rows.push(...hubRows(await get(`${SITE}/spots/city/${slug}`), hub, lastmods));
   }
   if (rows.length < 12) throw new Error(`only ${rows.length} rows; refusing to write a thin snapshot`);
   const out = path.join(ROOT, "lib/seo/home-links.snapshot.json");

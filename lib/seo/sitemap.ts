@@ -31,7 +31,7 @@ export function pageEntries(spotRows: readonly SitemapSpotRow[] = [], trending: 
   // Push CL4: each indexable hub also lists its A-Z page (same noindex rule as app/spots/a-z/[city]).
   const cities = ENABLED_CITIES.filter((city) => hubIndexable(spotRows, city.name)).flatMap((city) => {
     const lastmod = newest(spotRows.filter((row) => row.hub === city.name));
-    return [{ loc: `${SITE}/spots?city=${city.slug}`, lastmod }, { loc: `${SITE}/spots/a-z/${encodeURIComponent(city.slug)}`, lastmod }];
+    return [{ loc: `${SITE}/spots/city/${city.slug}`, lastmod }, { loc: `${SITE}/spots/a-z/${encodeURIComponent(city.slug)}`, lastmod }];
   });
   return [
     { loc: SITE }, { loc: `${SITE}/spots`, lastmod: newest(spotRows) }, ...cities, { loc: `${SITE}/trending` }, ...trendingEntries(trending),

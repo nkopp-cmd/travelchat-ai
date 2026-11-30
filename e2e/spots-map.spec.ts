@@ -25,7 +25,7 @@ for (const viewport of viewports) {
     });
 
     try {
-      await page.goto("/spots?city=seoul&view=map", { waitUntil: "domcontentloaded" });
+      await page.goto("/spots/city/seoul?view=map", { waitUntil: "domcontentloaded" });
       const mapToggle = page.getByRole("button", { name: "Map view", exact: true });
       await expect(mapToggle).toHaveAttribute("aria-pressed", "true");
       const discovery = page.getByRole("region", { name: "Discovery map", exact: true });

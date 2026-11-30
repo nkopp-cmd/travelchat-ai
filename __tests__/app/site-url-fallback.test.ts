@@ -23,7 +23,7 @@ describe("site URL fallback", () => {
       return hits[0]?.allow ?? true;
     };
     for (const url of ["/spots/377bb2cb-1/tips", "/sign-up?redirect_url=%2Fspots%2Fx%2Ftips", "/sign-in?redirect_url=%2Fdashboard"]) expect(allowed(url), url).toBe(false);
-    for (const url of ["/", "/spots/377bb2cb-1", "/spots?city=seoul", "/blog/tips-for-seoul", "/sign-up", "/itineraries/new?city=Seoul"]) expect(allowed(url), url).toBe(true);
+    for (const url of ["/", "/spots/377bb2cb-1", "/spots/city/seoul", "/blog/tips-for-seoul", "/sign-up", "/itineraries/new?city=Seoul"]) expect(allowed(url), url).toBe(true);
   });
 
   it("slows SEO-tool crawlers and keeps them off share cards, but leaves search engines on the '*' rules (Push DM1)", () => {
@@ -46,8 +46,8 @@ describe("site URL fallback", () => {
   });
 
   it("gives every page a self canonical, og:image and a bounded description", () => {
-    const meta = pageMeta({ title: "Local spots in Seoul", description: "x".repeat(80), path: "/spots?city=seoul" });
-    expect(meta.alternates?.canonical).toBe("https://www.localley.io/spots?city=seoul");
+    const meta = pageMeta({ title: "Local spots in Seoul", description: "x".repeat(80), path: "/spots/city/seoul" });
+    expect(meta.alternates?.canonical).toBe("https://www.localley.io/spots/city/seoul");
     expect(pageMeta({ title: "Home", absoluteTitle: true, description: "d", path: "/" }).alternates?.canonical).toBe("https://www.localley.io/");
     expect(JSON.stringify(meta.openGraph)).toContain("https://");
     expect(meta.title).toEqual({ absolute: "Local spots in Seoul | Localley" });

@@ -11,6 +11,7 @@ import { CityQuickFilters } from "@/components/spots/city-quick-filters";
 import { CityConditions } from "@/components/spots/city-conditions";
 import { getCityBySlug } from "@/lib/cities";
 import { withHubCity } from "@/lib/spots/hub-city";
+import { cityHubPath } from "@/lib/spots/hub-url";
 import { plannerCities } from "@/lib/cities-catalog";
 import { hubIndexable, spotsHubHeading } from "@/lib/seo/spot-indexable";
 import { sitemapSpotRows } from "@/lib/seo/sitemap-spots";
@@ -41,11 +42,11 @@ import { socialSpotSubmissionsAvailable } from "@/lib/social-submissions-availab
 import { CityTourCards } from "@/components/booking/bookable-card";
 import { resolveViatorDestinationId, viatorClient } from "@/lib/viator";
 
-// City hubs (/spots?city=<slug>) are sitemap URLs: their canonical keeps the city; other filters fold to the hub.
+// City hubs (/spots/city/<slug>, Push FF1) are sitemap URLs: their canonical is the hub path; other filters fold to it.
 function spotsHub(params: SpotsFilterParams) {
     const city = params.city ? getCityBySlug(params.city) : undefined;
     return city
-        ? { city, path: `/spots?city=${encodeURIComponent(city.slug)}` }
+        ? { city, path: cityHubPath(city.slug) }
         : { city: undefined, path: "/spots" };
 }
 
@@ -83,7 +84,7 @@ async function CityTours({ city }: { city: string }) {
     return activities.length ? <CityTourCards city={city} activities={activities} /> : null;
 }
 
-interface SpotsPageProps {
+export interface SpotsPageProps {
     searchParams: Promise<SpotsFilterParams>;
 }
 
@@ -170,7 +171,7 @@ async function SpotsContent({
  * - search: free text search
  * - page: pagination
  *
- * Example: /spots?city=seoul&category=Food&page=2
+ * Example: /spots/city/seoul?category=Food&page=2 (app/spots/city/[city] passes the path city in)
  */
 export default async function SpotsPage({ searchParams }: SpotsPageProps) {
     // Filter options are cached (10 min) and SpotsContent needs them too, so the shell waits for no extra round trip.

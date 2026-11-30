@@ -176,10 +176,10 @@ describe("hub index gate (F4)", () => {
 
   it("lists only hubs with enough guide spots in the pages sitemap", () => {
     const urls = pageEntries([...rows("Seoul", MIN_HUB_SPOTS), ...rows("Tokyo", 2)]).map((e) => e.loc);
-    expect(urls).toContain("https://www.localley.io/spots?city=seoul");
-    expect(urls).not.toContain("https://www.localley.io/spots?city=tokyo");
+    expect(urls).toContain("https://www.localley.io/spots/city/seoul");
+    expect(urls).not.toContain("https://www.localley.io/spots/city/tokyo");
     expect(urls).toContain("https://www.localley.io/spots");
-    expect(pageEntries().map((e) => e.loc)).toContain("https://www.localley.io/spots?city=tokyo");
+    expect(pageEntries().map((e) => e.loc)).toContain("https://www.localley.io/spots/city/tokyo");
   });
 });
 

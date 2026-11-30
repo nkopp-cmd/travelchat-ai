@@ -14,10 +14,10 @@ import { payingPosts } from "@/lib/blog/posts";
 // /help is one of the two pages Google indexes (GSC 2026-11-21): give it crawl paths to the Ring-1 city hubs and
 // the template picker, the entry pages of the planner (Push BK3).
 const HELP_HUB_LINKS = [
-  { href: "/spots?city=seoul", label: "Seoul" },
-  { href: "/spots?city=tokyo", label: "Tokyo" },
-  { href: "/spots?city=bangkok", label: "Bangkok" },
-  { href: "/spots?city=singapore", label: "Singapore" },
+  { href: "/spots/city/seoul", label: "Seoul" },
+  { href: "/spots/city/tokyo", label: "Tokyo" },
+  { href: "/spots/city/bangkok", label: "Bangkok" },
+  { href: "/spots/city/singapore", label: "Singapore" },
 ] as const;
 
 export const metadata: Metadata = pageMeta({

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Orphan check (L3, weekend-sprint-20261114): every spot URL in the live sitemap must be linked from a crawlable page.
 // Usage: node scripts/seo/orphan-check.mjs [--base https://www.localley.io] [--deep]
-//   default: crawl /, /spots, every /spots?city=<slug> hub found on those pages or in the sitemap, and the
+//   default: crawl /, /spots, every /spots/city/<slug> hub found on those pages or in the sitemap, and the
 //            /spots/a-z/<slug> list pages those hubs link (Push CB2).
 //   --deep:  also crawl the spot pages themselves (nearby links) for ids the hubs miss.
 // Exit 0 with "orphans=0", else exit 1 and print the orphan ids.
@@ -29,9 +29,9 @@ for (const loc of index) allLocs.push(...(loc.endsWith(".xml") ? sitemapLocs(awa
 const sitemapIds = spotIdsFromUrls(allLocs);
 
 const hubPaths = new Set(["/", "/spots"]);
-for (const loc of allLocs) { const u = new URL(loc); if (u.pathname === "/spots" && u.searchParams.get("city")) hubPaths.add(`/spots?city=${u.searchParams.get("city")}`); }
+for (const loc of allLocs) { const u = new URL(loc); if (/^\/spots\/city\/[a-z0-9-]+$/.test(u.pathname)) hubPaths.add(u.pathname); }
 const seed = await get(`${base}/`);
-for (const m of seed.matchAll(/href="\/spots\?city=([a-z-]+)"/g)) hubPaths.add(`/spots?city=${m[1]}`);
+for (const m of seed.matchAll(/href="\/spots\/city\/([a-z-]+)"/g)) hubPaths.add(`/spots/city/${m[1]}`);
 
 const linked = new Set();
 let pages = 0;

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // docs/DESIGN.md: selection controls (filters, chips, toggles, clear) must never jump the page to the top.
 // Run against prod with PLAYWRIGHT_BASE_URL=https://www.localley.io; skips when the catalog has no filters.
 test("spots filters keep the scroll position", async ({ page }) => {
-  await page.goto("/spots?city=seoul");
+  await page.goto("/spots/city/seoul");
   await page.addStyleTag({ content: "html,body{scroll-behavior:auto!important}" });
   const clear = page.getByRole("button", { name: /clear filters/i }).first();
   test.skip(!(await clear.isVisible().catch(() => false)), "no filter UI (catalog unavailable)");

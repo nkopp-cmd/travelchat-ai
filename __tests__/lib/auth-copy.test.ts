@@ -209,14 +209,14 @@ describe("authBackLink (Push BS2 + BS4)", () => {
     it.each([
         ["/pricing", "/pricing", "Back to pricing"],
         ["/pricing?checkout=pro-monthly", "/pricing", "Back to pricing"],
-        ["/spots?city=tokyo&category=cafe", "/spots", "Back to Explore"],
+        ["/spots/city/tokyo?category=cafe", "/spots/city/tokyo", "Back to Explore"],
         ["/explore", "/explore", "Back to Explore"],
         ["/blog", "/blog", "Back to the blog"],
         ["/blog/paying-in-seoul#tips", "/blog/paying-in-seoul", "Back to the article"],
     ])("links %s back to %s without the query", (target, href, label) => {
         expect(authBackLink(target)).toEqual({ href, label });
     });
-    it.each(["/pricing", "/spots?city=tokyo", "/blog/paying-in-seoul", "/itineraries/preview?continue=save", "/spots/abc?continue=save-spot:abc", "/spots/abc/tips"])(
+    it.each(["/pricing", "/spots/city/tokyo", "/blog/paying-in-seoul", "/itineraries/preview?continue=save", "/spots/abc?continue=save-spot:abc", "/spots/abc/tips"])(
         "keeps %s same-origin and query-free", (target) => {
             const back = authBackLink(target);
             expect(back).not.toBeNull();

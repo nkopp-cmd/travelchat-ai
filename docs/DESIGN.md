@@ -309,7 +309,7 @@ This is input collection and recovery. The current generation API still uses dur
 | Existing view | Shared renderer |
 | --- | --- |
 | `/spots` grid and list | `SpotsExplorer` uses `SpotCard`, including compact list mode |
-| `/spots?city=seoul` and other city filters | The same `SpotsExplorer` and `SpotCard` |
+| `/spots/city/seoul` and other city filters | The same `SpotsExplorer` and `SpotCard` |
 | Selected spot on the catalog map | `SpotsMap` uses `SpotCard` |
 | Weekly results in either catalog | `WeeklyTrendingSpots` uses `SpotCard` |
 

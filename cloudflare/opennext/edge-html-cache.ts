@@ -2,7 +2,7 @@
  * Edge cache for public HTML.
  *
  * "/" and "/pricing" are static prerenders; "/spots" and its enabled-city
- * variants ("/spots?city=seoul") render per request but only from anonymous
+ * city hubs ("/spots/city/seoul") render per request but only from anonymous
  * catalog reads. A spot detail page ("/spots/<uuid>") is the same: its server HTML
  * reads only public spot data, and the save, review and photo controls load on the client. The auth pages render the same form for every visitor (the
  * form reads its query on the client, and middleware never redirects them
@@ -102,10 +102,13 @@ export function edgeTtlSeconds(pathname: string): number | undefined {
   if (isSitemap(pathname)) return SITEMAP_TTL_SECONDS;
   if (SPOT_MEDIA_PATH.test(pathname)) return SPOT_MEDIA_TTL_SECONDS;
   if (CREDITS_CITY_PATH.test(pathname) || SPOTS_AZ_PATH.test(pathname)) return CREDITS_TTL_SECONDS;
+  if (SPOTS_CITY_HUB_PATH.test(pathname)) return EDGE_HTML_TTL_SECONDS["/spots"];
   return VIRAL_EVENT_PATH.test(pathname) || PIN_CARD_PATH.test(pathname) ? LIVE_DETAIL_TTL_SECONDS : undefined;
 }
 
-// The only query the edge keys on: one enabled-city slug, so the key set stays bounded.
+// A city hub (app/spots/city/[city], Push FF1): one enabled city, so the key set stays bounded. Same TTL as /spots.
+export const SPOTS_CITY_HUB_PATH = new RegExp(`^/spots/city/(?:${ENABLED_CITIES.map((city) => city.slug).join("|")})$`);
+// The only query the pin index keys on: one enabled-city slug, so the key set stays bounded.
 const EDGE_SPOTS_CITIES = new Set(ENABLED_CITIES.map((city) => city.slug));
 // List pages 2-99 in canonical form (page 1 has no param; no leading zero), so the key set stays bounded.
 const EDGE_SPOTS_PAGE = /^(?:[2-9]|[1-9]\d)$/;
@@ -210,16 +213,15 @@ function cacheableQuery(url: URL): boolean {
     const keys = [...url.searchParams.keys()];
     return keys.length === 1 && keys[0] === "city" && EDGE_SPOTS_CITIES.has(url.searchParams.get("city") ?? "");
   }
-  if (url.pathname !== "/spots") return false;
-  // An enabled city, the map or list view and/or a list page 2-99, each at most once (the view and the
-  // crawlable page links, Push DA2, are shared public pages too).
+  if (url.pathname !== "/spots" && !SPOTS_CITY_HUB_PATH.test(url.pathname)) return false;
+  // The map or list view and/or a list page 2-99, each at most once (the view and the crawlable page links,
+  // Push DA2, are shared public pages too). A ?city= query is never cached: /spots?city=<slug> 301s to the
+  // path hub (Push FF1), and the redirect must not hide behind a cached copy.
   const keys = [...url.searchParams.keys()];
-  if (new Set(keys).size !== keys.length || keys.some((key) => key !== "city" && key !== "view" && key !== "page")) return false;
-  const city = url.searchParams.get("city");
+  if (new Set(keys).size !== keys.length || keys.some((key) => key !== "view" && key !== "page")) return false;
   const view = url.searchParams.get("view");
   const page = url.searchParams.get("page");
-  return (city === null || EDGE_SPOTS_CITIES.has(city)) && (view === null || EDGE_SPOTS_VIEWS.has(view))
-    && (page === null || EDGE_SPOTS_PAGE.test(page));
+  return (view === null || EDGE_SPOTS_VIEWS.has(view)) && (page === null || EDGE_SPOTS_PAGE.test(page));
 }
 
 export function edgeCacheKey(request: Request, version: string): Request {
@@ -229,7 +231,7 @@ export function edgeCacheKey(request: Request, version: string): Request {
   if (QUERY_FREE_PATHS.has(url.pathname)) return new Request(`${url.origin}${url.pathname}?__edge=${encodeURIComponent(version)}`);
   const city = url.searchParams.get("city");
   const view = url.searchParams.get("view");
-  const page = url.pathname === "/spots" ? url.searchParams.get("page") : null;
+  const page = url.pathname === "/spots" || SPOTS_CITY_HUB_PATH.test(url.pathname) ? url.searchParams.get("page") : null;
   const redirect = AUTH_PATHS.has(url.pathname) ? url.searchParams.get("redirect_url") : null;
   const variant = url.pathname === "/api/cities" ? "&minSpots=1"
     : redirect ? `&redirect_url=${encodeURIComponent(redirect)}`

@@ -36,8 +36,10 @@ describe("weekly shared cards in city catalogs", () => {
     render(<WeeklyTrendingSpots items={items} citySlug={citySlug} />);
     const target = new URL(screen.getByRole("link", { name: "See all" }).getAttribute("href")!, "https://www.localley.io");
     expect(target.origin).toBe("https://www.localley.io");
-    expect(target.pathname).toBe("/spots");
-    expect(Object.fromEntries(target.searchParams)).toEqual({ sort: "trending", city: citySlug });
+    // Push FF1: a valid slug moves into the path hub; anything else stays an encoded ?city= query.
+    const valid = /^[a-z0-9-]+$/.test(citySlug);
+    expect(target.pathname).toBe(valid ? `/spots/city/${citySlug}` : "/spots");
+    expect(Object.fromEntries(target.searchParams)).toEqual(valid ? { sort: "trending" } : { sort: "trending", city: citySlug });
     expect(target.hash).toBe("#spot-results");
   });
   it("keeps the unfiltered catalog link global", () => {

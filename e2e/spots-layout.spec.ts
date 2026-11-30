@@ -136,7 +136,7 @@ test.describe("phone map chrome", () => {
       skipIfLocalSupabaseEnvMissing(baseURL);
       await page.setViewportSize(viewport);
       await page.route((url) => decodeURIComponent(url.href).includes("/api/places/photo"), (route) => route.abort("blockedbyclient"));
-      await page.goto("/spots?city=seoul&view=map", { waitUntil: "domcontentloaded" });
+      await page.goto("/spots/city/seoul?view=map", { waitUntil: "domcontentloaded" });
       await skipIfVercelProtectionPage(page);
 
       const discovery = page.getByRole("region", { name: "Discovery map", exact: true });
@@ -165,7 +165,7 @@ test.describe("spots responsive layout", () => {
     }) => {
       skipIfLocalSupabaseEnvMissing(baseURL);
       await page.setViewportSize(viewport);
-      await page.goto("/spots?city=seoul&score=5&sort=trending", {
+      await page.goto("/spots/city/seoul?score=5&sort=trending", {
         waitUntil: "load",
       });
       await skipIfVercelProtectionPage(page);
@@ -270,7 +270,7 @@ test.describe("spots responsive layout", () => {
     );
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/spots?city=seoul&score=5&sort=trending", {
+    await page.goto("/spots/city/seoul?score=5&sort=trending", {
       waitUntil: "load",
     });
     await skipIfVercelProtectionPage(page);

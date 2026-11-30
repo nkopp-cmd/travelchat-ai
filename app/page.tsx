@@ -116,7 +116,7 @@ export default function LandingPage() {
                 </Link>
               </Button>
               <Button asChild size="lg" className="h-12 flex-1 whitespace-nowrap rounded-lg bg-raised/90 px-4 sm:px-6 text-base sm:flex-none font-semibold text-foreground backdrop-blur-sm hover:bg-overlay">
-                <Link prefetch={false} href="/spots?city=seoul&view=map">
+                <Link prefetch={false} href="/spots/city/seoul?view=map">
                   Open the map
                 </Link>
               </Button>
@@ -223,7 +223,7 @@ export default function LandingPage() {
                 <Link
                   prefetch={false}
                   key={city.slug}
-                  href={`/spots?city=${city.slug}`}
+                  href={`/spots/city/${city.slug}`}
                   className="group relative min-h-[180px] overflow-hidden rounded-lg bg-surface transition"
                 >
                   {imageUrl && (

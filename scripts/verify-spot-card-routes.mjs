@@ -75,7 +75,7 @@ try {
   }
   browser = await chromium.launch({ headless: true });
   report.browser = browser.version();
-  for (const width of [360, 390, 430]) for (const routePath of ['/spots', '/spots?city=seoul', '/spots?city=seoul&view=list']) {
+  for (const width of [360, 390, 430]) for (const routePath of ['/spots', '/spots/city/seoul', '/spots/city/seoul?view=list']) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
     page = await context.newPage(); page.setDefaultTimeout(30_000); page.setDefaultNavigationTimeout(180_000);
     page.on('pageerror', error => report.errors.push(error.message));

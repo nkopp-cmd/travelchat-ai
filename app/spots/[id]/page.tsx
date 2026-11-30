@@ -660,7 +660,7 @@ export default async function SpotPage({
         items={[
           { name: "Home", url: "/" },
           { name: "Spots", url: "/spots" },
-          ...(knownCity && citySlug ? [{ name: knownCity, url: `/spots?city=${citySlug}` }] : []),
+          ...(knownCity && citySlug ? [{ name: knownCity, url: `/spots/city/${citySlug}` }] : []),
           { name: spot.name, url: `/spots/${id}` },
         ]}
       />
@@ -783,7 +783,7 @@ export default async function SpotPage({
             <div className="flex items-end justify-between gap-3">
               <h2 className="text-xl font-bold text-foreground">Nearby</h2>
               {citySlug ? (
-                <Link href={`/spots?city=${encodeURIComponent(citySlug)}`} className="text-sm font-semibold text-foreground hover:underline">
+                <Link href={`/spots/city/${encodeURIComponent(citySlug)}`} className="text-sm font-semibold text-foreground hover:underline">
                   More in {city}
                 </Link>
               ) : null}

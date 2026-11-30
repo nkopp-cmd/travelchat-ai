@@ -160,6 +160,7 @@ const routes = [
   "/spots/[id]/og",
   "/spots/[id]/tips",
   "/spots/a-z/[city]",
+  "/spots/city/[city]",
   "/spots/submissions",
   "/spots/submit",
   "/templates",

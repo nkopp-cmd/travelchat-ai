@@ -114,7 +114,7 @@ describe("public HTML edge cache", () => {
     expect(isEdgeCacheable(new Request("https://www.localley.io/trending/justin-bieber-seoul-2026-10?x=1"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/trending/Justin-Bieber"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/trending/a/b"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul"))).toBe(true);
     expect(isEdgeCacheable(new Request("https://www.localley.io/itineraries/new"))).toBe(true);
     expect(isEdgeCacheable(new Request("https://www.localley.io/itineraries/new?city=Seoul"))).toBe(true);
     expect(isEdgeCacheable(new Request("https://www.localley.io/itineraries/preview"))).toBe(true);
@@ -133,22 +133,24 @@ describe("public HTML edge cache", () => {
       expect(isEdgeCacheable(new Request(`https://www.localley.io${path}`, { headers: { cookie: "lly_hint=1" } }))).toBe(true);
     }
     expect(isEdgeCacheable(new Request("https://www.localley.io/reset-password"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=atlantis"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&category=Food"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&view=map"))).toBe(true);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?view=list&city=tokyo"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/atlantis"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?category=Food"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?view=map"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/tokyo?view=list"))).toBe(true);
     expect(isEdgeCacheable(new Request("https://www.localley.io/spots?view=map"))).toBe(true);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&view=grid"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&view=map&view=list"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&city=tokyo"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&view=map&category=Food"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=atlantis&view=map"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=Seoul"))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&page=2"))).toBe(true);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?page=21&city=tokyo&view=list"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?view=grid"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?view=map&view=list"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?city=tokyo"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?view=map&category=Food"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/atlantis?view=map"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/Seoul"))).toBe(false);
+    // Push FF1: the old query hubs 301 in the middleware, so they are never cached.
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?page=2"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/tokyo?page=21&view=list"))).toBe(true);
     expect(isEdgeCacheable(new Request("https://www.localley.io/spots?page=99"))).toBe(true);
     for (const bad of ["1", "0", "02", "100", "2.5", "-3", "x", "", "2&page=3"]) {
-      expect(isEdgeCacheable(new Request(`https://www.localley.io/spots?city=seoul&page=${bad}`))).toBe(false);
+      expect(isEdgeCacheable(new Request(`https://www.localley.io/spots/city/seoul?page=${bad}`))).toBe(false);
     }
     expect(isEdgeCacheable(new Request("https://www.localley.io/pricing?city=seoul"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/?utm=x"))).toBe(false);
@@ -204,53 +206,53 @@ describe("public HTML edge cache", () => {
     expect([...cache.store.keys()]).toEqual([`${spot}?__edge=v1`]);
     // Real keys still decide: a tracking key next to one keeps the old answer for that key.
     expect(isEdgeCacheable(new Request(`${spot}?data_candidate=d1&utm_source=x`))).toBe(false);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=seoul&utm_source=tiktok"))).toBe(true);
-    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?city=atlantis&fbclid=1"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?utm_source=tiktok"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/atlantis?fbclid=1"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/?utm_source=newsletter"))).toBe(true);
     expect(isEdgeCacheable(new Request("https://www.localley.io/sign-up?redirect_url=%2Fusers%2Fx&utm_source=x"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/itineraries/preview?payment=success&utm_source=x"))).toBe(false);
     // Lookalike keys are not tracking keys.
     expect(withoutTracking(new URL("https://www.localley.io/?utm=x&sid=1&utm_source=a")).search).toBe("?utm=x&sid=1");
-    expect(withoutTracking(new URL("https://www.localley.io/spots?city=seoul&gclid=1")).search).toBe("?city=seoul");
+    expect(withoutTracking(new URL("https://www.localley.io/spots/city/seoul?gclid=1")).search).toBe("");
   });
 
   it("renders a cacheable /spots city page from the cleaned URL, so a tracking value never lands in shared HTML", async () => {
     const cache = memoryCache();
-    const handler = vi.fn(async (request: Request) => new Response(`<html>${new URL(request.url).search}</html>`, {
+    const handler = vi.fn(async (request: Request) => new Response(`<html>${new URL(request.url).pathname}${new URL(request.url).search}</html>`, {
       status: 200, headers: { "content-type": "text/html" },
     }));
-    const miss = await serve(new Request("https://www.localley.io/spots?city=seoul&utm_source=tiktok&ttclid=T"), cache, handler);
-    expect(await miss.text()).toBe("<html>?city=seoul</html>");
-    const hit = await serve(new Request("https://www.localley.io/spots?city=seoul"), cache, handler);
+    const miss = await serve(new Request("https://www.localley.io/spots/city/seoul?utm_source=tiktok&ttclid=T"), cache, handler);
+    expect(await miss.text()).toBe("<html>/spots/city/seoul</html>");
+    const hit = await serve(new Request("https://www.localley.io/spots/city/seoul"), cache, handler);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
   it("keeps one entry per enabled city and view on /spots", async () => {
     const cache = memoryCache();
-    const handler = vi.fn(async (request: Request) => new Response(`<html>${new URL(request.url).search}</html>`, {
+    const handler = vi.fn(async (request: Request) => new Response(`<html>${new URL(request.url).pathname}${new URL(request.url).search}</html>`, {
       status: 200,
       headers: { "content-type": "text/html" },
     }));
-    await serve(new Request("https://www.localley.io/spots?city=seoul"), cache, handler);
-    await serve(new Request("https://www.localley.io/spots?city=tokyo"), cache, handler);
-    await serve(new Request("https://www.localley.io/spots?city=seoul&view=map"), cache, handler);
-    const map = await serve(new Request("https://www.localley.io/spots?view=map&city=seoul"), cache, handler);
+    await serve(new Request("https://www.localley.io/spots/city/seoul"), cache, handler);
+    await serve(new Request("https://www.localley.io/spots/city/tokyo"), cache, handler);
+    await serve(new Request("https://www.localley.io/spots/city/seoul?view=map"), cache, handler);
+    const map = await serve(new Request("https://www.localley.io/spots/city/seoul?view=map&utm_source=x"), cache, handler);
     expect(map.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(await map.text()).toBe("<html>?city=seoul&view=map</html>");
-    const seoul = await serve(new Request("https://www.localley.io/spots?city=seoul"), cache, handler);
+    expect(await map.text()).toBe("<html>/spots/city/seoul?view=map</html>");
+    const seoul = await serve(new Request("https://www.localley.io/spots/city/seoul"), cache, handler);
     expect(seoul.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(await seoul.text()).toBe("<html>?city=seoul</html>");
-    await serve(new Request("https://www.localley.io/spots?city=seoul&page=2"), cache, handler);
-    const page2 = await serve(new Request("https://www.localley.io/spots?page=2&city=seoul"), cache, handler);
+    expect(await seoul.text()).toBe("<html>/spots/city/seoul</html>");
+    await serve(new Request("https://www.localley.io/spots/city/seoul?page=2"), cache, handler);
+    const page2 = await serve(new Request("https://www.localley.io/spots/city/seoul?page=2&gclid=1"), cache, handler);
     expect(page2.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(await page2.text()).toBe("<html>?city=seoul&page=2</html>");
+    expect(await page2.text()).toBe("<html>/spots/city/seoul?page=2</html>");
     expect(handler).toHaveBeenCalledTimes(4);
     expect([...cache.store.keys()]).toEqual([
-      "https://www.localley.io/spots?__edge=v1&city=seoul",
-      "https://www.localley.io/spots?__edge=v1&city=tokyo",
-      "https://www.localley.io/spots?__edge=v1&city=seoul&view=map",
-      "https://www.localley.io/spots?__edge=v1&city=seoul&page=2",
+      "https://www.localley.io/spots/city/seoul?__edge=v1",
+      "https://www.localley.io/spots/city/tokyo?__edge=v1",
+      "https://www.localley.io/spots/city/seoul?__edge=v1&view=map",
+      "https://www.localley.io/spots/city/seoul?__edge=v1&page=2",
     ]);
   });
 
@@ -719,7 +721,7 @@ describe("public cache front", () => {
     // Push DT1: the other public pages whose cold-isolate HIT took 0.5-2.2 s through the main Worker.
     ["/sign-in?redirect_url=%2Fsettings", "/sign-in?redirect_url=%2Fsettings"],
     ["/forgot-password", "/forgot-password"],
-    ["/spots?city=seoul&view=map", "/spots?city=seoul&view=map"],
+    ["/spots/city/seoul?view=map", "/spots/city/seoul?view=map"],
     ["/spots/a-z/seoul", "/spots/a-z/seoul?fbclid=abc"],
     ["/spots/95116c7e-1234-4abc-8def-0123456789ab", "/spots/95116c7e-1234-4abc-8def-0123456789ab"],
     // Push DU2: the viral event pages and the photo credits.
@@ -751,7 +753,8 @@ describe("public cache front", () => {
       new Request(originUrl + "/itineraries/new", { method: "HEAD" }),
       new Request(originUrl + "/itineraries/new-old"),
       new Request(originUrl + "/sign-in", { headers: { cookie: "__Secure-better-auth.session_token=registered" } }),
-      new Request(originUrl + "/spots?city=nowhere"),
+      new Request(originUrl + "/spots?city=seoul"),
+      new Request(originUrl + "/spots/city/nowhere"),
       new Request(originUrl + "/spots/95116c7e-1234-4abc-8def-0123456789ab/og"),
       new Request(originUrl + "/spots/a-z/Seoul"),
       new Request(originUrl + "/spots/submit"),

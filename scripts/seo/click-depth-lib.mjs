@@ -20,7 +20,7 @@ export function internalLinks(html, origin = "https://www.localley.io") {
 /** Page type of a path, for the DK3 budget: city <= 2 clicks, spot <= 3. */
 export function pageType(path) {
   if (/^\/spots\/[0-9a-f-]{36}$/i.test(path)) return "spot";
-  if (/^\/spots\/a-z\/[a-z0-9-]+$/.test(path) || /^\/spots\?city=[a-z0-9-]+$/.test(path)) return "city";
+  if (/^\/spots\/a-z\/[a-z0-9-]+$/.test(path) || /^\/spots\/city\/[a-z0-9-]+$/.test(path)) return "city";
   return "other";
 }
 

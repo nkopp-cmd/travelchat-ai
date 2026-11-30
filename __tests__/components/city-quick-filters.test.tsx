@@ -23,7 +23,8 @@ describe("city quick filters", () => {
     render(<CityQuickFilters cities={cities} totalSpots={5555} />);
     fireEvent.click(screen.getByRole("link", { name: "Tokyo 4,321 spots" }));
     const target = new URL(push.mock.calls[0][0], "https://www.localley.io");
-    expect(Object.fromEntries(target.searchParams)).toEqual({ city: "tokyo", view: "list", category: "Food" });
+    expect(target.pathname).toBe("/spots/city/tokyo");
+    expect(Object.fromEntries(target.searchParams)).toEqual({ view: "list", category: "Food" });
     expect(push.mock.calls[0][1]).toEqual({ scroll: false });
   });
   it("clears the active city without losing other filters", () => {
@@ -35,7 +36,7 @@ describe("city quick filters", () => {
   it("gives each chip a crawlable href (Push CL4) and leaves modified clicks to the browser", () => {
     render(<CityQuickFilters cities={cities} totalSpots={5555} />);
     const tokyo = screen.getByRole("link", { name: "Tokyo 4,321 spots" });
-    expect(tokyo.getAttribute("href")).toBe("/spots?city=tokyo&view=list&category=Food");
+    expect(tokyo.getAttribute("href")).toBe("/spots/city/tokyo?view=list&category=Food");
     expect(screen.getByRole("link", { name: "Seoul 1,234 spots" }).getAttribute("href")).toBe("/spots?view=list&category=Food");
     const allowed = fireEvent.click(tokyo, { ctrlKey: true });
     expect(allowed).toBe(true);

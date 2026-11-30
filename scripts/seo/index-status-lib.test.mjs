@@ -83,9 +83,9 @@ import { PAGE_TYPES, coverageBucket, evenSample, gapMarkdown, gapTable, pageType
 
 test("pageType sorts the sitemap paths into the DK1 types", () => {
   assert.equal(pageType("/spots/0022dc9c-5f13-41fd-9940-38a190795704"), "spot");
-  assert.equal(pageType("/spots?city=seoul"), "city list");
+  assert.equal(pageType("/spots/city/seoul"), "city list");
   assert.equal(pageType("/spots/a-z/hong-kong"), "city list");
-  assert.equal(pageType("/spots?city=seoul&sort=local"), "other");
+  assert.equal(pageType("/spots/city/seoul?sort=local"), "other");
   assert.equal(pageType("/help/korea/pay"), "help");
   assert.equal(pageType("/blog"), "blog");
   assert.equal(pageType("/trending/x-seoul-2026-10"), "trending");

@@ -66,7 +66,7 @@ export default async function CitySpotsAzPage({ params }: Props) {
   const { city, entries } = list;
   const guides = cityGuideSpots(rows, city.name);
   const planCity = !offered || offered.has(city.name) ? city.name : null;
-  const hubPath = `/spots?city=${encodeURIComponent(city.slug)}`;
+  const hubPath = `/spots/city/${encodeURIComponent(city.slug)}`;
   const journal = cityJournalPosts(city);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:px-6">
