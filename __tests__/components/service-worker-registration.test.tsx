@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe("service worker registration", () => {
-    it.each(["success", "reject", "throw"])("registers silently and handles %s", async (outcome) => {
+    it.each(["success", "reject", "throw"])("keeps an existing worker current and handles %s", async (outcome) => {
         const failure = new Error("Registration blocked");
         const subscribe = vi.fn();
         const register = vi.fn(() => {
@@ -19,16 +19,30 @@ describe("service worker registration", () => {
             return Promise.resolve({ pushManager: { subscribe } });
         });
         const requestPermission = vi.fn();
-        vi.stubGlobal("navigator", { serviceWorker: { register } });
+        const getRegistration = vi.fn(async () => ({}));
+        vi.stubGlobal("navigator", { serviceWorker: { getRegistration, register } });
         vi.stubGlobal("Notification", { requestPermission });
         const log = vi.spyOn(console, "error").mockImplementation(() => {});
         const view = render(<><ServiceWorkerRegistration /><span>App remains usable</span></>);
         expect(view.getByText("App remains usable")).toBeTruthy();
         await act(async () => {});
+        expect(getRegistration).toHaveBeenCalledWith("/");
         expect(register).toHaveBeenCalledWith("/sw.js", { scope: "/" });
         expect(requestPermission).not.toHaveBeenCalled();
         expect(subscribe).not.toHaveBeenCalled();
         if (outcome !== "success") expect(log).toHaveBeenCalledWith("Service worker registration failed:", failure);
+    });
+
+    it("skips installation on a visit before push opt-in", async () => {
+        const getRegistration = vi.fn(async () => undefined);
+        const register = vi.fn();
+        vi.stubGlobal("navigator", { serviceWorker: { getRegistration, register } });
+
+        render(<ServiceWorkerRegistration />);
+        await act(async () => {});
+
+        expect(getRegistration).toHaveBeenCalledWith("/");
+        expect(register).not.toHaveBeenCalled();
     });
 
     it("does nothing when service workers are unsupported", () => {
