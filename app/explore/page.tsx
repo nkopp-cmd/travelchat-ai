@@ -9,11 +9,8 @@ import { AppBackground } from "@/components/layout/app-background";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageShell } from "@/components/layout/page-shell";
 import { Compass } from "@/components/ui/icons";
-import { absoluteUrl } from "@/lib/seo/meta";
 
 import type { Metadata } from "next";
-
-const shareArt = absoluteUrl("/share/explore-itineraries-v1.webp");
 
 export const metadata: Metadata = {
     title: "Explore Itineraries - Community Travel Plans | Localley",
@@ -23,13 +20,11 @@ export const metadata: Metadata = {
         title: "Explore Community Itineraries | Localley",
         description: "Browse travel itineraries created by our community. Find inspiration for your next adventure.",
         type: "website",
-        images: [{ url: shareArt, width: 1200, height: 630, alt: "Illustration of a map and notebook beside a train window" }],
     },
     twitter: {
         card: "summary_large_image",
         title: "Explore Community Itineraries | Localley",
         description: "Browse travel itineraries created by our community. Find inspiration for your next adventure.",
-        images: [shareArt],
     },
 };
 

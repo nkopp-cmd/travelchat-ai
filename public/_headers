@@ -1,9 +1,6 @@
 /brand/logo-v1-*
   Cache-Control: public, max-age=31536000, immutable
 
-/share/explore-itineraries-v1.webp
-  Cache-Control: public, max-age=31536000, immutable
-
 /share/photo-credits-v1.webp
   Cache-Control: public, max-age=31536000, immutable
 
