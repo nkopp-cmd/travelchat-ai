@@ -23,6 +23,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const image = postImage(post);
   const own = post.image ? undefined : post.photo ?? post.illustration;
   const size = own ? { width: own.width, height: own.height } : { width: 1200, height: 630 };
+  const alt = own?.alt ?? post.imageAlt;
+  const shareImage = { url: image, ...size, alt };
   // " | Localley" (11 chars) only when the whole title still fits 65 chars; long post titles stand alone.
   return {
     title: post.title.length + 11 <= 65 ? post.title : { absolute: clip(post.title, 65) },
@@ -30,9 +32,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     alternates: { canonical: postUrl(post), types: { "application/rss+xml": "https://www.localley.io/blog/rss.xml" } },
     openGraph: {
       title: post.title, description: post.description, url: postUrl(post), type: "article",
-      publishedTime: post.published, modifiedTime: post.updated, images: [{ url: image, ...size }],
+      publishedTime: post.published, modifiedTime: post.updated, images: [shareImage],
     },
-    twitter: { card: "summary_large_image", title: post.title, description: post.description, images: [image] },
+    twitter: { card: "summary_large_image", title: post.title, description: post.description, images: [shareImage] },
   };
 }
 

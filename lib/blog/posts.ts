@@ -11,6 +11,7 @@ export type BlogPost = {
   published: string;
   updated: string;
   image?: string;
+  imageAlt?: string;
   photo?: BlogPhoto;
   /** Trip-story plan T2: our own AI story image as the post's top image (4:5, no credit line). */
   illustration?: BlogIllustration;
@@ -102,7 +103,9 @@ export function parsePost(file: string, source: string): BlogPost {
   if (meta.updated < meta.published) throw new Error(`${file}: updated is before published`);
   return {
     slug: name[2], file, title: meta.title, description: meta.description,
-    published: meta.published, updated: meta.updated, image: meta.image || undefined, photo: parsePhoto(file, meta), illustration: parseIllustration(file, meta), body: match[2].trim(),
+    published: meta.published, updated: meta.updated,
+    image: meta.image || undefined, imageAlt: meta.imageAlt || undefined,
+    photo: parsePhoto(file, meta), illustration: parseIllustration(file, meta), body: match[2].trim(),
     plannerCity: postPlannerCity(match[2]),
   };
 }
