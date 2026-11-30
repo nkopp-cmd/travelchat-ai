@@ -32,21 +32,71 @@ const say=t=>{status.textContent=t};
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
 const link=(href,text,cls)=>{const a=el("a",cls,text);a.href=href;a.target="_blank";a.rel="noopener noreferrer";return a};
 const km=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1)+" km";
-async function load(lat,lng,label){say("Looking near "+label+"…");list.replaceChildren();
-try{const r=await fetch("/api/help/open?country="+country+"&lat="+lat.toFixed(3)+"&lng="+lng.toFixed(3));const d=await r.json();
-if(r.status===429){say("Too many searches. Try again in a minute.");return}
-if(d.status!=="ok"){say("Search is not available now. Try again later.");return}
-if(!d.spots.length){say("No Localley spots within 2 km of "+label+". Try a city below.");return}
-say(d.spots.length+" spots near "+label+". Tap \\u201cHours\\u201d to check if they are open.");
-for(const s of d.spots){const li=el("li","rounded-2xl bg-surface p-4 shadow-surface");
-const top=el("div","flex items-baseline justify-between gap-3");const name=el("a","font-semibold text-foreground hover:underline",s.name);name.href="/spots/"+s.id;top.append(name,el("span","shrink-0 text-sm text-muted-foreground",km(s.distanceM)));li.append(top);
-if(s.localName)li.append(el("p","mt-0.5 text-sm text-muted-foreground",s.localName));
-const row=el("div","mt-3 flex flex-wrap gap-2");row.append(link(s.google,"Hours in Google Maps","inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"));
-if(s.naver)row.append(link(s.naver,"Naver Map","inline-flex min-h-11 items-center rounded-full bg-raised px-4 text-sm font-semibold text-foreground"));li.append(row);list.append(li)}}
-catch{say("No connection. Try again when you are online.")}}
-document.getElementById("open-locate").addEventListener("click",()=>{if(!navigator.geolocation){say("Your browser cannot share its location. Pick a city below.");return}
-say("Asking for your location…");navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude,p.coords.longitude,"you"),()=>say("Location is off. Pick a city below."),{maximumAge:300000,timeout:15000})});
-root.querySelectorAll("[data-lat]").forEach(b=>b.addEventListener("click",()=>load(Number(b.dataset.lat),Number(b.dataset.lng),b.dataset.name+" centre")))})();`;
+let selection = 0;
+async function load(lat, lng, label, activeSelection) {
+  if (activeSelection !== selection) return;
+  say("Looking near " + label + "…");
+  list.replaceChildren();
+  try {
+    const query = new URLSearchParams({ country, lat: lat.toFixed(3), lng: lng.toFixed(3) });
+    const response = await fetch("/api/help/open?" + query);
+    const data = await response.json();
+    if (activeSelection !== selection) return;
+    if (response.status === 429) {
+      say("Too many searches. Try again in a minute.");
+      return;
+    }
+    if (data.status !== "ok") {
+      say("Search is not available now. Try again later.");
+      return;
+    }
+    if (!data.spots.length) {
+      say("No Localley spots within 2 km of " + label + ". Try a city below.");
+      return;
+    }
+    const countLabel = data.spots.length === 1 ? " spot" : " spots";
+    say(data.spots.length + countLabel + " near " + label + ". Tap \\u201cHours\\u201d to check if they are open.");
+    for (const spot of data.spots) {
+      const item = el("li", "rounded-2xl bg-surface p-4 shadow-surface");
+      const top = el("div", "flex items-baseline justify-between gap-3");
+      const name = el("a", "font-semibold text-foreground hover:underline", spot.name);
+      name.href = "/spots/" + spot.id;
+      top.append(name, el("span", "shrink-0 text-sm text-muted-foreground", km(spot.distanceM)));
+      item.append(top);
+      if (spot.localName) item.append(el("p", "mt-0.5 text-sm text-muted-foreground", spot.localName));
+      const row = el("div", "mt-3 flex flex-wrap gap-2");
+      row.append(link(spot.google, "Hours in Google Maps", "inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"));
+      if (spot.naver) row.append(link(spot.naver, "Naver Map", "inline-flex min-h-11 items-center rounded-full bg-raised px-4 text-sm font-semibold text-foreground"));
+      item.append(row);
+      list.append(item);
+    }
+  } catch {
+    if (activeSelection === selection) say("No connection. Try again when you are online.");
+  }
+}
+document.getElementById("open-locate").addEventListener("click", () => {
+  const activeSelection = ++selection;
+  list.replaceChildren();
+  if (!navigator.geolocation) {
+    say("Your browser cannot share its location. Pick a city below.");
+    return;
+  }
+  say("Asking for your location…");
+  navigator.geolocation.getCurrentPosition(
+    (position) => load(position.coords.latitude, position.coords.longitude, "you", activeSelection),
+    () => {
+      if (activeSelection === selection) say("Location is off. Pick a city below.");
+    },
+    { maximumAge: 300000, timeout: 15000 },
+  );
+});
+root.querySelectorAll("[data-lat]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const { lat, lng, name } = button.dataset;
+    load(Number(lat), Number(lng), name + " centre", ++selection);
+  });
+});
+})();`;
 
 export default async function HelpOpenPage({ params }: { params: Promise<{ country: string }> }) {
   const country = helpCountry((await params).country);
