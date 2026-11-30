@@ -230,6 +230,9 @@ User triggers story → POST /api/images/story-background (generate + store)
 - Every Localley social still, carousel slide, reel frame and its Telegram review preview comes from an existing
   renderer only: the story slides (`/api/itineraries/[id]/story`, 1080x1920) or CyberLink
   `shared/services/localley-tiktok-carousel`. Never write a new social template, HTML card or canvas script.
+- Tool (CyberLink PR #515): `node shared/services/localley-tiktok-carousel/social.mjs render --city <City> [--days N] [--reel]`,
+  then `social.mjs preview --dir <dir>` (MCP: `localley_social_render` / `localley_social_preview`). `notify-media.sh`
+  exits 3 for a Localley social caption with files this renderer did not make.
 - Look: full-bleed super photorealistic vivid background (rule above), Localley colours from `docs/DESIGN.md`
   (canvas `#0d0f16`, brand `#7c3aed`, text `#f4f4fa`), native sans. No cream/pastel cards, no serif display titles,
   no small framed stock photo.
