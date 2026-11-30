@@ -106,6 +106,23 @@ describe("blog photo", () => {
 });
 
 describe("blog SEO", () => {
+  it("uses the dedicated share image and its description without replacing the story illustration", async () => {
+    const slug = "kyoto-in-2-days-sake-sweets-and-a-soak";
+    const post = blogPost(slug)!;
+    const { generateMetadata } = await import("../../app/blog/[slug]/page");
+    const meta = await generateMetadata({ params: Promise.resolve({ slug }) });
+    const shareImage = {
+      url: "https://www.localley.io/share/photo-v2-journal-kyoto.webp",
+      alt: "Green tea and a pink seasonal sweet on a wooden counter",
+      width: 1200,
+      height: 630,
+    };
+    expect(meta.openGraph?.images).toEqual([shareImage]);
+    expect(meta.twitter?.images).toEqual([shareImage]);
+    expect(blogPostingJsonLd(post).image).toBe(shareImage.url);
+    expect(post.illustration?.alt).toBe("Painted illustration of a 2-day trip in Kyoto");
+  });
+
   const p = parsePost("2026-11-02-a-b.md", post(META.replace("Paying: a guide", "Cards & <cash>")));
 
   it("BlogPosting JSON-LD has dates, author, publisher and image", () => {

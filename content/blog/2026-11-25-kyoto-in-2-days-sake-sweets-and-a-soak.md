@@ -3,6 +3,8 @@ title: Kyoto in 2 Days: Sake, Sweets, and a Soak
 description: Spend two days in Kyoto wandering Fushimi’s shrine and sake lanes, exploring Nishijin’s weaving streets, tasting a seasonal sweet, and soaking at Funaoka Onsen.
 published: 2026-11-25
 updated: 2026-11-25
+image: https://www.localley.io/share/photo-v2-journal-kyoto.webp
+imageAlt: Green tea and a pink seasonal sweet on a wooden counter
 illustration: 81e037f36011788235c27c92033453cdbc0d3cd6e0ea84a7478e4c4fd5b581ea
 illustrationAlt: Painted illustration of a 2-day trip in Kyoto
 ---
