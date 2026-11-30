@@ -45,4 +45,11 @@ describe("relatedPosts (push EE1)", () => {
       expect(linked.has(x.slug)).toBe(true);
     }
   });
+  it("links every post even when more than limit + 1 posts share one date", () => {
+    const same = Array.from({ length: 9 }, (_, i) => p(`post-${i}`, "2026-11-30"));
+    const all = [...same, ...posts];
+    const linked = new Set(all.flatMap((x) => relatedPosts(x, all).map((r) => r.slug)));
+    for (const x of all) expect(linked.has(x.slug)).toBe(true);
+    for (const x of all) expect(relatedPosts(x, all).length).toBe(3);
+  });
 });

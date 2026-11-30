@@ -139,7 +139,7 @@ Yes. Open the [Seoul trip planner](/itineraries/new?city=Seoul), choose your dat
 
 Add these hidden gems to a day-by-day route in the [Seoul trip planner](/itineraries/new?city=Seoul). Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: ready-made [trip templates](/templates), all [Seoul spots](/spots), and the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) for the classic sights.
+More ideas: ready-made [trip templates](/templates), all [Seoul spots](/spots), the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) for the classic sights, and [Seoul in winter](/blog/seoul-in-winter) for a December to February trip.
 
 ## Sources
 
