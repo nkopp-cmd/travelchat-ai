@@ -22,7 +22,7 @@ const latest = (dates: (string | undefined)[]) => dates.filter((d): d is string 
 /**
  * Static pages plus every city hub with enough indexable spots (`spotRows` omitted = all hubs, e.g. in tests).
  * A hub's lastmod is the newest date of the spots it lists, /spots the newest of all (reach R5 loop 1: Google left
- * the hubs "Discovered - currently not indexed" with no lastmod to tell it they changed). Static pages stay without.
+ * the hubs "Discovered - currently not indexed" with no lastmod to tell it they changed).
  * /credits, /privacy and /terms stay out (Push BK2, diagnosis RC2): Google indexes few Localley URLs, so the sitemap
  * names only money and entry pages; the footer still links the legal pages.
  */
@@ -35,7 +35,10 @@ export function pageEntries(spotRows: readonly SitemapSpotRow[] = [], trending: 
   });
   return [
     { loc: SITE }, { loc: `${SITE}/spots`, lastmod: newest(spotRows) }, ...cities, { loc: `${SITE}/trending` }, ...trendingEntries(trending),
-    { loc: `${SITE}/templates` }, { loc: `${SITE}/pricing` }, { loc: `${SITE}/vs/wanderlog` },
+    { loc: `${SITE}/templates` },
+    // DB3: date of the latest customer-facing pricing change (Pro trial terms and annual savings).
+    { loc: `${SITE}/pricing`, lastmod: "2026-11-28" },
+    { loc: `${SITE}/vs/wanderlog` },
     // Push EJ1: the free planner (the sign-up entry) and the newsletter (owned audience) are indexable money pages.
     { loc: `${SITE}/itineraries/new` }, { loc: `${SITE}/newsletter` },
   ];

@@ -21,15 +21,15 @@ describe("sitemap index", () => {
     expect(urls).toContain("https://www.localley.io/newsletter");
   });
 
-  it("never writes a fake lastmod: static pages have none, posts carry their real updated date", () => {
-    expect(pageEntries().every((e) => e.lastmod === undefined)).toBe(true);
+  it("keeps lastmod only for pages with known update dates", () => {
+    expect(pageEntries().filter((entry) => entry.lastmod).map((entry) => entry.loc)).toEqual(["https://www.localley.io/pricing"]);
     const post = BLOG_POSTS[0];
     if (post) expect(guideEntries().find((e) => e.loc.endsWith(`/blog/${post.slug}`))?.lastmod).toBe(post.updated);
     const xml = renderUrlset([{ loc: "https://www.localley.io/a" }, { loc: "https://www.localley.io/b", lastmod: "not a date" }]);
     expect(xml).not.toContain("<lastmod>");
   });
 
-  it("gives each hub the newest date of its own spots, /spots the newest of all, static pages none", () => {
+  it("dates each hub from its own spots, /spots from all spots, and pricing from its latest content update", () => {
     const hubRows = [
       ...Array.from({ length: 5 }, (_, i) => ({ id: `s${i}`, hub: "Seoul", lastmod: `2026-11-0${i + 1}T00:00:00+00:00` })),
       ...Array.from({ length: 5 }, (_, i) => ({ id: `t${i}`, hub: "Tokyo", lastmod: i === 0 ? null : `2026-10-0${i}T00:00:00+00:00` })),
@@ -45,9 +45,11 @@ describe("sitemap index", () => {
     expect(at("/spots/a-z/seoul")?.lastmod).toBe("2026-11-05T00:00:00+00:00");
     expect(at("/spots/a-z/busan")).toBeUndefined();
     expect(at("/spots")?.lastmod).toBe("2026-11-15T00:00:00+00:00");
-    for (const path of ["", "/pricing", "/templates"]) expect(at(path)?.lastmod).toBeUndefined();
+    expect(at("/pricing")?.lastmod).toBe("2026-11-28");
+    expect(renderUrlset(entries)).toContain("<loc>https://www.localley.io/pricing</loc><lastmod>2026-11-28</lastmod>");
+    for (const path of ["", "/templates"]) expect(at(path)?.lastmod).toBeUndefined();
     for (const path of ["/credits", "/privacy", "/terms"]) expect(at(path)).toBeUndefined();
-    expect(renderIndex(hubRows)).toContain("<loc>https://www.localley.io/sitemaps/pages.xml</loc><lastmod>2026-11-15T00:00:00+00:00</lastmod>");
+    expect(renderIndex(hubRows)).toContain("<loc>https://www.localley.io/sitemaps/pages.xml</loc><lastmod>2026-11-28</lastmod>");
   });
 
   it("lists each viral event page once with its last news day, and only safe slugs", () => {
@@ -64,7 +66,7 @@ describe("sitemap index", () => {
     const urls = pageEntries([], trending).map((e) => e.loc);
     expect(urls.indexOf("https://www.localley.io/trending/justin-bieber-seoul-2026-10")).toBe(urls.indexOf("https://www.localley.io/trending") + 1);
     expect(renderUrlset(pageEntries([], trending))).toContain("<loc>https://www.localley.io/trending/justin-bieber-seoul-2026-10</loc><lastmod>2026-10-30</lastmod>");
-    expect(renderIndex([], trending)).toContain("<loc>https://www.localley.io/sitemaps/pages.xml</loc><lastmod>2026-10-30</lastmod>");
+    expect(renderIndex([], trending)).toContain("<loc>https://www.localley.io/sitemaps/pages.xml</loc><lastmod>2026-11-28</lastmod>");
   });
 
   it("splits spots into children of at most 5,000 URLs and covers every row once", () => {
