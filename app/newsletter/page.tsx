@@ -10,8 +10,8 @@ export const metadata: Metadata = pageMeta({
   title: "Newsletter: Asia travel picks by email",
   description: "The free Localley newsletter: places locals rate in Seoul, Tokyo, Bangkok and Singapore, plus how to pay, get around and plan your days. About twice a month.",
   path: "/newsletter",
-  image: absoluteUrl("/share/newsletter-illustration-v1.webp"),
-  imageAlt: "Illustration of a folded map, an envelope and a coffee cup",
+  image: absoluteUrl("/share/photo-v2-newsletter.webp"),
+  imageAlt: "Folded letter, envelope and a cup of coffee on an oak table",
 });
 
 // Public, static and edge-cached (cloudflare/opennext/edge-html-cache.ts). The form posts to /api/newsletter/subscribe.

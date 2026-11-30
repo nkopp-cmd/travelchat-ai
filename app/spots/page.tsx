@@ -73,8 +73,8 @@ export async function generateMetadata({ searchParams }: SpotsPageProps): Promis
             title: `Discover hidden gems and local spots${pageSuffix}`,
             description: SPOTS_INDEX_DESCRIPTION,
             path,
-            image: absoluteUrl("/share/spots-illustration-v1.webp"),
-            imageAlt: "Illustration of a travel map, pin markers and a compass",
+            image: absoluteUrl("/share/photo-v2-spots.webp"),
+            imageAlt: "Film camera and printed travel photos on a table by a window",
         });
 }
 

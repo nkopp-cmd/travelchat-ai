@@ -13,8 +13,8 @@ export const metadata: Metadata = {
     title: "Viral spots",
     description: "Places in the news this month: where celebrities ate, shopped and stayed, with the sources.",
     path: "/trending",
-    image: absoluteUrl("/share/trending-illustration-v1.webp"),
-    imageAlt: "Illustration of a food market under lights at night",
+    image: absoluteUrl("/share/photo-v2-trending.webp"),
+    imageAlt: "Night market street with food stalls under string lights",
   }),
 };
 

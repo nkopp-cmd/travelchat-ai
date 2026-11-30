@@ -10,10 +10,10 @@ import { usd, VS_WANDERLOG as P, VS_WANDERLOG_CHECKED } from "@/lib/vs/wanderlog
 export const dynamic = "force-static";
 
 const image = {
-    url: absoluteUrl("/share/wanderlog-compare-v1.webp"),
+    url: absoluteUrl("/share/photo-v2-wanderlog-compare.webp"),
     width: 1200,
     height: 630,
-    alt: "Illustration of a city route map beside an open planning notebook",
+    alt: "Paper city map with a pen route beside an open planning notebook",
 };
 const comparisonMeta = pageMeta({ title: P.title, absoluteTitle: true, description: P.description, path: P.path });
 export const metadata: Metadata = {

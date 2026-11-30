@@ -57,7 +57,7 @@ describe("site URL fallback", () => {
   });
 
   it("carries the share image description to Open Graph and Twitter", () => {
-    const image = "https://www.localley.io/share/newsletter-illustration-v1.webp";
+    const image = "https://www.localley.io/share/photo-v2-newsletter.webp";
     const imageAlt = "Illustration of a folded map and an envelope";
     const meta = pageMeta({ title: "Newsletter", description: "Asia travel picks", path: "/newsletter", image, imageAlt });
     const expected = [{ url: image, alt: imageAlt }];

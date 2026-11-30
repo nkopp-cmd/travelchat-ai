@@ -8,10 +8,10 @@ import { blogJsonLd, jsonLdHtml } from "@/lib/blog/seo";
 import { absoluteUrl } from "@/lib/seo/meta";
 
 const BLOG_IMAGE = {
-  url: absoluteUrl("/share/journal-v1.webp"),
+  url: absoluteUrl("/share/photo-v2-journal.webp"),
   width: 1200,
   height: 630,
-  alt: "Illustration of an open travel journal with a sketch of a Seoul alley",
+  alt: "Open travel notebook and paper map on a cafe table by a hanok alley window",
 };
 
 export const metadata: Metadata = {

@@ -213,6 +213,17 @@ User triggers story → POST /api/images/story-background (generate + store)
 - **Admin dependency**: `ADMIN_USER_IDS` must be configured or guide approval/payout routes reject everyone
 - **Current implementation status**: Partially implemented — onboarding/admin routes exist, but engagement tracking and payout accounting must be verified end to end before calling Connect live
 
+### Generated images — super photorealistic, vivid grade, saved lenses (Nils 2026-11-30, strict)
+- Every generated image we publish (share/og cards, blog and journal images, social posts, mood images) must be a super photorealistic photo with a vivid, nice colour grade and one of the saved lenses. Never painted, watercolor, flat illustration, 3D render or cartoon (Nils rejected the painted share art on 2026-11-30).
+- Look (start of every prompt): real photo by a skilled travel photographer; vivid, poppy but believable colours; golden-hour, blue-hour or clear sunny light; strong contrast and depth. No grey sky, flat light or muted colours.
+- Lenses (end every prompt with exactly one; Nils' list of 2026-11-17, same as CyberLink shared/services/tripguide-social/news.mjs NEWS_LENSES):
+  - `35mm f/2 prime lens, authentic environmental portrait, candid editorial framing`
+  - `50mm f/1.8 lens, natural field of view, zero distortion, soft background separation`
+  - `135mm f/2 telephoto lens, extreme subject separation, compressed background layers`
+  - `200mm f/4 lens, heavy telephoto lens compression, stacked visual layers`
+- Generate with `shared/scripts/codex-image.py` (ChatGPT plan). Example jobs: CyberLink `claude-work/localley-share-photoreal/jobs-v3.json`. No real brands, readable signs or faces in focus; never caption one as a photo of a named spot.
+- Look at every image before it ships. If it reads as an illustration or looks dull, generate it again.
+
 ### City Configuration
 - Ring 1 (enabled): Seoul, Tokyo, Bangkok, Singapore
 - Ring 2-3: Other cities exist but `isEnabled: false`
