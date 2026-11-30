@@ -32,21 +32,23 @@ interface PageMetaInput {
   /** Path (with query only when the query is part of the indexable URL, e.g. /spots/city/seoul?view=map is never indexable). */
   path: string;
   image?: string;
+  imageAlt?: string;
   type?: "website" | "article";
   /** Social title; defaults to the title. */
   socialTitle?: string;
 }
 
-export function pageMeta({ title, absoluteTitle, description, path, image, type = "website", socialTitle }: PageMetaInput): Metadata {
+export function pageMeta({ title, absoluteTitle, description, path, image, imageAlt, type = "website", socialTitle }: PageMetaInput): Metadata {
   const url = absoluteUrl(path);
   const img = image ?? DEFAULT_OG_IMAGE;
   const social = socialTitle ?? title;
+  const imageDetails = imageAlt ? { url: img, alt: imageAlt } : { url: img };
   return {
     title: { absolute: absoluteTitle ? title : `${title} | ${SITE_NAME}` },
     description,
     alternates: { canonical: url },
-    openGraph: { title: social, description, url, siteName: SITE_NAME, type, locale: "en_US", images: [{ url: img }] },
-    twitter: { card: "summary_large_image", title: social, description, images: [img] },
+    openGraph: { title: social, description, url, siteName: SITE_NAME, type, locale: "en_US", images: [imageDetails] },
+    twitter: { card: "summary_large_image", title: social, description, images: [imageAlt ? imageDetails : img] },
   };
 }
 

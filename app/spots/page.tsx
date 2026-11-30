@@ -16,7 +16,7 @@ import { plannerCities } from "@/lib/cities-catalog";
 import { hubIndexable, spotsHubHeading } from "@/lib/seo/spot-indexable";
 import { sitemapSpotRows } from "@/lib/seo/sitemap-spots";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
+import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import { spotsHubPagePath } from "@/lib/seo/spots-hub-page";
 import { localMonth, seasonFor } from "@/lib/season/season-table";
 import { getWeather } from "@/lib/weather/met-norway";
@@ -73,6 +73,8 @@ export async function generateMetadata({ searchParams }: SpotsPageProps): Promis
             title: `Discover hidden gems and local spots${pageSuffix}`,
             description: SPOTS_INDEX_DESCRIPTION,
             path,
+            image: absoluteUrl("/share/spots-illustration-v1.webp"),
+            imageAlt: "Illustration of a travel map, pin markers and a compass",
         });
 }
 

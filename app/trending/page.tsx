@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
+import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     title: "Viral spots",
     description: "Places in the news this month: where celebrities ate, shopped and stayed, with the sources.",
     path: "/trending",
+    image: absoluteUrl("/share/trending-illustration-v1.webp"),
+    imageAlt: "Illustration of a food market under lights at night",
   }),
 };
 
