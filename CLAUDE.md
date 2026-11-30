@@ -224,6 +224,21 @@ User triggers story → POST /api/images/story-background (generate + store)
 - Generate with `shared/scripts/codex-image.py` (ChatGPT plan). Example jobs: CyberLink `claude-work/localley-share-photoreal/jobs-v3.json`. No real brands, readable signs or faces in focus; never caption one as a photo of a named spot.
 - Look at every image before it ships. If it reads as an illustration or looks dull, generate it again.
 
+### Social posts and reels — Localley design only (Nils 2026-12-01, strict)
+- Nils rejected a Busan reel draft ("That's not localley design system!"): it came from a hand-made template in
+  `node_modules/.cache` (cream/mint/yellow cards, serif title, small Wikimedia phone photo). Nothing checked it.
+- Every Localley social still, carousel slide, reel frame and its Telegram review preview comes from an existing
+  renderer only: the story slides (`/api/itineraries/[id]/story`, 1080x1920) or CyberLink
+  `shared/services/localley-tiktok-carousel`. Never write a new social template, HTML card or canvas script.
+- Tool (CyberLink PR #515): `node shared/services/localley-tiktok-carousel/social.mjs render --city <City> [--days N] [--reel]`,
+  then `social.mjs preview --dir <dir>` (MCP: `localley_social_render` / `localley_social_preview`). `notify-media.sh`
+  exits 3 for a Localley social caption with files this renderer did not make.
+- Look: full-bleed super photorealistic vivid background (rule above), Localley colours from `docs/DESIGN.md`
+  (canvas `#0d0f16`, brand `#7c3aed`, text `#f4f4fa`), native sans. No cream/pastel cards, no serif display titles,
+  no small framed stock photo.
+- Before a review preview goes to Telegram, put it next to the last posted Localley carousel and check it reads as the
+  same brand. If no renderer fits the idea, do not send a draft: extend a renderer in a PR first.
+
 ### City Configuration
 - Ring 1 (enabled): Seoul, Tokyo, Bangkok, Singapore
 - Ring 2-3: Other cities exist but `isEnabled: false`
