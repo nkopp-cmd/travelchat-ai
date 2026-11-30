@@ -4,9 +4,10 @@ import { PageEyebrow } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 
 // Root 404 (Push AM1). Unknown paths reach this page instead of a sign-up redirect (middleware.ts PRIVATE_SECTIONS):
-// a visitor from a dead link gets the two real next steps, crawlers get a 404 (Next.js adds noindex itself).
+// A visitor from a dead link gets two ways forward. Crawlers get a 404 and noindex.
 export const metadata: Metadata = {
   title: { absolute: "Page not found | Localley" },
+  robots: { index: false, follow: true },
 };
 
 export default function NotFound() {
