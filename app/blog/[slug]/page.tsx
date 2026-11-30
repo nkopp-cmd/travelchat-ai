@@ -41,7 +41,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const { lead, rest } = splitLead(post.body);
   // Push CI1: lead + first section come before the photo, so the phone LCP is text (the lazy photo starts below the fold).
   const { first, after } = splitFirstSection(rest);
-  const related = relatedPosts(post);
+  const related = relatedPosts(post, undefined, 5);
   const toc = postToc(post.body, headingId);
   const faq = blogFaqJsonLd(post);
   return (
@@ -119,6 +119,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </ul>
           {/* Push EL3: crawl path from indexed posts to the templates and the trending list. */}
           <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            {post.plannerCity && (
+              <Link href={plannerHref(post.plannerCity)} prefetch={false} data-testid="related-plan" className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Plan it: a free {post.plannerCity} trip</Link>
+            )}
             <Link href="/templates" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Ready-made trip templates</Link>
             <Link href="/trending" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Trending spots this week</Link>
           </p>

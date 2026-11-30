@@ -22,6 +22,7 @@ import { getWeather } from "@/lib/weather/met-norway";
 import { WeeklyTrendingSpots } from "@/components/spots/weekly-trending-spots";
 import { CitySpotDirectory, cityAzPath } from "@/components/spots/city-spot-directory";
 import { ViralSpots } from "@/components/spots/viral-spots";
+import { CityJournalLinks } from "@/components/blog/city-journal-links";
 import { Images, MapPin, Plus } from "@/components/ui/icons";
 import { AppBackground } from "@/components/layout/app-background";
 import { GradientText } from "@/components/ui/gradient-text";
@@ -287,6 +288,8 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                         <CitySpotDirectory citySlug={hub.city.slug} cityName={hub.city.name} />
                     </Suspense>
                 ) : null}
+
+                {hub.city ? <CityJournalLinks city={hub.city} planCity={hubPlanCity?.name} /> : null}
 
                 {hub.city && resolveViatorDestinationId(hub.city.slug) && (
                     <Suspense fallback={null}>

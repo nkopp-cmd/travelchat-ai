@@ -130,6 +130,7 @@ VITEST_FILES=(
   __tests__/lib/help-pay.test.ts
   __tests__/lib/blog.test.ts
   __tests__/lib/blog-related.test.ts
+  __tests__/components/city-journal-links.test.tsx
   __tests__/lib/blog-country-posts.test.ts
   __tests__/lib/blog-city-journal.test.ts
   __tests__/lib/spot-page-reads.test.ts
@@ -616,6 +617,8 @@ ESLINT_FILES=(
   components/blog/city-trip-story-card.tsx
   __tests__/lib/blog.test.ts
   __tests__/lib/blog-related.test.ts
+  components/blog/city-journal-links.tsx
+  __tests__/components/city-journal-links.test.tsx
   __tests__/lib/blog-country-posts.test.ts
   __tests__/lib/blog-city-journal.test.ts
   __tests__/lib/spot-page-reads.test.ts

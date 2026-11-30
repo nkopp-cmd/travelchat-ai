@@ -142,7 +142,7 @@ export function postSeries(slug: string): string | undefined {
 
 /**
  * Push EE1: "More from the Journal" under a post, so every post is linked from every other indexed post (crawl path
- * for posts Google has not found). Same series first (paying-in-* -> the other paying-in-*, at most limit - 1), then
+ * for posts Google has not found). Same planner city first (at most limit - 1), then same series (paying-in-* -> the other paying-in-*, at most limit - 1), then
  * the next older post (wrapping to the newest), then the newest others; the non-series part shows newest first.
  * The "next older" slot guarantees every post is linked by its newer neighbour, however many posts share a date.
  * Never the post itself, each post once, at most `limit`.
@@ -152,18 +152,23 @@ export function relatedPosts(post: BlogPost, posts: readonly BlogPost[] = BLOG_P
   const all = [...posts].sort((a, b) => b.published.localeCompare(a.published));
   const others = all.filter((p) => p.slug !== post.slug);
   if (max === 0 || others.length === 0) return [];
+  // Push 2026-11-30 internal links: the other guides for the same planner city come first (each Seoul post links
+  // the Seoul articles), then the series; both leave one slot for the "next older" post.
+  const city = post.plannerCity ? others.filter((p) => p.plannerCity === post.plannerCity).slice(0, max - 1) : [];
   const series = postSeries(post.slug);
-  const same = series ? others.filter((p) => postSeries(p.slug) === series).slice(0, max - 1) : [];
+  const same = series
+    ? others.filter((p) => !city.includes(p) && postSeries(p.slug) === series).slice(0, Math.max(0, max - 1 - city.length))
+    : [];
   const at = all.findIndex((p) => p.slug === post.slug);
   const next = at < 0 ? others[0] : all[(at + 1) % all.length];
-  const picked = new Set<BlogPost>(same);
+  const picked = new Set<BlogPost>([...city, ...same]);
   picked.add(next);
   for (const p of others) {
     if (picked.size >= max) break;
     picked.add(p);
   }
-  const rest = others.filter((p) => picked.has(p) && !same.includes(p));
-  return [...same, ...rest].slice(0, max);
+  const rest = others.filter((p) => picked.has(p) && !city.includes(p) && !same.includes(p));
+  return [...city, ...same, ...rest].slice(0, max);
 }
 
 /** ISO country of a post: its planner city, else the city tail of a "paying-in-<city>" slug. */
