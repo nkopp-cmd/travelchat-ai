@@ -30,7 +30,8 @@ async function blockingViolations(container: HTMLElement) {
 beforeEach(() => { mocks.signedIn = false; mocks.tier = "free"; mocks.portal = false; window.history.replaceState(null, "", "/pricing"); });
 afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
 
-describe("pricing accessibility (Push DI3)", () => {
+// axe.run in jsdom takes 2-6 s on a loaded CI runner (DD4 timed out at 5 s on 2026-11-30): allow 30 s.
+describe("pricing accessibility (Push DI3)", { timeout: 30_000 }, () => {
   it.each([
     ["signed out", false, "free", false, "/pricing"],
     ["signed-in free account", true, "free", false, "/pricing"],

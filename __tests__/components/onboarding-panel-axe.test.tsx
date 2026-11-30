@@ -19,7 +19,8 @@ async function blockingViolations(container: HTMLElement) {
     .map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
 }
 
-describe("onboarding panel accessibility (Push DD4)", () => {
+// axe.run in jsdom takes 2-6 s on a loaded CI runner (DD4 timed out at 5 s on 2026-11-30): allow 30 s.
+describe("onboarding panel accessibility (Push DD4)", { timeout: 30_000 }, () => {
   it("has no serious or critical axe violation", async () => {
     const { container } = render(<main><OnboardingPanel /></main>);
     expect(await blockingViolations(container)).toEqual([]);

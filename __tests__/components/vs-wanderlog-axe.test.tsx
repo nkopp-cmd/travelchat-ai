@@ -8,7 +8,8 @@ import VsWanderlogPage from "@/app/vs/wanderlog/page";
 // (scrollable-region-focusable); the test checks the scroll boxes directly and runs axe on the rest.
 afterEach(cleanup);
 
-describe("/vs/wanderlog accessibility", () => {
+// axe.run in jsdom takes 2-6 s on a loaded CI runner (DD4 timed out at 5 s on 2026-11-30): allow 30 s.
+describe("/vs/wanderlog accessibility", { timeout: 30_000 }, () => {
   it("lets the keyboard reach every sideways scroll box, each with its own name", () => {
     const { container } = render(<VsWanderlogPage />);
     const boxes = [...container.querySelectorAll<HTMLElement>(".overflow-x-auto")];
