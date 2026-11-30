@@ -24,7 +24,7 @@ export function AuthShell({ title, subtitle, children, footer, back, entry, lead
         <AppBackground ambient className="min-h-dvh" contentClassName="flex min-h-dvh items-center justify-center p-4">
             <div className="relative z-10 w-full max-w-md">
                 {back && (
-                    <Link href={back.href} data-testid="auth-back" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">
+                    <Link href={back.href} prefetch={false} data-testid="auth-back" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">
                         <span aria-hidden="true">←&nbsp;</span>{back.label}
                     </Link>
                 )}
