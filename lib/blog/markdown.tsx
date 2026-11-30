@@ -91,6 +91,11 @@ export function renderInline(text: string, key = "i", back?: string): ReactNode[
   return out;
 }
 
+/** Visible text of an inline markdown cell: link text kept, ** * ` marks dropped. */
+function plainText(text: string): string {
+  return text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`]/g, "").trim();
+}
+
 export function headingId(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
@@ -124,10 +129,14 @@ export function BlogMarkdown({ source, returnPath }: { source: string; returnPat
           case "ol": return <ol key={k} className="mt-4 flex list-decimal flex-col gap-2 pl-5 text-base leading-7 text-foreground">{block.items.map((item, j) => <li key={j}>{renderInline(item, `${k}-${j}`, returnPath)}</li>)}</ol>;
           case "img": return <TripStoryFigure key={k} sha={block.sha} alt={block.alt} />;
           case "table": return (
-            <div key={k} className="mt-4 overflow-x-auto rounded-2xl bg-surface shadow-surface">
+            // Push FE1: on a phone the table scrolls sideways; a named, focusable region lets a
+            // keyboard user scroll it (axe scrollable-region-focusable, WCAG 2.1.1).
+            <div key={k} role="region" aria-label={`Table: ${block.head.map(plainText).join(", ")}`} tabIndex={0} className="mt-4 overflow-x-auto rounded-2xl bg-surface shadow-surface outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <table className="w-full text-left text-sm leading-6">
                 <thead><tr>{block.head.map((h, j) => <th key={j} scope="col" className="px-3 py-2 font-semibold text-foreground">{renderInline(h, `${k}-h${j}`, returnPath)}</th>)}</tr></thead>
-                <tbody>{block.rows.map((row, r) => <tr key={r} className="even:bg-muted/30">{row.map((c, j) => <td key={j} className="px-3 py-2 align-top text-foreground">{renderInline(c, `${k}-${r}-${j}`, returnPath)}</td>)}</tr>)}</tbody>
+                <tbody>{block.rows.map((row, r) => <tr key={r} className="even:bg-muted/30">{row.map((c, j) => j === 0
+                  ? <th key={j} scope="row" className="px-3 py-2 align-top font-normal text-foreground">{renderInline(c, `${k}-${r}-${j}`, returnPath)}</th>
+                  : <td key={j} className="px-3 py-2 align-top text-foreground">{renderInline(c, `${k}-${r}-${j}`, returnPath)}</td>)}</tr>)}</tbody>
               </table>
             </div>
           );
