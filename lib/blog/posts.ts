@@ -191,3 +191,28 @@ export function cityJournalPosts(city: { name: string; slug: string }, posts: re
     .sort((a, b) => b.published.localeCompare(a.published))
     .slice(0, Math.max(0, limit));
 }
+
+/** ARTICLE.md: the FAQ section of a post ("## Questions travellers ask", "## FAQ", "## ... questions"). */
+const FAQ_HEADING = /^## (?:FAQ|.*\bquestions\b.*)$/im;
+const stripInline = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+
+/** Push SEO 2026-11-30: `### question` + following paragraph(s) inside the FAQ section, as plain text for FAQPage JSON-LD. */
+export function postFaq(body: string): { question: string; answer: string }[] {
+  const at = body.search(FAQ_HEADING);
+  if (at < 0) return [];
+  const section = body.slice(at).split("\n").slice(1).join("\n");
+  const end = section.search(/^## /m);
+  const items: { question: string; answer: string }[] = [];
+  for (const part of (end < 0 ? section : section.slice(0, end)).split(/^### /m).slice(1)) {
+    const [q, ...rest] = part.split("\n");
+    const answer = stripInline(rest.join(" ").replace(/\s+/g, " "));
+    if (q.trim() && answer) items.push({ question: stripInline(q), answer });
+  }
+  return items;
+}
+
+/** Push SEO 2026-11-30: table of contents (H2 text + anchor) when a post has 4 or more H2 sections; else empty. */
+export function postToc(body: string, headingId: (text: string) => string): { text: string; id: string }[] {
+  const heads = [...body.matchAll(/^## (.+)$/gm)].map((m) => stripInline(m[1]));
+  return heads.length >= 4 ? heads.map((text) => ({ text, id: headingId(text) })) : [];
+}

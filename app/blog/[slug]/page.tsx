@@ -4,10 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "@/components/ui/icons";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
-import { BlogMarkdown, TripStoryFigure } from "@/lib/blog/markdown";
-import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, splitFirstSection, splitLead } from "@/lib/blog/posts";
+import { BlogMarkdown, TripStoryFigure, headingId } from "@/lib/blog/markdown";
+import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
 import { spotPhotoSrcSet } from "@/lib/spots/own-photo";
-import { blogPostingJsonLd, jsonLdHtml, postImage, postUrl } from "@/lib/blog/seo";
+import { blogBreadcrumbJsonLd, blogFaqJsonLd, blogPostingJsonLd, jsonLdHtml, postImage, postUrl } from "@/lib/blog/seo";
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
@@ -42,9 +42,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   // Push CI1: lead + first section come before the photo, so the phone LCP is text (the lazy photo starts below the fold).
   const { first, after } = splitFirstSection(rest);
   const related = relatedPosts(post);
+  const toc = postToc(post.body, headingId);
+  const faq = blogFaqJsonLd(post);
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(blogPostingJsonLd(post)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(blogBreadcrumbJsonLd(post)) }} />
+      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(faq) }} />}
       <Link href="/blog" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> Journal
       </Link>
@@ -52,6 +56,16 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <h1 className="text-3xl font-bold leading-tight text-foreground sm:text-4xl">{post.title}</h1>
         <p className="mt-3 text-lg leading-7 text-muted-foreground">{post.description}</p>
         {lead && <BlogMarkdown source={lead} returnPath={`/blog/${post.slug}`} />}
+        {toc.length > 0 && (
+          <nav aria-labelledby="post-toc" className="mt-6 rounded-2xl bg-surface p-4 shadow-surface">
+            <h2 id="post-toc" className="text-sm font-semibold text-foreground">On this page</h2>
+            <ol className="mt-2 grid gap-1 text-sm">
+              {toc.map((t) => (
+                <li key={t.id}><a href={`#${t.id}`} className="inline-flex min-h-8 items-center text-primary underline-offset-2 hover:underline">{t.text}</a></li>
+              ))}
+            </ol>
+          </nav>
+        )}
         {first && <BlogMarkdown source={first} returnPath={`/blog/${post.slug}`} />}
         {post.photo && (
           <figure className="mt-6">

@@ -3,9 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM build script without type declarations
 import { BLOG_BUNDLE, blogSlugs, renderBundle } from "../../scripts/blog-index.mjs";
-import { authReturnHref, BlogMarkdown, parseBlocks } from "../../lib/blog/markdown";
-import { BLOG_POSTS, blogPlannerCities, blogPost, parsePost, plannerHref, postPlannerCity, splitFirstSection, splitLead } from "../../lib/blog/posts";
-import { blogPostingJsonLd, blogRss, jsonLdHtml } from "../../lib/blog/seo";
+import { authReturnHref, BlogMarkdown, headingId, parseBlocks } from "../../lib/blog/markdown";
+import { BLOG_POSTS, blogPlannerCities, blogPost, parsePost, plannerHref, postFaq, postPlannerCity, postToc, splitFirstSection, splitLead } from "../../lib/blog/posts";
+import { blogBreadcrumbJsonLd, blogFaqJsonLd, blogPostingJsonLd, blogRss, jsonLdHtml } from "../../lib/blog/seo";
 
 const post = (meta: string, body = "Hello.") => `---\n${meta}\n---\n${body}\n`;
 const META = "title: Paying: a guide\ndescription: How to pay.\npublished: 2026-11-02\nupdated: 2026-11-03";
@@ -193,5 +193,40 @@ describe("Push CI1: photo after the first section", () => {
       expect(first.length).toBeGreaterThan(200);
       expect(`${first}\n\n${after}`.replace(/\s+/g, " ").trim()).toBe(rest.replace(/\s+/g, " ").trim());
     }
+  });
+});
+
+describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
+  const body = "Lead.\n\n## One\n\nA.\n\n## Questions travellers ask\n\n### Is it **easy**?\n\nYes, see the [planner](/itineraries/new?city=Seoul).\n\n### Cash?\n\nSome.\nStalls prefer it.\n\n## Sources\n\n- x";
+
+  it("postFaq reads ### questions and plain-text answers from the FAQ section only", () => {
+    expect(postFaq(body)).toEqual([
+      { question: "Is it easy?", answer: "Yes, see the planner." },
+      { question: "Cash?", answer: "Some. Stalls prefer it." },
+    ]);
+    expect(postFaq("## Day 1\n\n### Morning\n\nWalk.")).toEqual([]);
+  });
+
+  it("FAQPage only with 2+ questions; breadcrumb is Home > Journal > post", () => {
+    const p = parsePost("2026-11-02-x.md", post(META, body));
+    expect(blogFaqJsonLd(p)?.mainEntity).toHaveLength(2);
+    expect(blogFaqJsonLd(parsePost("2026-11-02-x.md", post(META, "## FAQ\n\n### Q?\n\nA.")))).toBeUndefined();
+    expect(blogBreadcrumbJsonLd(p).itemListElement.map((i) => i.item)).toEqual(["https://www.localley.io", "https://www.localley.io/blog", "https://www.localley.io/blog/x"]);
+  });
+
+  it("postToc lists H2s with their heading ids only from 4 H2s", () => {
+    expect(postToc(body, headingId)).toEqual([]);
+    const toc = postToc(`${body}\n\n## [Four](/pricing)`, headingId);
+    expect(toc.map((t) => t.id)).toEqual(["one", "questions-travellers-ask", "sources", "four"]);
+  });
+
+  it("the Seoul first-timer article carries 6 FAQ items and the pricing CTA", () => {
+    const seoul = blogPost("seoul-itinerary-first-timers")!;
+    expect(postFaq(seoul.body)).toHaveLength(6);
+    expect(seoul.body).toContain("](/pricing)");
+    expect(seoul.plannerCity).toBe("Seoul");
+    expect(seoul.title.length).toBeLessThanOrEqual(60);
+    expect(seoul.description.length).toBeGreaterThanOrEqual(140);
+    expect(seoul.description.length).toBeLessThanOrEqual(155);
   });
 });

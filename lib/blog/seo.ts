@@ -1,5 +1,5 @@
 import { illustrationSrc } from "./trip-story";
-import { BLOG_DESCRIPTION, BLOG_TITLE, BLOG_URL, type BlogPost } from "./posts";
+import { BLOG_DESCRIPTION, BLOG_TITLE, BLOG_URL, postFaq, type BlogPost } from "./posts";
 
 export const DEFAULT_BLOG_IMAGE = "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=1200&h=630&auto=format&fit=crop";
 
@@ -34,6 +34,30 @@ export function blogPostingJsonLd(post: BlogPost) {
     mainEntityOfPage: { "@type": "WebPage", "@id": postUrl(post) },
     author: { "@type": "Organization", name: "Localley", url: "https://www.localley.io" },
     publisher,
+  };
+}
+
+/** ARTICLE.md schema: Home > Journal > post. */
+export function blogBreadcrumbJsonLd(post: BlogPost) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://www.localley.io" },
+      { "@type": "ListItem", position: 2, name: "Journal", item: BLOG_URL },
+      { "@type": "ListItem", position: 3, name: post.title, item: postUrl(post) },
+    ],
+  };
+}
+
+/** FAQPage from the post's visible FAQ section; undefined below 2 questions (no thin FAQ markup). */
+export function blogFaqJsonLd(post: BlogPost) {
+  const faq = postFaq(post.body);
+  if (faq.length < 2) return undefined;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
   };
 }
 
