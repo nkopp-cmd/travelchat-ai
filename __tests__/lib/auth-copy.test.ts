@@ -210,7 +210,9 @@ describe("authBackLink (Push BS2 + BS4)", () => {
         ["/pricing", "/pricing", "Back to pricing"],
         ["/pricing?checkout=pro-monthly", "/pricing", "Back to pricing"],
         ["/spots/city/tokyo?category=cafe", "/spots/city/tokyo", "Back to Explore"],
-        ["/explore", "/explore", "Back to Explore"],
+        ["/spots", "/spots", "Back to Explore"],
+        ["/explore", "/spots", "Back to Explore"],
+        ["/explore?city=tokyo", "/spots", "Back to Explore"],
         ["/blog", "/blog", "Back to the blog"],
         ["/blog/paying-in-seoul#tips", "/blog/paying-in-seoul", "Back to the article"],
     ])("links %s back to %s without the query", (target, href, label) => {
