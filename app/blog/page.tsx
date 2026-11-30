@@ -4,17 +4,22 @@ import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { PageHeader } from "@/components/layout/page-header";
 import { Newspaper } from "@/components/ui/icons";
 import { BLOG_DESCRIPTION, BLOG_POSTS, BLOG_TITLE, BLOG_URL, blogPlannerCities, formatPostDate, plannerHref } from "@/lib/blog/posts";
-import { blogJsonLd, DEFAULT_BLOG_IMAGE, jsonLdHtml, postImage } from "@/lib/blog/seo";
+import { blogJsonLd, jsonLdHtml } from "@/lib/blog/seo";
+import { absoluteUrl } from "@/lib/seo/meta";
 
-// Share image: the first post's photo, else the default.
-const BLOG_IMAGE = BLOG_POSTS[0] ? postImage(BLOG_POSTS[0]) : DEFAULT_BLOG_IMAGE;
+const BLOG_IMAGE = {
+  url: absoluteUrl("/share/journal-v1.webp"),
+  width: 1200,
+  height: 630,
+  alt: "Illustration of an open travel journal with a sketch of a Seoul alley",
+};
 
 export const metadata: Metadata = {
   title: BLOG_TITLE,
   description: BLOG_DESCRIPTION,
   alternates: { canonical: BLOG_URL, types: { "application/rss+xml": `${BLOG_URL}/rss.xml` } },
-  openGraph: { title: BLOG_TITLE, description: BLOG_DESCRIPTION, url: BLOG_URL, type: "website", images: [{ url: BLOG_IMAGE }] },
-  twitter: { card: "summary_large_image", title: BLOG_TITLE, description: BLOG_DESCRIPTION, images: [BLOG_IMAGE] },
+  openGraph: { title: BLOG_TITLE, description: BLOG_DESCRIPTION, url: BLOG_URL, type: "website", images: [BLOG_IMAGE] },
+  twitter: { card: "summary_large_image", title: BLOG_TITLE, description: BLOG_DESCRIPTION, images: [{ url: BLOG_IMAGE.url, alt: BLOG_IMAGE.alt }] },
 };
 
 export const dynamic = "force-static";

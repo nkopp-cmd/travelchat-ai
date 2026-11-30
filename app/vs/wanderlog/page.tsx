@@ -2,14 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
-import { pageMeta } from "@/lib/seo/meta";
+import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import { usd, VS_WANDERLOG as P, VS_WANDERLOG_CHECKED } from "@/lib/vs/wanderlog";
 
 // Push DR3: honest planner comparison for buyers who already know Wanderlog. Server HTML only (no client JS),
 // prerendered and served as a static asset (scripts/cf-static-public-html.mjs).
 export const dynamic = "force-static";
 
-export const metadata: Metadata = pageMeta({ title: P.title, absoluteTitle: true, description: P.description, path: P.path });
+const image = {
+    url: absoluteUrl("/share/wanderlog-compare-v1.webp"),
+    width: 1200,
+    height: 630,
+    alt: "Illustration of a city route map beside an open planning notebook",
+};
+const comparisonMeta = pageMeta({ title: P.title, absoluteTitle: true, description: P.description, path: P.path });
+export const metadata: Metadata = {
+    ...comparisonMeta,
+    openGraph: { ...comparisonMeta.openGraph, images: [image] },
+    twitter: { ...comparisonMeta.twitter, card: "summary_large_image", images: [{ url: image.url, alt: image.alt }] },
+};
 
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
