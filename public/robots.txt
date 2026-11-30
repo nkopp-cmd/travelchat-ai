@@ -4,6 +4,9 @@ Allow: /
 Disallow: /spots/*/tips
 Disallow: /sign-up?
 Disallow: /sign-in?
+# Push DB3: Googlebot spent its few daily fetches on /api/auth/get-session while rendering spot pages
+# (session state, never content) and never fetched /pricing. Keep /api/spots/* (rendered reviews/photos).
+Disallow: /api/auth/
 
 # Push DM1: SEO-tool crawlers (not search engines) walked every spot page and share card once a deploy changed the
 # edge cache key: 858 Satori renders in 2 h from AhrefsBot alone. A named group replaces '*' for that bot, so it
@@ -20,5 +23,6 @@ Disallow: /spots/*/og
 Disallow: /spots/*/tips
 Disallow: /sign-up?
 Disallow: /sign-in?
+Disallow: /api/auth/
 
 Sitemap: https://www.localley.io/sitemap.xml
