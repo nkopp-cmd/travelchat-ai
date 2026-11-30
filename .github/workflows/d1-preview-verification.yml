@@ -8,6 +8,8 @@ on:
       - '__tests__/providers/query-provider-scope.test.ts'
       - '__tests__/focus-not-obscured.test.ts'
       - '__tests__/lib/auth-copy.test.ts'
+      - '__tests__/lib/seo/spot-search-snippets.test.ts'
+      - 'lib/seo/spot-search-snippets.ts'
       - '__tests__/lib/spot-plan-link.test.ts'
       - 'lib/spots/plan-link.ts'
       - '__tests__/lib/auth-wall-copy.test.ts'

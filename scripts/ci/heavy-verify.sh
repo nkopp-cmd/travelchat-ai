@@ -13,6 +13,7 @@ VITEST_FILES=(
   __tests__/providers/query-provider-scope.test.ts
   __tests__/components/generated-preview.test.tsx
   __tests__/lib/paid-return.test.ts
+  __tests__/lib/seo/spot-search-snippets.test.ts
   __tests__/lib/generated-preview.test.ts
   __tests__/lib/generated-preview-schema.test.ts
   __tests__/lib/planner-client-imports.test.ts
