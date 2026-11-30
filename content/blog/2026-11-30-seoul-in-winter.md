@@ -4,7 +4,7 @@ description: Best things to do in Seoul in winter: the lantern festival, the Seo
 published: 2026-11-30
 updated: 2026-11-30
 photo: /media/spot/9566d583-a3e1-401b-b5cf-87762ea43020/d12168864d831bbbd9ec1cd616d14bd25decee5a0b597feb80950a79f3fe5b2b.webp
-photoAlt: Wooden halls and a tiled roof of Changdeokgung Palace in Seoul
+photoAlt: A small pavilion reflected in a pond among green trees at Changdeokgung Palace in Seoul
 photoSize: 1600x1008
 photoCredit: Joycekim77 · CC BY-SA 3.0 · Wikimedia Commons
 ---
