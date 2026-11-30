@@ -66,15 +66,15 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
           <ul className="flex flex-col gap-2">
             {group.phrases.map((phrase) => (
               <li key={phrase.id}>
-                <a href={`#card-${phrase.id}`}
-                  className="block rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <a id={`phrase-${phrase.id}`} href={`#card-${phrase.id}`}
+                  className="block scroll-mt-24 rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                   <span lang={country.language} className={`block text-xl font-semibold leading-snug text-foreground ${wrap}`}>{withBlank(phrase.text)}</span>
                   <span className="mt-1 block text-sm text-muted-foreground">{phrase.en.replace("{n}", "…")}</span>
                 </a>
                 {/* Full-screen card: shown while its id is the URL fragment. */}
                 <div id={`card-${phrase.id}`} data-fullscreen-card role="dialog" aria-label={phrase.en.replace("{n}", "…")}
                   className="fixed inset-0 z-[60] hidden flex-col overflow-y-auto bg-foreground p-6 text-background target:flex">
-                  <a href="#" className="ml-auto inline-flex min-h-11 items-center rounded-full bg-background px-5 text-base font-semibold text-foreground">Close</a>
+                  <a href={`#phrase-${phrase.id}`} className="ml-auto inline-flex min-h-11 items-center rounded-full bg-background px-5 text-base font-semibold text-foreground">Close</a>
                   <div className="flex flex-1 flex-col justify-center gap-6">
                     <p lang={country.language} className={`text-[clamp(2.5rem,9vw,4.5rem)] font-bold leading-tight ${wrap}`}>{withBlank(phrase.text)}</p>
                     {phrase.roman && <p className="text-xl text-background/75">{phrase.roman.replace("{n}", "…")}</p>}
