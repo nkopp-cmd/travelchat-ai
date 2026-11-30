@@ -5,7 +5,7 @@
 // -> Commons licence + author (CC0 / PD / CC BY / CC BY-SA only) -> download 1600 px -> quality gate (size,
 // sharpness, dHash dedupe) -> subscription vision check (codex exec, $0, "yes" only) -> webp -> R2 (--upload)
 // -> manifest.json. scripts/photos/insert-photos.mjs writes the spot_photos rows from the manifest.
-// Usage: node scripts/photos/commons-harvest.mjs --out <dir> [--city Tokyo|all] [--limit 100] [--per-spot 2] [--review] [--upload] [--cities <app>/lib/cities.ts] [--skip-done]
+// Usage: node scripts/photos/commons-harvest.mjs --out <dir> [--city Tokyo|all] [--limit 100] [--per-spot 2] [--review] [--upload] [--cities <app>/lib/cities.ts] [--skip-done] [--ids <file of spot ids>]
 // Env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (D1 read + R2 upload). No other key.
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { dHash, isDuplicate, qualityProblems, reviewSaysYes, spotPhotoKey } from "./kto-harvest-lib.mjs";
-import { DEPICTS_MIN_SCORE, USER_AGENT, allowedLicence, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, geosearchUrl, parseAround, parseGeosearch, nearestCity, parseCityCenters, rankFiles, rankItems, reviewPrompt } from "./commons-harvest-lib.mjs";
+import { DEPICTS_MIN_SCORE, USER_AGENT, allowedLicence, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, geosearchUrl, parseAround, parseGeosearch, nearestCity, parseCityCenters, parseIdList, rankFiles, rankItems, reviewPrompt } from "./commons-harvest-lib.mjs";
 
 const BUCKET = "localley-community-media";
 const CODEX = "/home/dev/.local/bin/codex";
@@ -31,6 +31,9 @@ const citiesFile = option("cities", new URL("../../lib/cities.ts", import.meta.u
 const limit = Number(option("limit", "100"));
 const perSpot = Number(option("per-spot", "2"));
 const outDir = option("out");
+// --ids <file>: harvest exactly these spots (comma or newline list), e.g. guide pages that wait for an own photo.
+const idsFile = option("ids");
+const ids = idsFile ? parseIdList(fs.readFileSync(idsFile, "utf8")) : null;
 if (!outDir || !/^[A-Za-z ,]+$/.test(city) || !(limit > 0 && limit <= 3000) || !(perSpot >= 1 && perSpot <= 5)) {
     console.error("usage: commons-harvest.mjs --out <dir> [--city Tokyo|all] [--limit 100] [--per-spot 2] [--review] [--upload]");
     process.exit(2);
@@ -44,10 +47,11 @@ function wrangler(...rest) {
 function topSpots() {
     // Per city, the same order the site uses (trending, then Localley score). A spot without a city takes the nearest
     // configured city (lib/cities.ts center within 80 km), so Hong Kong, Hanoi or Bali spots join their city's top list.
-    const where = city === "all" ? "" : `AND (city = '${city.replace(/'/g, "''")}' OR city IS NULL)`;
+    const where = (city === "all" ? "" : `AND (city = '${city.replace(/'/g, "''")}' OR city IS NULL)`)
+        + (ids ? ` AND id IN (${ids.map((id) => `'${id}'`).join(",")})` : "");
     const sql = `SELECT id, name, category, city, latitude, longitude, trending_score, localley_score FROM (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(city, '') ORDER BY trending_score DESC, localley_score DESC) AS rank
-        FROM spots WHERE visible = 1 ${where}) WHERE rank <= ${limit} OR city IS NULL`;
+        FROM spots WHERE visible = 1 ${where}) WHERE rank <= ${ids ? 3000 : limit} OR city IS NULL`;
     const rows = JSON.parse(wrangler("d1", "execute", "localley-app", "--remote", "--json", "--command", sql))[0].results;
     const centers = parseCityCenters(fs.readFileSync(citiesFile, "utf8"));
     const spots = rows.map((row) => {
@@ -60,7 +64,7 @@ function topSpots() {
     }).filter((spot) => city === "all" || spot.city === city);
     spots.sort((a, b) => a.city.localeCompare(b.city) || b.order[0] - a.order[0] || b.order[1] - a.order[1]);
     const taken = {};
-    const top = spots.filter((spot) => (taken[spot.city] = (taken[spot.city] || 0) + 1) <= limit).map(({ order, ...spot }) => spot);
+    const top = spots.filter((spot) => ids || (taken[spot.city] = (taken[spot.city] || 0) + 1) <= limit).map(({ order, ...spot }) => spot);
     if (!flag("skip-done")) return top;
     // A rerun keeps each city's top list but asks nothing for spots that already have a photo row.
     const done = new Set(JSON.parse(wrangler("d1", "execute", "localley-app", "--remote", "--json", "--command",

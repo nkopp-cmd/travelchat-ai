@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEPICTS_MIN_SCORE, allowedLicence, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, fileTitleScore, geosearchUrl, insertSql, matchScore, nearestCity, normName, parseAround, parseCityCenters, parseGeosearch, rankFiles, rankItems, reviewPrompt } from "./commons-harvest-lib.mjs";
+import { DEPICTS_MIN_SCORE, allowedLicence, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, fileTitleScore, geosearchUrl, insertSql, matchScore, nearestCity, normName, parseAround, parseCityCenters, parseGeosearch, parseIdList, rankFiles, rankItems, reviewPrompt } from "./commons-harvest-lib.mjs";
 
 const nakano = { names: { en: "Nakano Broadway", ja: "中野ブロードウェイ" }, category: "Shopping", city: "Tokyo" };
 const item = (over) => ({ item: "Q1", file: "a.jpg", distanceKm: 0.05, labels: [], ...over });
@@ -159,4 +159,12 @@ test("category fallback: the item's P373 category lists files through the same g
     assert.throws(() => categoryUrl(""));
     const body = categoryAsSearch({ query: { categorymembers: [{ title: "File:Lucky Plaza 2019.jpg" }, { title: "File:Orchard MRT Station exit.jpg" }] } });
     assert.deepEqual(parseDepicts(body, { item: "Q6698001", distanceKm: 0.02, score: 1 }, { names: { en: "Lucky Plaza" } }).map((r) => r.file), ["Lucky Plaza 2019.jpg"]);
+});
+
+test("--ids accepts only spot UUIDs, so nothing else reaches the SQL", () => {
+  const a = "c59793e0-f2a7-474b-ae99-832756eb371c";
+  const b = "a6c169b4-545e-47a1-8692-84ebd5c6ce96";
+  assert.deepEqual(parseIdList(`${a},${b}\n${a.toUpperCase()}\n`), [a, b]);
+  assert.throws(() => parseIdList(`${a},x' OR 1=1 --`), /not a spot id/);
+  assert.throws(() => parseIdList(" \n"), /1-500/);
 });

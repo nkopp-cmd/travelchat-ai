@@ -275,3 +275,14 @@ export function nearestCity(lat, lng, centers, maxKm = 80) {
     }
     return best.name;
 }
+
+const SPOT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// A comma or newline list of spot ids (UUIDs) for --ids. Anything else is refused, because the ids go into SQL.
+export function parseIdList(text) {
+    const ids = [...new Set(String(text).split(/[\s,]+/).map((id) => id.trim().toLowerCase()).filter(Boolean))];
+    const bad = ids.find((id) => !SPOT_ID.test(id));
+    if (bad) throw new Error(`not a spot id: ${bad.slice(0, 40)}`);
+    if (!ids.length || ids.length > 500) throw new Error(`--ids needs 1-500 spot ids, got ${ids.length}`);
+    return ids;
+}
