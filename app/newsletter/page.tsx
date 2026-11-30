@@ -4,12 +4,14 @@ import { PageHeader } from "@/components/layout/page-header";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { Mail } from "@/components/ui/icons";
-import { pageMeta } from "@/lib/seo/meta";
+import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Newsletter: Asia travel picks by email",
   description: "The free Localley newsletter: places locals rate in Seoul, Tokyo, Bangkok and Singapore, plus how to pay, get around and plan your days. About twice a month.",
   path: "/newsletter",
+  image: absoluteUrl("/share/newsletter-illustration-v1.webp"),
+  imageAlt: "Illustration of a folded map, an envelope and a coffee cup",
 });
 
 // Public, static and edge-cached (cloudflare/opennext/edge-html-cache.ts). The form posts to /api/newsletter/subscribe.

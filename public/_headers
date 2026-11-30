@@ -39,3 +39,6 @@
 
 /email/v1/*
   Cache-Control: public, max-age=31536000, immutable
+
+/share/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -55,4 +55,13 @@ describe("site URL fallback", () => {
     expect(clip("word ".repeat(60), 165).length).toBeLessThanOrEqual(165);
     expect(readFileSync("public/llms.txt", "utf8")).toMatch(/^# Localley\n\n> /);
   });
+
+  it("carries the share image description to Open Graph and Twitter", () => {
+    const image = "https://www.localley.io/share/newsletter-illustration-v1.webp";
+    const imageAlt = "Illustration of a folded map and an envelope";
+    const meta = pageMeta({ title: "Newsletter", description: "Asia travel picks", path: "/newsletter", image, imageAlt });
+    const expected = [{ url: image, alt: imageAlt }];
+    expect(meta.openGraph?.images).toEqual(expected);
+    expect(meta.twitter?.images).toEqual(expected);
+  });
 });
