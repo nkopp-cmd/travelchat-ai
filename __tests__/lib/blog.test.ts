@@ -266,4 +266,20 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(tokyo.description.length).toBeLessThanOrEqual(155);
     expect(blogPost("paying-in-tokyo")!.body).toContain("](/blog/tokyo-hidden-gems)");
   });
+
+  it("the Busan article carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
+    const post = blogPost("things-to-do-in-busan");
+    expect(post).toBeDefined();
+    if (!post) return;
+    expect(postFaq(post.body)).toHaveLength(5);
+    expect(post.body).toContain("](/pricing)");
+    expect(post.body).toContain("checked on 30 November 2026");
+    expect(post.body).toContain("| Haedong Yonggungsa Temple | Gijang | Early morning | 1–1.5 hours | Free |");
+    expect(post.plannerCity).toBe("Busan");
+    expect(post.title.length).toBeLessThanOrEqual(60);
+    expect(post.description.length).toBeGreaterThanOrEqual(140);
+    expect(post.description.length).toBeLessThanOrEqual(155);
+    const firstTimers = blogPost("seoul-itinerary-first-timers");
+    expect(firstTimers?.body).toContain("](/blog/things-to-do-in-busan)");
+  });
 });
