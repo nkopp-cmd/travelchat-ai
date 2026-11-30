@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
 import { plannerCities, type PlannerCity } from "@/lib/cities-catalog";
 import { pageMeta, SITE_URL } from "@/lib/seo/meta";
-import { pageCardImage } from "@/lib/seo/page-card";
 import { NewItineraryClient } from "./planner-client";
 
 // Rendered per request like /spots: the destination list is in the HTML (no client fetch on the first
@@ -19,7 +18,7 @@ export const metadata: Metadata = pageMeta({
   socialTitle: "Localley free trip planner",
   description: "Pick a city and get a free day-by-day plan built from spots locals rate: Seoul, Tokyo, Osaka, Bangkok, Singapore and more. Your first plan needs no account.",
   path: "/itineraries/new",
-  image: pageCardImage("planner"),
+  image: `${SITE_URL}/share/free-trip-planner-v1.webp`,
 });
 
 const plannerJsonLd = {
