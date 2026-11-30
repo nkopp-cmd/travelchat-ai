@@ -282,4 +282,17 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     const firstTimers = blogPost("seoul-itinerary-first-timers");
     expect(firstTimers?.body).toContain("](/blog/things-to-do-in-busan)");
   });
+
+  it("the Seoul street food article carries 5 FAQ items, a dated price table, the pricing CTA and an inbound link", () => {
+    const food = blogPost("seoul-street-food")!;
+    expect(postFaq(food.body)).toHaveLength(5);
+    expect(food.body).toContain("](/pricing)");
+    expect(food.body).toContain("checked on 30 November 2026");
+    expect(food.body).toContain("| Bindaetteok | ₩4,000–₩8,000 | Gwangjang, Bindaetteok Alley |");
+    expect(food.plannerCity).toBe("Seoul");
+    expect(food.title.length).toBeLessThanOrEqual(60);
+    expect(food.description.length).toBeGreaterThanOrEqual(140);
+    expect(food.description.length).toBeLessThanOrEqual(155);
+    expect(blogPost("paying-in-seoul")!.body).toContain("](/blog/seoul-street-food)");
+  });
 });
