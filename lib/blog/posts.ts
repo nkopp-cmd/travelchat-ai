@@ -142,14 +142,28 @@ export function postSeries(slug: string): string | undefined {
 
 /**
  * Push EE1: "More from the Journal" under a post, so every post is linked from every other indexed post (crawl path
- * for posts Google has not found). Same series first (paying-in-* -> the other paying-in-*), then the newest others.
+ * for posts Google has not found). Same series first (paying-in-* -> the other paying-in-*, at most limit - 1), then
+ * the next older post (wrapping to the newest), then the newest others; the non-series part shows newest first.
+ * The "next older" slot guarantees every post is linked by its newer neighbour, however many posts share a date.
  * Never the post itself, each post once, at most `limit`.
  */
 export function relatedPosts(post: BlogPost, posts: readonly BlogPost[] = BLOG_POSTS, limit = 3): BlogPost[] {
+  const max = Math.max(0, limit);
+  const all = [...posts].sort((a, b) => b.published.localeCompare(a.published));
+  const others = all.filter((p) => p.slug !== post.slug);
+  if (max === 0 || others.length === 0) return [];
   const series = postSeries(post.slug);
-  const others = posts.filter((p) => p.slug !== post.slug).sort((a, b) => b.published.localeCompare(a.published));
-  const same = series ? others.filter((p) => postSeries(p.slug) === series) : [];
-  return [...same, ...others.filter((p) => !same.includes(p))].slice(0, Math.max(0, limit));
+  const same = series ? others.filter((p) => postSeries(p.slug) === series).slice(0, max - 1) : [];
+  const at = all.findIndex((p) => p.slug === post.slug);
+  const next = at < 0 ? others[0] : all[(at + 1) % all.length];
+  const picked = new Set<BlogPost>(same);
+  picked.add(next);
+  for (const p of others) {
+    if (picked.size >= max) break;
+    picked.add(p);
+  }
+  const rest = others.filter((p) => picked.has(p) && !same.includes(p));
+  return [...same, ...rest].slice(0, max);
 }
 
 /** ISO country of a post: its planner city, else the city tail of a "paying-in-<city>" slug. */
