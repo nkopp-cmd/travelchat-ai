@@ -86,11 +86,16 @@ export function TemplatePicker({ templates }: TemplatePickerProps) {
       data-testid="template-picker-shell"
     >
       <div className="min-w-0 space-y-2.5">
-        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 scrollbar-hide sm:mx-0 sm:flex-wrap sm:px-0">
+        <div
+          role="group"
+          aria-label="Travel pace"
+          className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 scrollbar-hide sm:mx-0 sm:flex-wrap sm:px-0"
+        >
           {(Object.keys(paceLabels) as PaceFilter[]).map((pace) => (
             <button
               key={pace}
               type="button"
+              aria-pressed={paceFilter === pace}
               onClick={() => handlePaceFilterChange(pace)}
               className={cn(
                 "h-8 shrink-0 rounded-full px-3 text-xs font-semibold transition",
