@@ -97,6 +97,7 @@ VITEST_FILES=(
   __tests__/components/source-chat-viewport.test.tsx
   __tests__/components/main-content-shell.test.tsx
   __tests__/components/spots-scroll-layout.test.tsx
+  __tests__/components/spots-empty-hub.test.tsx
   __tests__/components/spots-filter-bar.test.tsx
   __tests__/components/spots-pagination-links.test.tsx
   __tests__/lib/mobile-chrome.test.ts
@@ -693,6 +694,7 @@ ESLINT_FILES=(
   components/layout/main-content-shell.tsx
   __tests__/components/main-content-shell.test.tsx
   __tests__/components/spots-scroll-layout.test.tsx
+  __tests__/components/spots-empty-hub.test.tsx
   __tests__/components/spots-filter-bar.test.tsx
   __tests__/components/spots-pagination-links.test.tsx
   components/spots/spots-pagination.tsx

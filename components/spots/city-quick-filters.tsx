@@ -86,7 +86,7 @@ export function CityQuickFilters({ cities, totalSpots }: CityQuickFiltersProps) 
                                         : "text-violet-50/70"
                                 )}
                             >
-                                {city.count.toLocaleString("en-US")} spots
+                                {city.count.toLocaleString("en-US")} {city.count === 1 ? "spot" : "spots"}
                             </span>
                         </span>
                     </a>

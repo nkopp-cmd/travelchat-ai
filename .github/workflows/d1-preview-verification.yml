@@ -438,6 +438,7 @@ on:
       - '__tests__/components/spot-card.test.tsx'
       - '__tests__/components/spot-photo-image.test.tsx'
       - '__tests__/components/spots-scroll-layout.test.tsx'
+      - '__tests__/components/spots-empty-hub.test.tsx'
       - '__tests__/components/spots-filter-bar.test.tsx'
       - '__tests__/components/spots-pagination-links.test.tsx'
       - 'components/spots/spots-pagination.tsx'

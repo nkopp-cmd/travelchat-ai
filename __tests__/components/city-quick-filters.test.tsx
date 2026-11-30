@@ -19,6 +19,10 @@ describe("city quick filters", () => {
     expect(screen.getByRole("link", { name: "Seoul 1,234 spots" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Tokyo 4,321 spots" }).getAttribute("aria-current")).toBeNull();
   });
+  it("says 1 spot for a one-spot city (Push FI1)", () => {
+    render(<CityQuickFilters cities={[{ slug: "nara", name: "Nara", count: 1 }]} totalSpots={1} />);
+    expect(screen.getByRole("link", { name: "Nara 1 spot" })).toBeTruthy();
+  });
   it("keeps category and layout while resetting pagination for another city", () => {
     render(<CityQuickFilters cities={cities} totalSpots={5555} />);
     fireEvent.click(screen.getByRole("link", { name: "Tokyo 4,321 spots" }));

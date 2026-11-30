@@ -2,6 +2,7 @@
 
 import { useRef, useCallback, useEffect, useTransition } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { SpotCardEvents } from "@/components/spots/spot-card-events";
 import type { ReactNode } from "react";
@@ -51,6 +52,8 @@ interface SpotsExplorerProps {
     currentFilters: SpotsFilterState;
     /** Server-rendered <SpotCard /> list for the grid and list views (the cards never hydrate). */
     cards: ReactNode;
+    /** Hub city name: with no spots and no other filter, the empty state shows the next step, not a filter hint. */
+    hubCityName?: string;
 }
 
 /**
@@ -66,6 +69,7 @@ export function SpotsExplorer({
     filterOptions,
     currentFilters,
     cards,
+    hubCityName,
 }: SpotsExplorerProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -201,6 +205,10 @@ export function SpotsExplorer({
         currentFilters.search;
 
 
+    // Only the hub city is set: an empty result means the city has no spots yet, not a filter that is too narrow.
+    const emptyHub = Boolean(hubCityName) && totalCount === 0
+        && !currentFilters.category && !currentFilters.score && !currentFilters.search;
+
     const mapOverlay = viewMode === "map" && initialSpots.length > 0;
     const hasSpots = spotCount > 0 || initialSpots.length > 0;
     useMapFiltersHeight(filtersRef, mapOverlay);
@@ -238,8 +246,8 @@ export function SpotsExplorer({
                         {isPending
                             ? "Loading..."
                             : totalCount > 0
-                                ? `${totalCount.toLocaleString("en-US")} spots`
-                                : "No spots found"}
+                                ? `${totalCount.toLocaleString("en-US")} ${totalCount === 1 ? "spot" : "spots"}`
+                                : emptyHub ? `Plan your days in ${hubCityName}` : "No spots found"}
                     </h2>
                 </div>
 
@@ -339,6 +347,20 @@ export function SpotsExplorer({
                             isPending={isPending}
                         />}
                     </>
+                ) : emptyHub ? (
+                    <div className="py-12 text-center" data-testid="empty-hub-next-step">
+                        <p className="mx-auto mb-4 max-w-md text-muted-foreground">
+                            Build a free day plan for {hubCityName}, or browse the highest-rated local spots across Asia.
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-3">
+                            <Button asChild>
+                                <Link href="/itineraries/new">Plan a free trip</Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href="/spots">Browse all spots</Link>
+                            </Button>
+                        </div>
+                    </div>
                 ) : (
                     <div className="text-center py-16">
                         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-violet-100 dark:bg-violet-900/20 mb-4">
