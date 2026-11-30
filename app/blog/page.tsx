@@ -35,7 +35,7 @@ export default function BlogIndexPage() {
       <ul className="mt-6 flex flex-col gap-3">
         {BLOG_POSTS.map((post) => (
           <li key={post.slug}>
-            <Link href={`/blog/${post.slug}`}
+            <Link href={`/blog/${post.slug}`} prefetch={false}
               className="flex flex-col gap-1 rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               <span className="text-lg font-semibold text-foreground">{post.title}</span>
               <span className="text-base leading-7 text-muted-foreground">{post.description}</span>
@@ -49,10 +49,10 @@ export default function BlogIndexPage() {
         {PLANNER_CITIES.map((city, i) => (
           <span key={city}>
             {i > 0 && (i === PLANNER_CITIES.length - 1 ? " or " : ", ")}
-            <Link href={plannerHref(city)} className="font-semibold text-primary underline underline-offset-2">{city}</Link>
+            <Link href={plannerHref(city)} prefetch={false} className="font-semibold text-primary underline underline-offset-2">{city}</Link>
           </span>
         ))}
-        , or <Link href="/help" className="font-semibold text-primary underline underline-offset-2">open the phrase cards</Link>.
+        , or <Link href="/help" prefetch={false} className="font-semibold text-primary underline underline-offset-2">open the phrase cards</Link>.
       </p>
       <LocalleySignup source="blog-index" className="mt-10" />
     </div>
