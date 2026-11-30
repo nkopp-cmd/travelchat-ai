@@ -62,6 +62,20 @@ describe("menu helper parts", () => {
     expect(parseMenuResponse({ candidates: [{ content: { parts: [{ text: "not json" }] } }] })).toBeNull();
     expect(parseMenuResponse({})).toBeNull();
   });
+
+  it("keeps optional Latin pronunciations and accepts scans without them", () => {
+    const result = parseMenuResponse(gemini({
+      language: "th",
+      dishes: [
+        { original: "ข้าวซอย", roman: "  khao soi  ", english: "Curry noodles" },
+        { original: "ข้าวผัด", english: "Fried rice" },
+        { original: "ชาไทย", roman: "ชาไทย", english: "Thai tea" },
+        { original: "Coffee", roman: "coffee", english: "Coffee" },
+        null,
+      ],
+    }));
+    expect(result?.dishes.map((dish) => dish.roman)).toEqual(["khao soi", undefined, undefined, undefined]);
+  });
 });
 
 describe("menu scan quota", () => {
