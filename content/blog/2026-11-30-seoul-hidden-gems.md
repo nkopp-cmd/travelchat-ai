@@ -14,7 +14,7 @@ Every place below comes from our own curated Seoul spot list, with the best time
 
 ## What counts as a hidden gem in Seoul
 
-A hidden gem in Seoul is a place where locals still outnumber visitors at the time you go. Some famous "gems" no longer pass that test: Bukchon Hanok Village and Ikseon-dong are now busy on weekend afternoons, and Bukchon limits visiting hours in its main lanes.
+Look for places people use in daily life, such as a food market or a workshop street. Visit Ikseon-dong early for quieter lanes. In Bukchon, the residential Red Zone around Bukchon-ro 11-gil is open to tourists from 10 AM to 5 PM.
 
 Time of day matters more than the place. Ikseon-dong at 10 in the morning feels like a quiet village; at 3 on a Saturday it is a queue. Use three simple rules:
 
@@ -23,6 +23,8 @@ Time of day matters more than the place. Ikseon-dong at 10 in the morning feels 
 3. Pick parks and viewpoints for sunset, and bring your own snacks.
 
 ## Hidden gems by area: Seochon, Mangwon, Mullae, Euljiro, Seongbuk-dong, Haebangchon
+
+Start with Seochon or Mangwon in daylight. Save Euljiro or Haebangchon for the evening, when you can stop for dinner or drinks.
 
 ### Seochon: hanok lanes west of the palace
 
@@ -67,16 +69,18 @@ For lunch, the [Naengmyeon Alley in Euljiro](/spots/6708c340-3bb4-49b7-8c2b-e78f
 
 ## A self-guided night walk: Euljiro alleys to Ikseon-dong
 
-This free walk covers the same old-city lanes as many paid night tours. It takes about 3 hours with stops, and every part is within a short walk of a subway station.
+Follow the old-city lanes from Euljiro to Ikseon-dong via Cheonggyecheon. Allow about 3 hours with stops for snacks and drinks.
 
 1. **7 PM, Euljiro 3-ga.** Start at the [Euljiro Nogari Alley](/spots/15614d97-380f-4e8d-8aa6-aa6f43609bcf) for a beer and dried pollack at a street table. Then look for the bars above the print shops in the side lanes.
 2. **8:30 PM, Cheonggyecheon.** Walk north for about 10 minutes and cross the lit stream.
 3. **8:45 PM, Ikseon-dong.** Enter the [Ikseon-dong Hanok Village](/spots/221d7ff2-b199-469f-81f5-d7e965ebf182) from Exit 6 of Jongno 3-ga Station. The day crowds have gone, and the hanok cafés and bars are lit.
-4. **Optional, 9:30 PM, Naksan.** Take Line 4 two stops to Hyehwa, then walk up to [Naksan Park](/spots/b50160e9-3c20-49c6-8d8f-7700b0b8ccc3) and along the lit city wall. Entry is free; bring water, because there are few shops.
+4. **Optional, 9:30 PM, Naksan.** From Jongno 3-ga, take Line 1 towards Dongdaemun and change to Line 4 towards Hyehwa. Leave Hyehwa through Exit 2 and walk uphill to [Naksan Park](/spots/b50160e9-3c20-49c6-8d8f-7700b0b8ccc3) and along the lit city wall. Entry is free; bring water, because there are few shops.
 
-Most Seoul subway lines run until about midnight. Check your last train before the last drink.
+Check the last train for your station and direction before you leave for the evening.
 
 ## Seoul hidden gems at a glance
+
+Visit a market in the morning, head to the river for sunset, or spend the evening on the Euljiro walk. The table pairs each stop with its nearest subway station.
 
 | Spot | Area | Best time | Nearest subway | Cost |
 | --- | --- | --- | --- | --- |
@@ -94,9 +98,10 @@ Most Seoul subway lines run until about midnight. Check your last train before t
 | Haebangchon | Yongsan | Evening | Noksapyeong (Line 6) | Mid |
 | Hyochang Park | Yongsan | Morning | Hyochang Park (Line 6), Exit 1 | Free |
 | Nakseongdae Park | Gwanak | Morning | Nakseongdae (Line 2), Exit 4 | Free |
-| Guided night tour (compare) | Euljiro or Hyehwa | 8 PM, about 2 h | Euljiro 3-ga or Hyehwa | About US$33 per adult |
+| Self-guided night walk | Euljiro to Ikseon-dong | From 7 PM | Euljiro 3-ga (Lines 2, 3) | Free to walk. Food, drinks and transport extra. |
+| Korea E Tour’s Evening Ghost Walk | Central Seoul | 8–10:30 PM | Seodaemun (Line 5), Exit 4 | US$50 per person |
 
-Source: Localley curated Seoul spot data and spot pages; the guided-tour price is a published Expedia listing, checked on 30 November 2026. Cost: Low means street food or a market snack, Mid means a sit-down meal or a bar.
+Source: Localley’s Seoul spot data and Korea E Tour’s published price, checked on 30 November 2026. Low means a market snack or street food. Mid means a sit-down meal or drinks at a bar.
 
 ## Hidden gems near Seoul: easy half-day trips by subway
 
@@ -108,7 +113,7 @@ The subway and commuter lines reach three good half-day trips outside the city c
 
 ## Guided tour or self-guided: cost and freedom
 
-A guided hidden-gems tour costs money but saves planning; a self-guided walk is free but needs a route. Published Seoul night tours in English last about 2 hours and start around 8 PM. On 30 November 2026, the Nighttime Hidden Gems Walking Tour (Hyehwa, Naksan and the city wall) was listed at US$33 per adult, and a 7-hour Gwangjang Market and Naksan night tour at €52.
+Choose the self-guided Euljiro walk if you want to set your own pace. For a scheduled walk with stories about central Seoul, Korea E Tour lists its Evening Ghost Walk at US$50 per person. It follows a different route. Seoul also offers free volunteer-led walking tours by reservation, with admission fees paid separately.
 
 - **Choose a guide** for your first night, if you want stories, help with ordering food, and someone to choose the bars.
 - **Go self-guided** if you want your own pace, to stay longer where you like it, or to visit two areas in one evening. The walk above costs only food, drinks and a subway ride.
@@ -121,7 +126,7 @@ The best are neighbourhoods you walk at the right time: Seochon and Tongin Marke
 
 ### Is a hidden gems tour in Seoul worth the price?
 
-It is worth it for a first evening, if you want a guide to explain the area and help you order. Night tours in English cost about US$33 per adult for 2 hours. If you are happy to walk with a map, the self-guided Euljiro to Ikseon-dong walk covers the same kind of lanes for free.
+A guided walk is worth considering if you want local history and a route chosen for you. Korea E Tour lists its Evening Ghost Walk at US$50 per person. Seoul’s volunteer-led walks are free with a reservation, and the Euljiro route above is free to walk at your own pace.
 
 ### Which Seoul neighbourhoods feel the most local?
 
@@ -129,7 +134,7 @@ Mangwon, Seochon, Mullae and Seongbuk-dong feel the most local. People live and 
 
 ### Is Seoul safe to walk at night?
 
-Yes, central Seoul is generally safe to walk at night, and the streets near subway stations are busy and well lit until late. Take normal care with your bag in crowds, and check your last subway train, because most lines stop around midnight.
+Stick to well-lit main streets and plan how you will get back. Check the last train for your station and direction. For police assistance, call 112.
 
 ### Can Localley add these hidden gems to my itinerary?
 
@@ -139,11 +144,12 @@ Yes. Open the [Seoul trip planner](/itineraries/new?city=Seoul), choose your dat
 
 Add these hidden gems to a day-by-day route in the [Seoul trip planner](/itineraries/new?city=Seoul). Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: ready-made [trip templates](/templates), all [Seoul spots](/spots), the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) for the classic sights, and [Seoul in winter](/blog/seoul-in-winter) for a December to February trip.
+More ideas: ready-made [trip templates](/templates), all [Seoul spots](/spots/city/seoul), the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) for the classic sights, and [Seoul in winter](/blog/seoul-in-winter) for a December to February trip.
 
 ## Sources
 
 - Spot hours, exits and best times: Localley curated Seoul spot data and spot pages, checked 30 November 2026.
-- Night tour prices: [Nighttime Hidden Gems Walking Tour on Expedia](https://www.expedia.com/things-to-do/a.a46290136.activity-details) and [Gwangjang Market and Naksan Park night tour on Expedia](https://www.expedia.ie/things-to-do/seoul-gwangjang-market-naksan-park-hidden-gems-night-tour.a52003849.activity-details), checked 30 November 2026.
+- Night walks: [Korea E Tour’s Evening Ghost Walk](https://www.koreaetour.com/product/walking-tour-evening-ghost-in-seoul/) and [Seoul’s guided walking tour programme](https://english.visitseoul.net/walking-tour/), checked 30 November 2026.
+- [Naksan Park access via Hyehwa](https://english.visitseoul.net/dongdaemunarea/Seoul-City-Walking-Tour-Walking-around-Naksan-Park/ENN031917), [Bukchon visiting hours](https://english.seoul.go.kr/notice-on-restrictions-for-tourist-visits-to-bukchon-special-management-area-effective-from-november-2024/) and [Seoul emergency numbers](https://english.seoul.go.kr/life-platform-hangang/).
 - Bar Cham ranking: [Asia's 50 Best Bars 2025](https://www.theworlds50best.com/bars/asia/list/1-50).
 - Suwon Hwaseong and Namhansanseong: [UNESCO World Heritage List](https://whc.unesco.org/en/list/).
