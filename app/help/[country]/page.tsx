@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { HelpPlanLink } from "@/components/help/help-plan-link";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
-import { pageCardImage } from "@/lib/seo/page-card";
+import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { ArrowLeft, Languages } from "@/components/ui/icons";
-import { HELP_COUNTRIES, helpCountry, helpPhrases } from "@/lib/help/phrases";
+import { HELP_COUNTRIES, helpCountry, helpPhrases, type HelpCountry } from "@/lib/help/phrases";
 import { helpCountryPosts } from "@/lib/blog/posts";
 import { HelpJournalLinks } from "@/components/help/journal-links";
 
@@ -20,6 +19,15 @@ export function generateStaticParams() {
   return HELP_COUNTRIES.map((country) => ({ country: country.slug }));
 }
 
+const shareImageAlt = {
+  korea: "Korean side dishes and metal chopsticks on a restaurant table",
+  japan: "A ceramic cup of green tea and a rice bowl on a red tray",
+  thailand: "A bowl of Thai noodle soup with lime wedges and herbs",
+  vietnam: "Vietnamese iced coffee and a metal coffee filter on a blue table",
+  taiwan: "Steamed buns in a bamboo basket at an evening food stall",
+  singapore: "Coffee and kaya toast on a green hawker-centre table",
+} satisfies Record<HelpCountry["slug"], string>;
+
 export async function generateMetadata({ params }: { params: Promise<{ country: string }> }): Promise<Metadata> {
   const country = helpCountry((await params).country);
   return country
@@ -27,7 +35,8 @@ export async function generateMetadata({ params }: { params: Promise<{ country: 
       title: `Help me say this in ${country.languageName}`,
       description: `Show-to-staff ${country.languageName} phrase cards for ${country.name}: ordering, paying, directions, allergies and emergencies.`,
       path: `/help/${country.slug}`,
-      image: pageCardImage(`help-${country.slug}`),
+      image: absoluteUrl(`/share/photo-v2-help-${country.slug}.webp`),
+      imageAlt: shareImageAlt[country.slug],
     })
     : {};
 }
