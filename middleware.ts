@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ACCOUNT_HINT_COOKIE, hasAccountHint, hasValidSessionCookie } from "@/lib/auth/session-cookie";
 import { safeRedirect, VERIFIED_PATH } from "@/lib/auth/redirect";
+import { getCityBySlug } from "@/lib/cities";
+import { spotsListingHref } from "@/lib/spots/hub-url";
 
 // About one year (browsers cap cookie lifetime near 400 days). Value "1" only; httpOnly, no user data.
 const ACCOUNT_HINT_OPTIONS = { path: "/", maxAge: 60 * 60 * 24 * 365, httpOnly: true, secure: true, sameSite: "lax" } as const;
@@ -109,6 +111,16 @@ export const apexRedirect = (request: NextRequest) => {
     return NextResponse.redirect(target, 301);
 };
 
+// Push FF1: city hubs moved from /spots?city=<slug> to /spots/city/<slug> (Google left the query hubs unindexed).
+// The old URL, with any other filters, 301s to the path; an unknown city keeps the plain /spots answer.
+export const spotsCityRedirect = (request: NextRequest) => {
+    const { pathname, searchParams } = request.nextUrl;
+    if (!['GET', 'HEAD'].includes(request.method) || (pathname !== '/spots' && pathname !== '/spots/')) return null;
+    const city = searchParams.getAll('city');
+    if (city.length !== 1 || !getCityBySlug(city[0])) return null;
+    return NextResponse.redirect(new URL(spotsListingHref(searchParams), request.url), 301);
+};
+
 // Supabase exit gate 3 (shared/plans/localley-decisions.md 2026-10-24): during the final import every mutating request
 // (API, Server Actions, webhooks) gets 503 + Retry-After, so nothing is written to either store and Stripe retries.
 // Sign-in stays open: Better Auth lives in AUTH_DB, outside the move.
@@ -143,6 +155,8 @@ export const verifyLinkErrorRedirect = (request: NextRequest) => {
 export default async function middleware(request: NextRequest) {
     const redirect = apexRedirect(request);
     if (redirect) return redirect;
+    const hubMove = spotsCityRedirect(request);
+    if (hubMove) return hubMove;
     const frozen = writeFreeze(request);
     if (frozen) return frozen;
     const verifyError = verifyLinkErrorRedirect(request);

@@ -10,7 +10,7 @@ photoCredit: Chainwit. · CC BY 4.0 · Wikimedia Commons
 ---
 Foreign Visa and Mastercard work widely in Singapore shops and restaurants, while some stalls and taxis may still need cash. For buses and MRT, tap a foreign Visa or Mastercard, or use an EZ-Link card; as of 2026-10, foreign cards incur a daily transit fee, with an Amex exception described below.
 
-Hawker centres are where cash and QR wallets matter most: before you go, browse [Localley's Singapore spot guide](/spots?city=singapore) or open a hawker page such as [Maxwell Food Centre](/spots/7cfbc9c5-d71a-48f6-aa40-c16bbd3ad763), [Lau Pa Sat Festival Market](/spots/8472321a-2ee7-47bb-b243-c85252fc96dd), [Tekka Centre](/spots/6b0b6946-31be-4d8e-b279-290c21974200) or [Tiong Bahru Market](/spots/95268f57-8d63-4cea-9e72-f3332b48df2e).
+Hawker centres are where cash and QR wallets matter most: before you go, browse [Localley's Singapore spot guide](/spots/city/singapore) or open a hawker page such as [Maxwell Food Centre](/spots/7cfbc9c5-d71a-48f6-aa40-c16bbd3ad763), [Lau Pa Sat Festival Market](/spots/8472321a-2ee7-47bb-b243-c85252fc96dd), [Tekka Centre](/spots/6b0b6946-31be-4d8e-b279-290c21974200) or [Tiong Bahru Market](/spots/95268f57-8d63-4cea-9e72-f3332b48df2e).
 
 ## Which cards can I use in shops and restaurants?
 

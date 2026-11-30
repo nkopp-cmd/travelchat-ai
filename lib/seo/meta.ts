@@ -29,7 +29,7 @@ interface PageMetaInput {
   title: string;
   absoluteTitle?: boolean;
   description: string;
-  /** Path (with query only when the query is part of the indexable URL, e.g. /spots?city=seoul). */
+  /** Path (with query only when the query is part of the indexable URL, e.g. /spots/city/seoul?view=map is never indexable). */
   path: string;
   image?: string;
   type?: "website" | "article";

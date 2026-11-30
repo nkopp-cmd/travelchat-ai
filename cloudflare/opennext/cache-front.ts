@@ -1,4 +1,4 @@
-import { CREDITS_CITY_PATH, isSpotDetailPath, readFreshEdgeHtml, SPOT_MEDIA_PATH, SPOTS_AZ_PATH, VIRAL_EVENT_PATH } from "./edge-html-cache";
+import { CREDITS_CITY_PATH, isSpotDetailPath, readFreshEdgeHtml, SPOT_MEDIA_PATH, SPOTS_AZ_PATH, SPOTS_CITY_HUB_PATH, VIRAL_EVENT_PATH } from "./edge-html-cache";
 import { CANONICAL_HOST } from "./robots-host";
 
 interface Env {
@@ -15,7 +15,7 @@ const FRONT_PATHS = new Set(["/sign-up", "/sign-in", "/forgot-password", "/itine
 // Push DT2: the stored spot photos (the spot hero is the LCP image). Their key has no Worker version, so a HIT
 // here is the same immutable bytes the main Worker would send.
 const isFrontPath = (pathname: string) =>
-  FRONT_PATHS.has(pathname) || SPOTS_AZ_PATH.test(pathname) || isSpotDetailPath(pathname) || SPOT_MEDIA_PATH.test(pathname) ||
+  FRONT_PATHS.has(pathname) || SPOTS_AZ_PATH.test(pathname) || SPOTS_CITY_HUB_PATH.test(pathname) || isSpotDetailPath(pathname) || SPOT_MEDIA_PATH.test(pathname) ||
   VIRAL_EVENT_PATH.test(pathname) || CREDITS_CITY_PATH.test(pathname);
 const CACHE_FRONT_HEADER = "x-localley-cache-front";
 

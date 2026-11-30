@@ -289,7 +289,7 @@ function LocateMessage({ status, cities, onRetry, onDismiss }: {
                     <ul className="-mx-4 flex gap-2 overflow-x-auto px-4" aria-label="Cities">
                         {cities.map((city) => (
                             <li key={city.slug} className="shrink-0">
-                                <Link href={`/spots?city=${city.slug}&view=map`} prefetch={false}
+                                <Link href={`/spots/city/${city.slug}?view=map`} prefetch={false}
                                     className="inline-flex min-h-11 items-center rounded-full bg-surface px-4 font-medium">
                                     {city.name}
                                 </Link>

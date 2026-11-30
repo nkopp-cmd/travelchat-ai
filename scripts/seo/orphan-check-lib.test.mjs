@@ -7,12 +7,12 @@ const B = "5e0839c7-5725-4c7b-b696-3d4c015d12bc";
 const C = "fe0d855d-ef59-462f-a8fd-2f6c2b9dbb4b";
 
 test("sitemapLocs reads index and urlset locs", () => {
-  const xml = `<urlset><url><loc>https://www.localley.io/spots/${A}</loc></url><url><loc> https://www.localley.io/spots?city=seoul&amp;page=2 </loc></url></urlset>`;
-  assert.deepEqual(sitemapLocs(xml), [`https://www.localley.io/spots/${A}`, "https://www.localley.io/spots?city=seoul&page=2"]);
+  const xml = `<urlset><url><loc>https://www.localley.io/spots/${A}</loc></url><url><loc> https://www.localley.io/spots/city/seoul?view=list&amp;page=2 </loc></url></urlset>`;
+  assert.deepEqual(sitemapLocs(xml), [`https://www.localley.io/spots/${A}`, "https://www.localley.io/spots/city/seoul?view=list&page=2"]);
 });
 
 test("spotIdsFromUrls keeps only spot detail URLs", () => {
-  const ids = spotIdsFromUrls([`https://www.localley.io/spots/${A.toUpperCase()}`, "https://www.localley.io/spots?city=seoul", `https://www.localley.io/spots/${B}/tips`]);
+  const ids = spotIdsFromUrls([`https://www.localley.io/spots/${A.toUpperCase()}`, "https://www.localley.io/spots/city/seoul", `https://www.localley.io/spots/${B}/tips`]);
   assert.deepEqual([...ids].sort(), [A, B].sort());
 });
 

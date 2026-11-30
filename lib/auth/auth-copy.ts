@@ -2,6 +2,7 @@ import { GENERATED_PREVIEW_PATH } from "@/lib/trips/generated-preview";
 import { parseCheckoutIntent, parsePlannerLimit, plannerLimitPricingHref, PLANNER_UPGRADE_PATH } from "@/lib/pricing-checkout";
 import { CONTINUE_PARAM } from "@/lib/auth/resume-action";
 import { checkoutTrialDays, TIER_CONFIGS } from "@/lib/subscription";
+import { hubCityFromPath } from "@/lib/spots/hub-url";
 
 export type AuthMode = "sign-up" | "sign-in";
 export type AuthCopy = { title: string; subtitle: string };
@@ -191,6 +192,8 @@ export function authBackLink(redirectUrl: string | null | undefined): AuthBackLi
         return { href: limit ? plannerLimitPricingHref(limit.resets) : "/pricing", label: "Back to pricing" };
     }
     if (path === "/spots" || path === "/explore") return { href: path, label: "Back to Explore" };
+    // Push FF1: a city hub is a path now (/spots/city/<slug>); go back to that city, still without the query.
+    if (path && hubCityFromPath(path)) return { href: path, label: "Back to Explore" };
     if (path === "/blog") return { href: "/blog", label: "Back to the blog" };
     if (path && BLOG_POST.test(path)) return { href: path, label: "Back to the article" };
     return null;

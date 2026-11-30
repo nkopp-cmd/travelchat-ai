@@ -16,7 +16,7 @@ export const PAGES = ["/", "/pricing", "/sign-up?redirect_url=%2Fpricing", "/sig
 export const BROWSE_PAGES = ["/trending", "/templates", "/help", "/help/korea", "/help/korea/pay", "/blog", "/vs/wanderlog", "/credits", "/privacy", "/terms"];
 export const VIEWPORTS = [["mobile", 390, 844], ["desktop", 1280, 900]];
 const BLOCKING = new Set(["serious", "critical"]);
-const CITY_LINK = /href="(\/spots(?:\?city=|\/a-z\/)[a-z0-9-]+)"/g;
+const CITY_LINK = /href="(\/spots\/(?:city|a-z)\/[a-z0-9-]+)"/g;
 const SPOT_LINK = /href="(\/spots\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"/;
 const POST_LINK = /href="(\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*)"/;
 // Push EA2: the country help pages and the trending detail pages are entry pages from Google; read every one live.

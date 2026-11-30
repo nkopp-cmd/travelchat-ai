@@ -25,6 +25,7 @@ import {
 import { CityImageAvatar } from "@/components/ui/city-image";
 import { LandingPresetPhoto } from "@/components/landing/preset-photo";
 import { clsx } from "clsx";
+import { spotsListingHref } from "@/lib/spots/hub-url";
 
 // Push AT3: the home planner is the only client module on "/" that pulled Button -> cn -> tailwind-merge (~8 KB
 // gzip). These are the exact strings twMerge(buttonVariants(...)) produced for the three buttons, so the look is
@@ -108,7 +109,7 @@ function usePlannerState(cities: CityOption[]) {
       const category = interests[0].split(" ")[0];
       params.set("category", category);
     }
-    return `/spots?${params.toString()}`;
+    return spotsListingHref(params);
   }, [interests, selectedCity]);
 
   const handleSearch = (event: React.FormEvent) => {

@@ -150,10 +150,10 @@ describe("bounded discovery map", () => {
         await screen.findByTestId("map");
         expect(screen.getByRole("button", { name: "Map view" }).getAttribute("aria-pressed")).toBe("true");
         fireEvent.click(screen.getByRole("button", { name: "Filter cafe" }));
-        expect(state.push).toHaveBeenLastCalledWith("/spots?city=seoul&view=map&category=Cafe", { scroll: false });
+        expect(state.push).toHaveBeenLastCalledWith("/spots/city/seoul?view=map&category=Cafe", { scroll: false });
         vi.useFakeTimers();
         fireEvent.click(screen.getByRole("button", { name: "Page 3" }));
-        expect(state.push).toHaveBeenLastCalledWith("/spots?city=seoul&view=map&page=3", { scroll: false });
+        expect(state.push).toHaveBeenLastCalledWith("/spots/city/seoul?view=map&page=3", { scroll: false });
         vi.clearAllTimers();
         vi.useRealTimers();
         fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));

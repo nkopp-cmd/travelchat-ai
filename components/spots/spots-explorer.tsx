@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Search, Grid3X3, List, Map } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { pinIndexQuery } from "@/lib/spots/pin-index";
+import { listingParams, spotsListingHref } from "@/lib/spots/hub-url";
 
 /** Last chosen view, so the map stays one tap away for people who use it (shared/plans/localley-full-map.md item 3). */
 const VIEW_STORAGE_KEY = "localley:spots-view";
@@ -127,7 +128,8 @@ export function SpotsExplorer({
      */
     const updateFilters = useCallback(
         (updates: Partial<SpotsFilterState>) => {
-            const params = new URLSearchParams(searchParams.toString());
+            // Push FF1: the city of a hub lives in the path; a city change moves to that hub path (or back to /spots).
+            const params = listingParams(pathname, searchParams.toString());
 
             // Update each filter param
             Object.entries(updates).forEach(([key, value]) => {
@@ -151,10 +153,7 @@ export function SpotsExplorer({
             }
 
             startTransition(() => {
-                const queryString = params.toString();
-                router.push(queryString ? `${pathname}?${queryString}` : pathname, {
-                    scroll: false,
-                });
+                router.push(spotsListingHref(params), { scroll: false });
             });
         },
         [router, pathname, searchParams]
@@ -191,9 +190,9 @@ export function SpotsExplorer({
      */
     const clearFilters = useCallback(() => {
         startTransition(() => {
-            router.push(viewMode === "grid" ? pathname : `${pathname}?view=${viewMode}`, { scroll: false });
+            router.push(viewMode === "grid" ? "/spots" : `/spots?view=${viewMode}`, { scroll: false });
         });
-    }, [router, pathname, viewMode]);
+    }, [router, viewMode]);
 
     const hasActiveFilters =
         currentFilters.city ||

@@ -1,4 +1,4 @@
-// Push CD2: meta descriptions for the city hub (/spots?city=) and the A-Z list. Searchers do not know the internal
+// Push CD2: meta descriptions for the city hub (/spots/city/<slug>) and the A-Z list. Searchers do not know the internal
 // "Localley Score"; the snippet says what the page gives and ends with the free trip planner as the next step.
 export const HUB_META_TAIL = "Plan your days free with the trip planner.";
 

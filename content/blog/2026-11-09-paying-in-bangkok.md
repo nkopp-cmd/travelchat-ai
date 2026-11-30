@@ -10,7 +10,7 @@ photoCredit: Sry85 · CC BY-SA 4.0 · Wikimedia Commons
 ---
 For a first trip to Bangkok, use a foreign card at hotels, malls and larger restaurants, and carry baht for street stalls, markets and local transport. For transit, use Rabbit on the BTS, contactless bank cards on the MRT Blue and Purple lines, and a bank card on the Airport Rail Link; keep cash for the places and journeys where cards may not work.
 
-Markets are where baht matters most: before you go, browse [Localley's Bangkok spot guide](/spots?city=bangkok) or open a market page such as [Chatuchak Weekend Market](/spots/a4f571b1-dafa-464e-8a20-927e2943eb9a), [Khlong Toei Fresh Market](/spots/a1197aa1-3563-45b9-8673-55ed1047d613), [Pratunam Market](/spots/e209dcec-c9cf-4bbc-a7bf-8470044279c3) or [Asiatique Night Market](/spots/93082bd7-4148-40a7-9b41-0047b520de38).
+Markets are where baht matters most: before you go, browse [Localley's Bangkok spot guide](/spots/city/bangkok) or open a market page such as [Chatuchak Weekend Market](/spots/a4f571b1-dafa-464e-8a20-927e2943eb9a), [Khlong Toei Fresh Market](/spots/a1197aa1-3563-45b9-8673-55ed1047d613), [Pratunam Market](/spots/e209dcec-c9cf-4bbc-a7bf-8470044279c3) or [Asiatique Night Market](/spots/93082bd7-4148-40a7-9b41-0047b520de38).
 
 ## Where can I pay by card?
 

@@ -13,7 +13,7 @@ describe("sitemap index", () => {
       expect(urls).not.toContain(`https://www.localley.io${bad}`);
     }
     expect(new Set(urls).size).toBe(urls.length);
-    expect(urls).toContain("https://www.localley.io/spots?city=seoul");
+    expect(urls).toContain("https://www.localley.io/spots/city/seoul");
     expect(urls).toContain("https://www.localley.io/help/korea");
     expect(urls).not.toContain("https://www.localley.io/help/korea/pay");
     // Push EJ1: the free planner and the newsletter sign-up are money entry pages.
@@ -39,9 +39,9 @@ describe("sitemap index", () => {
     ];
     const entries = pageEntries(hubRows);
     const at = (path: string) => entries.find((e) => e.loc === `https://www.localley.io${path}`);
-    expect(at("/spots?city=seoul")?.lastmod).toBe("2026-11-05T00:00:00+00:00");
-    expect(at("/spots?city=tokyo")?.lastmod).toBe("2026-10-04T00:00:00+00:00");
-    expect(at("/spots?city=busan")).toBeUndefined();
+    expect(at("/spots/city/seoul")?.lastmod).toBe("2026-11-05T00:00:00+00:00");
+    expect(at("/spots/city/tokyo")?.lastmod).toBe("2026-10-04T00:00:00+00:00");
+    expect(at("/spots/city/busan")).toBeUndefined();
     expect(at("/spots/a-z/seoul")?.lastmod).toBe("2026-11-05T00:00:00+00:00");
     expect(at("/spots/a-z/busan")).toBeUndefined();
     expect(at("/spots")?.lastmod).toBe("2026-11-15T00:00:00+00:00");

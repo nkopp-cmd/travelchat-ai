@@ -27,6 +27,7 @@ VITEST_FILES=(
   __tests__/components/borderless-navigation.test.tsx
   __tests__/components/lazy-toaster.test.tsx
   __tests__/middleware-redirect.test.ts
+  __tests__/spots-hub-url.test.ts
   __tests__/middleware-sections.test.ts
   __tests__/components/map-text-safety.test.tsx
   __tests__/lib/spot-analytics.test.ts
@@ -602,6 +603,7 @@ ESLINT_FILES=(
   lib/spots/city-directory-store.ts
   components/spots/city-spot-directory.tsx
   app/spots/a-z/[city]/page.tsx
+  app/spots/city/[city]/page.tsx
   app/sitemap.xml/route.ts
   app/sitemaps/[file]/route.ts
   __tests__/lib/seo-sitemap.test.ts
@@ -647,6 +649,7 @@ ESLINT_FILES=(
   lib/trips/plan-cache.ts
   __tests__/lib/plan-cache.test.ts
   lib/spots/hub-city.ts
+  lib/spots/hub-url.ts
   __tests__/lib/hub-city.test.tsx
   components/auth/kept-trip-line.tsx
   __tests__/components/kept-trip-line.test.tsx
@@ -662,6 +665,7 @@ ESLINT_FILES=(
   scripts/check-borderless.mjs
   scripts/verify-spot-card-routes.mjs
   __tests__/middleware-redirect.test.ts
+  __tests__/spots-hub-url.test.ts
   __tests__/middleware-sections.test.ts
   app/not-found.tsx
   components/ui/google-map.tsx

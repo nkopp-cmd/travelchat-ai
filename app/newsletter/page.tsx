@@ -26,7 +26,7 @@ export default function NewsletterPage() {
         <section>
           <h2>What you get</h2>
           <ul>
-            <li>New top-rated places in <Link className="text-primary underline" href="/spots?city=seoul">Seoul</Link>, <Link className="text-primary underline" href="/spots?city=tokyo">Tokyo</Link>, <Link className="text-primary underline" href="/spots?city=bangkok">Bangkok</Link> and <Link className="text-primary underline" href="/spots?city=singapore">Singapore</Link>, scored by rating per review and local buzz.</li>
+            <li>New top-rated places in <Link className="text-primary underline" href="/spots/city/seoul">Seoul</Link>, <Link className="text-primary underline" href="/spots/city/tokyo">Tokyo</Link>, <Link className="text-primary underline" href="/spots/city/bangkok">Bangkok</Link> and <Link className="text-primary underline" href="/spots/city/singapore">Singapore</Link>, scored by rating per review and local buzz.</li>
             <li>Short how-tos: paying with a foreign card, reading a menu, what is open late.</li>
             <li>One idea for a day plan you can copy into your own trip.</li>
           </ul>

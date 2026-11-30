@@ -5,6 +5,7 @@ import { useTransition, type MouseEvent } from "react";
 import { CityOption } from "@/lib/spots/types";
 import { Sparkles, Loader2 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { listingParams, spotsListingHref } from "@/lib/spots/hub-url";
 import { CityImageAvatar } from "@/components/ui/city-image";
 
 interface CityQuickFiltersProps {
@@ -22,10 +23,12 @@ export function CityQuickFilters({ cities, totalSpots }: CityQuickFiltersProps) 
     const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
 
-    const currentCity = searchParams.get("city");
+    // Push FF1: a hub keeps its city in the path (/spots/city/<slug>); chips move between hub paths and /spots.
+    const currentParams = listingParams(pathname, searchParams.toString());
+    const currentCity = currentParams.get("city");
 
     const cityHref = (citySlug: string | null) => {
-        const params = new URLSearchParams(searchParams.toString());
+        const params = new URLSearchParams(currentParams);
 
         if (citySlug === currentCity) {
             // Clicking same city clears the filter
@@ -38,8 +41,7 @@ export function CityQuickFilters({ cities, totalSpots }: CityQuickFiltersProps) 
 
         // Reset to page 1 when changing city filter
         params.delete("page");
-        const queryString = params.toString();
-        return queryString ? `${pathname}?${queryString}` : pathname;
+        return spotsListingHref(params);
     };
 
     // Push CL4: chips are real links so crawlers reach every city hub from /spots; a plain click stays a client transition.

@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { BROWSE_PAGES, PAGES, contentPages, entryPages, pagesFor } from "../../scripts/a11y-money-pages.mjs";
 
 const spotsHtml = `
-<a href="/spots/a-z/seoul">Seoul A-Z</a><a href="/spots?city=seoul">Seoul</a>
-<a href="/spots?city=tokyo">Tokyo</a><a href="/spots?city=tokyo">Tokyo again</a>
+<a href="/spots/a-z/seoul">Seoul A-Z</a><a href="/spots/city/seoul">Seoul</a>
+<a href="/spots/city/tokyo">Tokyo</a><a href="/spots/city/tokyo">Tokyo again</a>
 <a href="/spots/a-z/bangkok">Bangkok</a>
-<a href="https://example.com/spots?city=evil">outside</a><a href="/spots/123e4567-e89b">a spot</a>
-<a href="/spots?city=Seoul%20x">bad slug</a>`;
+<a href="https://example.com/spots/city/evil">outside</a><a href="/spots/123e4567-e89b">a spot</a>
+<a href="/spots/city/Seoul%20x">bad slug</a>`;
 
 describe("a11y-money-pages page list (Push DJ3)", () => {
   it("keeps the money walk unchanged without --wide", () => {
@@ -18,8 +18,8 @@ describe("a11y-money-pages page list (Push DJ3)", () => {
     const pages: string[] = pagesFor(true, spotsHtml);
     expect(pages.slice(0, PAGES.length)).toEqual(PAGES);
     for (const page of BROWSE_PAGES) expect(pages).toContain(page);
-    const cities = pages.filter((p) => p.startsWith("/spots?city=") || p.startsWith("/spots/a-z/"));
-    expect(cities).toEqual(["/spots/a-z/bangkok", "/spots/a-z/seoul", "/spots?city=seoul", "/spots?city=tokyo"]);
+    const cities = pages.filter((p) => p.startsWith("/spots/city/") || p.startsWith("/spots/a-z/"));
+    expect(cities).toEqual(["/spots/a-z/bangkok", "/spots/a-z/seoul", "/spots/city/seoul", "/spots/city/tokyo"]);
     expect(new Set(pages).size).toBe(pages.length);
   });
 

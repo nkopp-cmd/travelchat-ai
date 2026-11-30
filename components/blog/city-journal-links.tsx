@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cityJournalPosts, plannerHref } from "@/lib/blog/posts";
 
 /**
- * Push 2026-11-30 internal links: the city hub (/spots?city=seoul) links every Journal guide for that city, plus a
+ * Push 2026-11-30 internal links: the city hub (/spots/city/seoul) links every Journal guide for that city, plus a
  * "Plan it" link to the planner. Built from the post bundle at build time: no DB call, no extra request.
  */
 export function CityJournalLinks({ city, planCity }: { city: { name: string; slug: string }; planCity?: string }) {

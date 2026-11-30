@@ -42,7 +42,7 @@ describe("homeHubLinks", () => {
   it("lists every hub when rows are unknown and drops thin hubs otherwise", () => {
     expect(homeHubLinks([])).toHaveLength(ENABLED_CITIES.length);
     const seoul = Array.from({ length: MIN_HUB_SPOTS }, (_, i) => row(`s${i}`, "Seoul"));
-    expect(homeHubLinks([...seoul, row("t", "Tokyo")]).map((h) => h.href)).toEqual(["/spots?city=seoul"]);
+    expect(homeHubLinks([...seoul, row("t", "Tokyo")]).map((h) => h.href)).toEqual(["/spots/city/seoul"]);
   });
 });
 
@@ -106,7 +106,7 @@ describe("home journal and A-Z links (Push CC2)", () => {
 
   it("every linked hub also links its A-Z page (same path as the hub page's own link)", () => {
     for (const hub of homeHubLinks([])) {
-      const slug = new URL(hub.href, "https://x").searchParams.get("city")!;
+      const slug = hub.href.split("/").pop()!;
       expect(hub.azHref).toBe(`/spots/a-z/${slug}`);
     }
     const linked = homeHubLinks([]).map((h) => h.azHref);

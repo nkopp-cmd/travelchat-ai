@@ -83,7 +83,7 @@ export async function CitySpotDirectory({ citySlug, cityName }: { citySlug: stri
             title={block.title(cityName)}
             intro={block.intro}
             more={block.more}
-            href={`/spots?city=${encodeURIComponent(citySlug)}&category=${block.category}`}
+            href={`/spots/city/${encodeURIComponent(citySlug)}?category=${block.category}`}
             picks={block.picks}
             cityName={cityName}
           />

@@ -10,8 +10,8 @@ export const MAX_URLS = 20; // URL Inspection quota is 2000/day per property; we
 // so the country guides stand for the help section.
 export const DEFAULT_PATHS = [
   "/", "/pricing", "/spots",
-  "/spots?city=seoul", "/spots?city=tokyo", "/spots?city=bangkok", "/spots?city=singapore",
-  "/spots?city=osaka", "/spots?city=taipei",
+  "/spots/city/seoul", "/spots/city/tokyo", "/spots/city/bangkok", "/spots/city/singapore",
+  "/spots/city/osaka", "/spots/city/taipei",
   "/spots/a-z/seoul", "/spots/a-z/tokyo",
   "/trending", "/templates",
   "/help", "/help/korea", "/help/japan",
@@ -85,10 +85,10 @@ export function serviceAccountJwt(key, scope, nowSec = Math.floor(Date.now() / 1
 // ---- Push DK1: index gap per page type (scripts/seo/index-gap.mjs) ----
 export const PAGE_TYPES = ["spot", "city list", "help", "blog", "trending", "other"];
 
-/** Site path -> page type. City list = the hub per city (/spots?city=X) and its A-Z page. */
+/** Site path -> page type. City list = the hub per city (/spots/city/X) and its A-Z page. */
 export function pageType(path) {
   const p = String(path ?? "");
-  if (/^\/spots\?city=[^&]+$/.test(p) || /^\/spots\/a-z\/[^/?]+$/.test(p)) return "city list";
+  if (/^\/spots\/city\/[^/?]+$/.test(p) || /^\/spots\/a-z\/[^/?]+$/.test(p)) return "city list";
   if (/^\/spots\/[^/?]+$/.test(p) && !p.startsWith("/spots/a-z")) return "spot";
   if (/^\/help(\/|$)/.test(p)) return "help";
   if (/^\/blog(\/|$)/.test(p)) return "blog";

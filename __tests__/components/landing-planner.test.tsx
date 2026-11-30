@@ -66,7 +66,7 @@ describe("helper-first landing entry", () => {
   it("links 12 guide spots and the hubs as plain server HTML, without sort=local", async () => {
     const html = renderToStaticMarkup(await LandingPage());
     expect(html.match(/href="\/spots\/[0-9a-f-]{36}"/g)?.length).toBe(12);
-    expect(html).toContain('href="/spots?city=seoul"');
+    expect(html).toContain('href="/spots/city/seoul"');
     expect(html).not.toContain("sort=local");
     for (const helper of LANDING_HELPERS) expect(helper.href).not.toContain("sort=local");
   });
@@ -87,7 +87,7 @@ describe("helper-first landing entry", () => {
     const routes: Record<string, string> = {
       "/help": "app/help/page.tsx", "/help/korea/menu": "app/help/[country]/menu/page.tsx",
       "/help/korea/pay": "app/help/[country]/pay/page.tsx", "/help/korea/open": "app/help/[country]/open/page.tsx",
-      "/spots": "app/spots/page.tsx",
+      "/spots": "app/spots/page.tsx", "/spots/city/seoul": "app/spots/city/[city]/page.tsx",
     };
     for (const helper of LANDING_HELPERS) {
       const file = routes[new URL(helper.href, "https://localley.io").pathname];
@@ -170,7 +170,7 @@ describe("landing planner islands", () => {
       screen
         .getByRole("link", { name: "Browse local spots" })
         .getAttribute("href"),
-    ).toBe("/spots?city=seoul&category=Food");
+    ).toBe("/spots/city/seoul?category=Food");
   });
   it("shares selected city and duration across controls", () => {
     mount();
@@ -185,7 +185,7 @@ describe("landing planner islands", () => {
       screen
         .getByRole("link", { name: "Browse local spots" })
         .getAttribute("href"),
-    ).toContain("city=tokyo");
+    ).toContain("/spots/city/tokyo");
   });
   it("applies presets to the same shared route", () => {
     mount();
@@ -222,7 +222,7 @@ describe("landing planner islands", () => {
     );
     fireEvent.submit(screen.getByRole("textbox").closest("form")!);
     expect(push).toHaveBeenCalledWith(
-      "/spots?city=bangkok&category=Street",
+      "/spots/city/bangkok?category=Street",
     );
   });
   it("passes button styling through and prevents speculative navigation", () => {

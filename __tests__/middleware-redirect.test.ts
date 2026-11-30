@@ -127,6 +127,31 @@ describe("apex to www redirect", () => {
 });
 
 
+describe("city hub move (Push FF1)", () => {
+  it.each([
+    ["/spots?city=seoul", "https://www.localley.io/spots/city/seoul"],
+    ["/spots/?city=tokyo", "https://www.localley.io/spots/city/tokyo"],
+    ["/spots?city=seoul&view=map", "https://www.localley.io/spots/city/seoul?view=map"],
+    ["/spots?page=2&city=bangkok&category=Food", "https://www.localley.io/spots/city/bangkok?page=2&category=Food"],
+  ])("301s %s to the hub path", async (path, location) => {
+    const response = await middleware(request(path));
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(location);
+  });
+
+  it("also moves HEAD requests", async () => {
+    expect((await middleware(request("/spots?city=seoul", { method: "HEAD" }))).status).toBe(301);
+  });
+
+  it.each(["/spots", "/spots?view=map", "/spots?city=atlantis", "/spots?city=Seoul", "/spots?city=seoul&city=tokyo", "/spots/city/seoul", "/spots/a-z/seoul?city=seoul"])("leaves %s alone", async path => {
+    expect((await middleware(request(path))).status).not.toBe(301);
+  });
+
+  it("does not move a POST", async () => {
+    expect((await middleware(request("/spots?city=seoul", { method: "POST" }))).status).not.toBe(301);
+  });
+});
+
 describe("landing page method boundary", () => {
   it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS"])("refuses root %s before reading an action body", async method => {
     const req = new NextRequest("https://www.localley.io/?private=not-for-output", {

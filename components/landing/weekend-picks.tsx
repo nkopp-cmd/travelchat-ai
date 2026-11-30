@@ -40,7 +40,7 @@ export function WeekendPicks() {
                     const source = pickSources(pick.slug);
                     return (
                         <li key={pick.slug} className="ll-pick">
-                            <Link prefetch={false} href={`/spots?city=${pick.slug}`} className="ll-pick-card">
+                            <Link prefetch={false} href={`/spots/city/${pick.slug}`} className="ll-pick-card">
                                 <picture>
                                     <source type="image/avif" srcSet={source.avif} sizes={SIZES} />
                                     {/* Pre-sized CDN photo; inside <picture> the next/image rule does not apply. */}
