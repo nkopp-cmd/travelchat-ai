@@ -32,7 +32,7 @@ Jongno and Myeongdong are the easiest bases for a first trip, because days 1 to 
 
 ## 3-day Seoul itinerary: palaces, Bukchon, markets and N Seoul Tower
 
-The first three days cover the old city: two palaces, the hanok lanes, the markets and the view from Namsan.
+Visit a different palace each day, with time for the hanok lanes, market meals and the view from Namsan.
 
 ### Day 1: Gyeongbokgung, Bukchon and Gwangjang Market
 
