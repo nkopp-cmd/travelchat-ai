@@ -147,6 +147,8 @@ on:
       - 'components/blog/city-trip-story-card.tsx'
       - 'components/blog/spot-journal-links.tsx'
       - '__tests__/components/spot-journal-links.test.tsx'
+      - 'components/blog/post-planner-link.tsx'
+      - '__tests__/components/post-planner-link.test.tsx'
       - 'app/spots/a-z/**'
       - 'lib/spots/city-directory.ts'
       - 'lib/spots/city-directory-store.ts'

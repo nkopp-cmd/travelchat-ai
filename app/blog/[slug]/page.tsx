@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "@/components/ui/icons";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
+import { PostPlannerLink } from "@/components/blog/post-planner-link";
 import { BlogMarkdown, TripStoryFigure, headingId } from "@/lib/blog/markdown";
 import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
 import { spotPhotoSrcSet } from "@/lib/spots/own-photo";
@@ -56,6 +57,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <h1 className="text-3xl font-bold leading-tight text-foreground sm:text-4xl">{post.title}</h1>
         <p className="mt-3 text-lg leading-7 text-muted-foreground">{post.description}</p>
         {lead && <BlogMarkdown source={lead} returnPath={`/blog/${post.slug}`} />}
+        <PostPlannerLink city={post.plannerCity} />
         {toc.length > 0 && (
           <nav aria-labelledby="post-toc" className="mt-6 rounded-2xl bg-surface p-4 shadow-surface">
             <h2 id="post-toc" className="text-sm font-semibold text-foreground">On this page</h2>
