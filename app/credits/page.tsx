@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
+import { pageMeta, shareImage } from "@/lib/seo/meta";
 import { PageHeader } from "@/components/layout/page-header";
 import { Camera } from "@/components/ui/icons";
 import { d1PhotoCredits } from "@/lib/spots/d1-queries";
@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     title: "Photo credits",
     description: "The photographers and archives behind the place photos on Localley, with each licence.",
     path: "/credits",
+    image: shareImage(["/share/photo-credits-v1.webp"]),
   }),
   // A licence list, not a landing page: keep it out of the index, follow its links (Push BK2).
   robots: { index: false, follow: true },
