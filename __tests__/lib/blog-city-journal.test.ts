@@ -27,6 +27,16 @@ describe("cityJournalPosts (push EL1)", () => {
     expect(cityJournalPosts({ name: "Taipei", slug: "taipei" }, posts)).toEqual([]);
   });
 
+  it("keeps the paying-in guide first when newer city posts fill the limit", () => {
+    const many = [
+      ...posts,
+      p("seoul-a", "2026-11-28", { plannerCity: "Seoul" }),
+      p("seoul-b", "2026-11-29", { plannerCity: "Seoul" }),
+      p("seoul-c", "2026-11-30", { plannerCity: "Seoul" }),
+    ];
+    expect(cityJournalPosts({ name: "Seoul", slug: "seoul" }, many).map((x) => x.slug)).toEqual(["paying-in-seoul", "seoul-c", "seoul-b"]);
+  });
+
   it("the live posts give Seoul and Tokyo their paying-in guide", () => {
     for (const [name, slug] of [["Seoul", "seoul"], ["Tokyo", "tokyo"]] as const) {
       expect(cityJournalPosts({ name, slug }, BLOG_POSTS).map((x) => x.slug)).toContain(`paying-in-${slug}`);

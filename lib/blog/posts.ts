@@ -200,9 +200,12 @@ export function payingPosts(posts: readonly BlogPost[] = BLOG_POSTS): BlogPost[]
  */
 export function cityJournalPosts(city: { name: string; slug: string }, posts: readonly BlogPost[] = BLOG_POSTS, limit = 3): BlogPost[] {
   const story = cityTripStory(city.name, posts)?.slug;
+  // The paying-in-<city> guide stays pinned first: it is the evergreen practical guide, and newer city posts
+  // must not push it out of the short list (Push FC1, 2026-11-30).
+  const paying = `paying-in-${city.slug}`;
   return posts
-    .filter((p) => p.slug !== story && (p.plannerCity === city.name || p.slug === `paying-in-${city.slug}`))
-    .sort((a, b) => b.published.localeCompare(a.published))
+    .filter((p) => p.slug !== story && (p.plannerCity === city.name || p.slug === paying))
+    .sort((a, b) => Number(b.slug === paying) - Number(a.slug === paying) || b.published.localeCompare(a.published))
     .slice(0, Math.max(0, limit));
 }
 
