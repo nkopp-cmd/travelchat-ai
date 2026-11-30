@@ -24,13 +24,13 @@ export function PricingPage({ plannerLimit }: { plannerLimit?: PlannerLimitNotic
                 Phrases, menus, paying and taxi help cost nothing. Your first trip plan is free too, no account needed. Pro plans every day around the spots locals rate, with full addresses and exports.
             </p>
             <Button asChild className="mt-6 min-h-12 px-5 font-semibold">
-                <Link href="/itineraries/new" data-testid="pricing-free-plan">Plan a free trip</Link>
+                <Link prefetch={false} href="/itineraries/new" data-testid="pricing-free-plan">Plan a free trip</Link>
             </Button>
             {/* Push BG3: the same free-account offer as /sign-up, built from TIER_CONFIGS.free.limits. */}
             <p className="mt-3 text-sm text-muted-foreground" data-testid="pricing-free-account">{FREE_ACCOUNT_SUBTITLE}</p>
             {/* Push DR3: one contextual link for buyers who compare planners. */}
             <p className="mt-2 text-sm text-muted-foreground">
-                Using Wanderlog now? <Link href="/vs/wanderlog" className="underline underline-offset-2 hover:text-foreground">See how Localley compares</Link>.
+                Using Wanderlog now? <Link prefetch={false} href="/vs/wanderlog" className="underline underline-offset-2 hover:text-foreground">See how Localley compares</Link>.
             </p>
         </>
     );
@@ -40,6 +40,7 @@ export function PricingPage({ plannerLimit }: { plannerLimit?: PlannerLimitNotic
             <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 pb-10 pt-5 sm:px-6 lg:px-8">
                 <header className="flex flex-wrap items-center justify-between gap-3 py-2">
                     <Link
+                        prefetch={false}
                         href="/"
                         className="inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-sm text-muted-foreground transition hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
                     >
