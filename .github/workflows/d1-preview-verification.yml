@@ -145,6 +145,8 @@ on:
       - '__tests__/components/city-spot-directory-payload.test.tsx'
       - '__tests__/components/city-trip-story-card.test.tsx'
       - 'components/blog/city-trip-story-card.tsx'
+      - 'components/blog/spot-journal-links.tsx'
+      - '__tests__/components/spot-journal-links.test.tsx'
       - 'app/spots/a-z/**'
       - 'lib/spots/city-directory.ts'
       - 'lib/spots/city-directory-store.ts'
