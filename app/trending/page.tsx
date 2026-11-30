@@ -11,7 +11,7 @@ import { fetchViralEvents } from "@/lib/viral/events";
 export const metadata: Metadata = {
   ...pageMeta({
     title: "Viral spots",
-    description: "Places in the news this month: where celebrities ate, shopped and stayed, with the sources.",
+    description: "Find places that made the news, from where celebrities ate to where they shopped and stayed. Read the original reports.",
     path: "/trending",
     image: absoluteUrl("/share/photo-v2-trending.webp"),
     imageAlt: "Night market street with food stalls under string lights",
