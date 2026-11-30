@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     title: "Photo credits",
     description: "The photographers and archives behind the place photos on Localley, with each licence.",
     path: "/credits",
-    image: shareImage(["/share/photo-credits-v1.webp"]),
+    image: shareImage(["/share/photo-v2-photo-credits.webp"]),
   }),
   // A licence list, not a landing page: keep it out of the index, follow its links (Push BK2).
   robots: { index: false, follow: true },
