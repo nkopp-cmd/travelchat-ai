@@ -129,6 +129,11 @@ describe("static public HTML assets", () => {
     expect(fixture).toMatch(/<link rel="stylesheet" href="\/_next\/static\/chunks\/[^"]+\.css"/);
     expect(fixture).toMatch(/<img\b[^>]*fetchPriority="high"/i);
     expect(fixture).not.toMatch(/<script\b/);
+    // FG3: the header's desktop CTA ("Start planning", sm:inline-flex) and mobile "Join free" (sm:hidden) must be in the
+    // template, or their rules miss the critical CSS and the header shifts when the full sheet arrives (CLS 0.001).
+    expect(fixture).toContain(">Start planning<");
+    expect(fixture).toMatch(/class="[^"]*\bsm:inline-flex\b/);
+    expect(fixture).toMatch(/class="[^"]*\bsm:hidden\b/);
     expect(SPOT_CRITICAL_CSS_ASSET).toBe("_localley/critical-spot.json");
   });
 });
