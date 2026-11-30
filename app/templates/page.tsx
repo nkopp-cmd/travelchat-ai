@@ -11,15 +11,15 @@ import { LocalleySignup } from "@/components/newsletter/localley-signup";
 
 import type { Metadata } from "next";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
-import { pageCardImage } from "@/lib/seo/page-card";
+import { pageMeta, SITE_URL } from "@/lib/seo/meta";
 
 export const metadata: Metadata = {
   ...pageMeta({
     title: "Itinerary templates",
     description: "Ready-made trip plans for Asian cities at a relaxed, moderate or active pace. Pick one and change it to fit your days.",
     path: "/templates",
-    image: pageCardImage("templates"),
+    image: `${SITE_URL}/share/photo-v2-templates.webp`,
+    imageAlt: "Itinerary slips on a train windowsill with a sunlit town beyond",
   }),
   keywords: "itinerary templates, travel planning, trip templates, vacation planner, AI travel, trip itinerary",
 };
