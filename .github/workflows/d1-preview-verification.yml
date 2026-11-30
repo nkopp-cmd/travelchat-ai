@@ -69,6 +69,7 @@ on:
       - 'scripts/check-route-review*.mjs'
       - 'scripts/check-embedded-borders.checks.mjs'
       - 'scripts/planner-city-check*.mjs'
+      - 'scripts/checkout-live-check*.mjs'
       - 'scripts/seo/index-status-lib*.mjs'
 
       - 'scripts/public-cache-proof.py'
@@ -1010,6 +1011,8 @@ jobs:
         run: node --test scripts/business-metrics.checks.mjs
       - name: Planner city check (push CG4)
         run: node --test scripts/planner-city-check.checks.mjs
+      - name: Checkout live check (push FB1)
+        run: node --test scripts/checkout-live-check.checks.mjs
 
       - name: Verify single-table count preflight
         run: node --test scripts/d1-migration/count-preflight.checks.mjs
