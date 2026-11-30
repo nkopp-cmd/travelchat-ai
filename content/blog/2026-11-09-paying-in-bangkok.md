@@ -1,8 +1,8 @@
 ---
-title: How to pay in Bangkok as a visitor: cards, cash, transit cards and ATMs
-description: Plan how to pay around Bangkok with cards, baht cash, Rabbit and contactless transit, ATMs, tourist QR options and practical tips for first-time visitors.
+title: Bangkok payment methods for visitors: cards, cash, QR and ATMs
+description: Bangkok payment methods for visitors: where cards work, when to carry baht, Rabbit and contactless transit, ATM fees and tourist QR options.
 published: 2026-11-09
-updated: 2026-11-20
+updated: 2026-11-30
 photo: /media/spot/c9f18f80-3b4d-4bb7-84b6-6972508be155/967676813ca12b0e4995808cdf605cbe9c164356ab8da0a854bbde9c33041401.webp
 photoAlt: Flower and vegetable stalls along the street at Pak Khlong Talat, Bangkok
 photoSize: 1600x1200
