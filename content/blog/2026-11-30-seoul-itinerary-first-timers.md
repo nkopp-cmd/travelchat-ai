@@ -70,6 +70,8 @@ With a fifth day, slow down. Spend the morning in [Seochon Hanok Village](/spots
 
 In the afternoon, either walk and snack through [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202) near the Han River, or take a half-day guided DMZ tour if you did not do it on day 4. On a clear evening, go up the [Lotte World Tower observatory](/spots/e0749279-b03e-4cb2-97e8-859ce5e84c68) in Jamsil.
 
+With a week or more, add two or three days by the sea in Busan. The KTX from Seoul Station takes about 2.5 hours; see [things to do in Busan](/blog/things-to-do-in-busan) for beaches, markets and a 2-day plan.
+
 ## Seoul day by day: areas, stops and subway lines
 
 | Day | Area | Main stops | Nearest subway | Closed on |
