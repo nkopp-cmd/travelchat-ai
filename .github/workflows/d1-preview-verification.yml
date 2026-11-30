@@ -181,6 +181,7 @@ on:
       - '__tests__/lib/spot-page-reads.test.ts'
       - 'lib/blog/posts.ts'
       - '__tests__/lib/blog-trip-story.test.tsx'
+      - '__tests__/lib/blog-table-a11y.test.tsx'
       - 'app/blog/**'
       - 'lib/blog/**'
       - 'content/blog/**'
