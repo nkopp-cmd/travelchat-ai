@@ -96,7 +96,7 @@ Yes. Open the [Seoul trip planner](/itineraries/new?city=Seoul), choose your dat
 
 Put these winter spots into a day-by-day route in the [Seoul trip planner](/itineraries/new?city=Seoul). Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: ready-made [trip templates](/templates) and all [Seoul spots](/spots).
+More ideas: ready-made [trip templates](/templates) and all [Seoul spots](/spots/city/seoul).
 
 ## Sources
 
