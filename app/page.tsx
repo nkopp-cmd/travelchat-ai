@@ -13,8 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ENABLED_CITIES } from "@/lib/cities";
 import type { Metadata } from "next";
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
-import { pageCardImage } from "@/lib/seo/page-card";
+import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import { LandingPlanner, LandingExploreLink, LandingSearch, LandingTripBuilder, LandingPresets } from "@/components/landing/planner";
 import { LandingHero } from "@/components/landing/hero";
 import { HeroHelperLinks, LandingHelpers } from "@/components/landing/helpers";
@@ -69,7 +68,8 @@ export const metadata: Metadata = pageMeta({
   absoluteTitle: true,
   description: "Phrase cards, menu help, how to pay and spots open near you in Korea, Japan, Thailand, Vietnam, Taiwan and Singapore. Then a route through spots locals rate.",
   path: "/",
-  image: pageCardImage("home"),
+  image: absoluteUrl("/share/photo-v2-home.webp"),
+  imageAlt: "Traveler with a backpack on a lantern-lit neighborhood street after rain",
 });
 
 export default function LandingPage() {
