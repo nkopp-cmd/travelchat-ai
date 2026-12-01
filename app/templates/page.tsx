@@ -59,7 +59,7 @@ export default function TemplatesPage() {
             Plan your own trip from scratch. First plan free, no sign-up.
           </p>
           <Button asChild>
-            <Link href="/itineraries/new">
+            <Link href="/itineraries/new" prefetch={false}>
               Plan a free trip
             </Link>
           </Button>

@@ -152,6 +152,7 @@ export function TemplateCard({ template, href, actionHref, primaryHref, isSelect
     return (
       <Link
         href={actionHref}
+        prefetch={false}
         className={className}
         onMouseEnter={onSelect}
         onFocus={onSelect}
