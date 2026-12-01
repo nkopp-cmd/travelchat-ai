@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { HelpPlanLink } from "@/components/help/help-plan-link";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
-import { pageCardImage } from "@/lib/seo/page-card";
+import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
@@ -23,7 +22,17 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ country: string }> }): Promise<Metadata> {
   const country = helpCountry((await params).country);
   // DK2: a tool page under MIN_GUIDE_WORDS: live and linked, but noindex, follow and out of the sitemap.
-  return country ? { ...pageMeta({ title: `Find somewhere open nearby in ${country.name}`, description: `Places near you in ${country.name}, with one tap to their opening hours.`, path: `/help/${country.slug}/open`, image: pageCardImage(`help-${country.slug}-open`) }), robots: { index: false, follow: true } } : {};
+  if (!country) return {};
+  return {
+    ...pageMeta({
+      title: `Find somewhere open nearby in ${country.name}`,
+      description: `Places near you in ${country.name}, with one tap to their opening hours.`,
+      path: `/help/${country.slug}/open`,
+      image: absoluteUrl("/share/photo-v2-help-open.webp"),
+      imageAlt: "Warm light spilling onto the sidewalk through an open cafe door",
+    }),
+    robots: { index: false, follow: true },
+  };
 }
 
 /** Vanilla, no framework: works before hydration and keeps the route's JS tiny. Text only via textContent. */
