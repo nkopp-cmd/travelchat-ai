@@ -9,7 +9,7 @@ import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { trackFunnelStep } from "@/lib/funnel-analytics";
 import { dropPaymentParam, dropQueryParam, waitForPaidTier } from "@/lib/trips/paid-return";
 import { useInAppBrowser } from "@/lib/in-app-browser";
-import { GENERATED_PREVIEW_KEY, GENERATED_PREVIEW_PATH, type GeneratedPreview, parseGeneratedPreview, generatedPreviewSnapshot, generatedPreviewServerSnapshot, subscribeGeneratedPreview } from "@/lib/trips/generated-preview";
+import { GENERATED_PREVIEW_KEY, newsletterCitySlug, GENERATED_PREVIEW_PATH, type GeneratedPreview, parseGeneratedPreview, generatedPreviewSnapshot, generatedPreviewServerSnapshot, subscribeGeneratedPreview } from "@/lib/trips/generated-preview";
 
 function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
   const router = useRouter(), search = useSearchParams(), { isLoaded, isSignedIn } = useUser();
@@ -101,7 +101,7 @@ function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
     {draft.itinerary.insights && draft.itinerary.insights.length > 0 && <section className="space-y-3 rounded-3xl bg-card p-6"><h2 className="text-xl font-semibold">Good to know</h2><ul className="space-y-3 text-sm leading-6 text-muted-foreground">{draft.itinerary.insights.map((insight, i) => { const text = typeof insight === "string" ? insight : insight && typeof insight === "object" && "text" in insight && typeof insight.text === "string" ? insight.text : null; return text ? <li key={i}>{text}</li> : null; })}</ul></section>}
     <section className="space-y-4 rounded-3xl bg-secondary p-6"><h2 className="text-xl font-semibold">Make this trip yours</h2><p>Save it, then adjust the stops and timing. Pro is a subscription, not a charge for each edit.</p>{error && errorAt === "bottom" && <p role="alert">{error}</p>}<Button disabled={!isLoaded || busy} onClick={() => void save("bottom")} className="min-h-12 h-auto whitespace-normal">{busy ? "Keeping your itinerary ready…" : "Save & unlock editing"}</Button><p className="text-sm text-muted-foreground">No payment is needed to read this itinerary. Cancel checkout to return here.</p></section>
     {/* Not ready to pay: keep the visitor by email (double opt-in, plain form, 0 KB JS). */}
-    <LocalleySignup source="preview" heading={`More ${draft.itinerary.city} picks by email`} />
+    <LocalleySignup source="preview" city={newsletterCitySlug(draft.itinerary.city)} heading={`More ${draft.itinerary.city} picks by email`} />
   </section>;
 }
 export default function PreviewClient({ initialDraft }: { initialDraft: GeneratedPreview | null }) { return <Suspense fallback={<p className="p-6">Opening your itinerary…</p>}><Preview initialDraft={initialDraft} /></Suspense>; }
