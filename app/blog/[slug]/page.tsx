@@ -127,7 +127,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <Link href={plannerHref(post.plannerCity)} prefetch={false} data-testid="related-plan" className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Plan it: a free {post.plannerCity} trip</Link>
             )}
             <Link href="/templates" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Ready-made trip templates</Link>
-            <Link href="/trending" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Trending spots this week</Link>
+            <Link href="/trending" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">See spots in the news</Link>
           </p>
         </nav>
       )}
