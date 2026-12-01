@@ -101,6 +101,9 @@ describe("gygFoodTourUrl / gygSpotLink (Push GC2)", () => {
         },
       ),
     );
+  });
+});
+
 describe("gygCityToursUrl (Push GC1)", () => {
   it("builds a city search with our partner id for a blog post city", () => {
     const url = new URL(gygCityToursUrl("Chiang Mai", "AB12CDE")!);
