@@ -1227,7 +1227,7 @@ lane_node() {
   node --test scripts/trip-story/publish-lib.test.mjs
   node --check scripts/trip-story/publish.mjs
   node --test scripts/photos/pexels-harvest-lib.test.mjs
-  node --test scripts/release/keep-static.test.mjs scripts/release/upload-retry.test.mjs scripts/release/promote-retry.test.mjs scripts/release/cf-read.test.mjs scripts/release/warm-up.test.mjs
+  node --test scripts/release/keep-static.test.mjs scripts/release/upload-retry.test.mjs scripts/release/promote-retry.test.mjs scripts/release/cf-read.test.mjs scripts/release/warm-up.test.mjs scripts/release/live-sha.test.mjs
   node --check scripts/release/production.mjs
   node --check scripts/check-production-health.mjs
   node --test scripts/production-health/*.test.mjs
