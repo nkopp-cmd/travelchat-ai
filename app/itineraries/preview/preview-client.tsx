@@ -9,7 +9,7 @@ import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { trackFunnelStep } from "@/lib/funnel-analytics";
 import { dropPaymentParam, dropQueryParam, waitForPaidTier } from "@/lib/trips/paid-return";
 import { useInAppBrowser } from "@/lib/in-app-browser";
-import { GENERATED_PREVIEW_KEY, previewSaveReturnPath, type GeneratedPreview, parseGeneratedPreview, generatedPreviewSnapshot, generatedPreviewServerSnapshot, subscribeGeneratedPreview } from "@/lib/trips/generated-preview";
+import { GENERATED_PREVIEW_KEY, GENERATED_PREVIEW_PATH, type GeneratedPreview, parseGeneratedPreview, generatedPreviewSnapshot, generatedPreviewServerSnapshot, subscribeGeneratedPreview } from "@/lib/trips/generated-preview";
 
 function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
   const router = useRouter(), search = useSearchParams(), { isLoaded, isSignedIn } = useUser();
@@ -45,7 +45,7 @@ function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
   async function save(at: "top" | "bottom" = "top") {
     if (!draft || busy) return;
     setErrorAt(at);
-    if (!isSignedIn) { router.push(`/sign-up?redirect_url=${encodeURIComponent(previewSaveReturnPath(draft.id))}`); return; }
+    if (!isSignedIn) { router.push(`/sign-up?redirect_url=${encodeURIComponent(`${GENERATED_PREVIEW_PATH}?continue=save`)}`); return; }
     setBusy(true); setError("");
     try {
       // Always ask the server. A checkout URL or browser draft never grants paid access.

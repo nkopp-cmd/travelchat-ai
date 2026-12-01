@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/auth-client";
 import { safeRedirect } from "@/lib/auth/client";
 import { verifiedCallbackURL } from "@/lib/auth/redirect";
+import { withPreviewDraft } from "@/lib/trips/generated-preview";
 import { emailTypoFix } from "@/lib/auth/email-typo";
 import { useInAppBrowser } from "@/lib/in-app-browser";
 
@@ -134,7 +135,7 @@ export function VerifyEmailHelp({ email, callbackURL, onChangeEmail }: { email: 
     async function resend() {
         setBusy(true); setStatus(null);
         try {
-            const { error: failure } = await authClient.sendVerificationEmail({ email, callbackURL: verifiedCallbackURL(callbackURL) });
+            const { error: failure } = await authClient.sendVerificationEmail({ email, callbackURL: verifiedCallbackURL(withPreviewDraft(callbackURL)) });
             if (failure) { setStatus({ tone: "error", text: errorText(failure.message) }); return; }
             setStatus({ tone: "success", text: `We sent a new link to ${email}.` });
             setWait(RESEND_COOLDOWN_SECONDS);
@@ -175,7 +176,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
     async function onPassword(event: FormEvent) {
         event.preventDefault();
         setBusy("password"); setError(null); setInfo(null); setUnverified(false);
-        const { error: failure } = await authClient.signIn.email({ email, password, callbackURL: redirectTo });
+        const { error: failure } = await authClient.signIn.email({ email, password, callbackURL: withPreviewDraft(redirectTo) });
         if (failure) {
             setBusy(null);
             setUnverified(failure.code === "EMAIL_NOT_VERIFIED");
@@ -191,7 +192,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
     async function onMagicLink() {
         if (!email) { setError("Enter your email first."); return; }
         setBusy("link"); setError(null); setInfo(null);
-        const { error: failure } = await authClient.signIn.magicLink({ email, callbackURL: redirectTo, errorCallbackURL: withReturn("/sign-in?error=link", redirectTo) });
+        const { error: failure } = await authClient.signIn.magicLink({ email, callbackURL: withPreviewDraft(redirectTo), errorCallbackURL: withReturn("/sign-in?error=link", redirectTo) });
         setBusy(null);
         if (failure) { setError(errorText(failure.message)); return; }
         setInfo("Check your inbox. We sent you a sign-in link.");
@@ -256,7 +257,7 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
                 firstName: firstName || undefined,
                 lastName: rest.join(" ") || undefined,
                 // Through the Worker route, so an expired link on a static page still reaches sign-in.
-                callbackURL: verifiedCallbackURL(redirectTo),
+                callbackURL: verifiedCallbackURL(withPreviewDraft(redirectTo)),
             });
             if (failure) {
                 if (failure.code === "USER_ALREADY_EXISTS" || failure.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") setExists(true);
