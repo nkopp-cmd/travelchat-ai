@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { PlannerGuide, plannerFaq, PLANNER_MAX_DAYS } from "@/components/itineraries/planner-guide";
+import { TIER_CONFIGS } from "@/lib/subscription";
+import type { PlannerCity } from "@/lib/cities-catalog";
+
+const cities: PlannerCity[] = [
+  { slug: "tokyo", name: "Tokyo", emoji: "*", spotCount: 429, status: "recommended" },
+  { slug: "seoul", name: "Seoul", emoji: "*", spotCount: 386, status: "recommended" },
+  { slug: "bangkok", name: "Bangkok", emoji: "*", spotCount: 317, status: "recommended" },
+];
+
+describe("PG1 planner guide (server-rendered under the wizard)", () => {
+  it("renders an h2, never a second h1, and names the planner cities", () => {
+    const { container } = render(<PlannerGuide cities={cities} />);
+    expect(container.querySelectorAll("h1")).toHaveLength(0);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Free trip planner for Asia");
+    expect(container.textContent).toContain("Tokyo, Seoul and Bangkok");
+  });
+
+  it("shows 5 FAQ items and the FAQPage schema carries the same text", () => {
+    const { container } = render(<PlannerGuide cities={cities} />);
+    const faq = plannerFaq(cities);
+    expect(faq).toHaveLength(5);
+    expect([...container.querySelectorAll("dt")].map((n) => n.textContent)).toEqual(faq.map((f) => f.question));
+    const script = container.querySelector('script[type="application/ld+json"]');
+    const data = JSON.parse(script?.textContent ?? "{}");
+    expect(data["@type"]).toBe("FAQPage");
+    expect(data.mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [q.name, q.acceptedAnswer.text]))
+      .toEqual(faq.map((f) => [f.question, f.answer]));
+  });
+
+  it("takes limits and prices from TIER_CONFIGS", () => {
+    const { container } = render(<PlannerGuide cities={cities} />);
+    const text = container.textContent ?? "";
+    expect(text).toContain(`$${TIER_CONFIGS.pro.price} a month`);
+    expect(text).toContain(`$${TIER_CONFIGS.pro.yearlyPrice} a year`);
+    expect(text).toContain(`${TIER_CONFIGS.free.limits.savedSpotsLimit} saved spots`);
+    expect(text).toContain(`1 to ${PLANNER_MAX_DAYS} days`);
+  });
+
+  it("falls back to a fixed city line when the catalog is missing", () => {
+    const { container } = render(<PlannerGuide cities={null} />);
+    expect(container.textContent).toContain("Seoul, Tokyo, Osaka, Bangkok, Singapore");
+  });
+});
