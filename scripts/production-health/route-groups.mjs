@@ -120,6 +120,7 @@ const routes = [
   "/dashboard",
   "/explore",
   "/forgot-password",
+  "/go/gyg",
   "/guide/apply",
   "/guide/dashboard",
   "/help",
