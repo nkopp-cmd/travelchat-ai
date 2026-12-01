@@ -54,3 +54,30 @@ test("a burst spreads over the given URLs", async () => {
   await warmUp(urls, { timed: async (url) => { seen.push(url); return 10; }, wait: noWait });
   assert.deepEqual(seen.slice(0, 4), [urls[0], urls[1], urls[0], urls[1]]);
 });
+
+test("fast answers from the previous release cannot warm the incoming release", async () => {
+  const expectedSha = "a".repeat(40);
+  const previousSha = "b".repeat(40);
+  let requests = 0;
+  const result = await warmUp(urls, {
+    expectedSha,
+    fetcher: async () => Response.json({ sha: ++requests <= BURST * NEEDED_FAST_ROUNDS ? previousSha : expectedSha }),
+    now: () => 0,
+    wait: noWait,
+  });
+  assert.equal(result.warm, true);
+  assert.equal(result.rounds, 2 * NEEDED_FAST_ROUNDS);
+  assert.deepEqual(result.observedRevisions, ["a".repeat(12), "b".repeat(12)]);
+});
+
+test("malformed version responses stay cold and their values are not logged", async () => {
+  const result = await warmUp(urls, {
+    expectedSha: "a".repeat(40),
+    fetcher: async () => Response.json({ sha: "an invalid value" }),
+    now: () => 0,
+    wait: noWait,
+  });
+  assert.equal(result.warm, false);
+  assert.equal(result.requests, MAX_REQUESTS);
+  assert.deepEqual(result.observedRevisions, ["invalid"]);
+});

@@ -14,17 +14,25 @@ export const DEADLINE_MS = 90_000;
 
 /**
  * @param {string[]} urls uncached Worker URLs, spread over each burst
- * @param {{ timed?: (url: string) => Promise<number>, now?: () => number, wait?: (ms: number) => Promise<void> }} [io]
- * @returns {Promise<{ warm: boolean, requests: number, rounds: number, fastRounds: number, slowest: number }>}
+ * @param {{ expectedSha?: string, fetcher?: typeof fetch, timed?: (url: string) => Promise<number>, now?: () => number, wait?: (ms: number) => Promise<void> }} [io]
+ * @returns {Promise<{ warm: boolean, requests: number, rounds: number, fastRounds: number, slowest: number, observedRevisions: string[] }>}
  */
 export async function warmUp(urls, io = {}) {
   const now = io.now ?? Date.now;
   const wait = io.wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const fetcher = io.fetcher ?? fetch;
+  const observedRevisions = new Set();
   const timed = io.timed ?? (async (url) => {
     const start = now();
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-    await response.arrayBuffer();
-    if (!response.ok) throw new Error(`HTTP ${response.status}`); // a 403/5xx from the edge warms nothing
+    const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (io.expectedSha && response.ok) {
+      const { sha } = (await response.json().catch(() => null)) ?? {};
+      observedRevisions.add(typeof sha === "string" && /^[a-f0-9]{40}$/.test(sha) ? sha.slice(0, 12) : "invalid");
+      if (sha !== io.expectedSha) return Infinity;
+    } else {
+      await response.arrayBuffer();
+      if (!response.ok) return Infinity;
+    }
     return now() - start;
   });
   const start = now();
@@ -37,8 +45,12 @@ export async function warmUp(urls, io = {}) {
     const worst = Math.max(...times);
     slowest = Math.max(slowest, Number.isFinite(worst) ? worst : 10_000);
     fastRounds = worst <= FAST_MS ? fastRounds + 1 : 0;
-    if (fastRounds >= NEEDED_FAST_ROUNDS) return { warm: true, requests, rounds, fastRounds, slowest: Math.round(slowest) };
+    if (fastRounds >= NEEDED_FAST_ROUNDS) break;
     if (worst > FAST_MS) await wait(500);
   }
-  return { warm: false, requests, rounds, fastRounds, slowest: Math.round(slowest) };
+  return {
+    warm: fastRounds >= NEEDED_FAST_ROUNDS,
+    requests, rounds, fastRounds, slowest: Math.round(slowest),
+    observedRevisions: [...observedRevisions].sort(),
+  };
 }

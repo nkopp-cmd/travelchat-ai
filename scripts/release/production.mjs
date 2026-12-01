@@ -188,7 +188,7 @@ if (stage === "deploy") {
     try { replaceArchive(OWN_STATIC, archive); } catch (error) { console.warn(`[release] chunk archive not updated: ${error.message}`); }
   }
   // Warm the new version's isolates before the lane's smoke + perf check (cold start 1-1.6 s; b0c5c51). Warning only.
-  const warm = await warmUp([`${SITE}/api/version`]);
+  const warm = await warmUp([`${SITE}/api/version`], { expectedSha: sha });
   (warm.warm ? console.log : console.warn)(`[release] warm-up ${JSON.stringify(warm)}`);
   // Push BF4: tell IndexNow about new / changed sitemap URLs (max 1 POST). Warning only, 60 s cap: never fails a release.
   const indexnow = await Promise.race([runIndexNow(),
