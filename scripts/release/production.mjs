@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { carryPrevious, listFiles, replaceArchive } from "./keep-static.mjs";
-import { uploadWithRetry } from "./upload-retry.mjs";
+import { uploadFailure, uploadWithRetry } from "./upload-retry.mjs";
 import { promoteWithRetry } from "./promote-retry.mjs";
 import { readWithRetry } from "./cf-read.mjs";
 import { runIndexNow } from "../indexnow-changed.mjs";
@@ -82,7 +82,7 @@ async function deployCacheFront(originVersion) {
     "node", "node_modules/wrangler/bin/wrangler.js", "deploy", "--config", "cloudflare/opennext/cache-front.wrangler.jsonc",
     "--var", `ORIGIN_VERSION:${originVersion}`,
   ], { env, capture: true }));
-  if (result.status !== 0) fail(`cache front deploy failed (exit ${result.status}): ${(result.stderr ?? "").slice(-400)}`);
+  if (result.status !== 0) fail(`cache front deploy failed (exit ${result.status}): ${uploadFailure(result)}`);
   const id = /(?:Current Version ID|Worker Version ID):\s*([0-9a-f-]{36})/.exec(result.stdout ?? "")?.[1];
   if (!id) fail("cache front deploy did not report a version id");
   await checkBindings(id, CACHE_FRONT);
@@ -145,7 +145,7 @@ if (stage === "deploy") {
     // (SUPABASE_READ_ONLY, Supabase exit 8b) leaves the Worker too. Secrets are inherited by every upload.
     // OpenNext runs wrangler through a shell: a space in an argument splits it ("release e2759d8" -> entry point "e2759d8").
     "--var", `BUILD_SHA:${sha}`, "--message", `release-${sha.slice(0, 7)}`], { env, capture: true }));
-  if (upload.status !== 0) fail(`upload failed (exit ${upload.status}): ${(upload.stderr ?? "").slice(-400)}`);
+  if (upload.status !== 0) fail(`upload failed (exit ${upload.status}): ${uploadFailure(upload)}`);
   const id = /Worker Version ID:\s*([0-9a-f-]{36})/.exec(upload.stdout ?? "")?.[1];
   if (!id) fail("upload did not report a version id");
 
