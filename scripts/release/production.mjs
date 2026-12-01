@@ -15,6 +15,7 @@ import { promoteWithRetry } from "./promote-retry.mjs";
 import { readWithRetry } from "./cf-read.mjs";
 import { runIndexNow } from "../indexnow-changed.mjs";
 import { warmUp } from "./warm-up.mjs";
+import { waitForLiveSha } from "./live-sha.mjs";
 
 const ACCOUNT = "664f242340bcec2f32daaeee15f58bde";
 const SCRIPT = "localley-next";
@@ -187,6 +188,10 @@ if (stage === "deploy") {
   if (archive && existsSync(OWN_STATIC)) {
     try { replaceArchive(OWN_STATIC, archive); } catch (error) { console.warn(`[release] chunk archive not updated: ${error.message}`); }
   }
+  // The deployments API can confirm the promote before every edge serves it (7a3496d: smoke saw the old sha and
+  // rolled back a good release). Wait for the new sha on the public site first; warning only.
+  const liveSha = await waitForLiveSha(`${SITE}/api/version`, sha);
+  (liveSha.live ? console.log : console.warn)(`[release] live sha ${JSON.stringify(liveSha)}`);
   // Warm the new version's isolates before the lane's smoke + perf check (cold start 1-1.6 s; b0c5c51). Warning only.
   const warm = await warmUp([`${SITE}/api/version`], { expectedSha: sha });
   (warm.warm ? console.log : console.warn)(`[release] warm-up ${JSON.stringify(warm)}`);
