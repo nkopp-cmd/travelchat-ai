@@ -55,18 +55,18 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6" lang="en">
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Help", url: "/help" }, { name: country.name, url: `/help/${country.slug}` }]} />
-      <Link href="/help" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link prefetch={false} href="/help" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> All countries
       </Link>
       <PageHeader eyebrow={`${country.flag} ${country.name}`} eyebrowIcon={Languages} title="Help me say this"
         lede={`Tap a phrase to show it full screen in ${country.languageName}.`} />
-      <Link href={`/help/${country.slug}/menu`} className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-surface p-4 font-semibold text-foreground shadow-surface hover:bg-raised">
+      <Link prefetch={false} href={`/help/${country.slug}/menu`} className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-surface p-4 font-semibold text-foreground shadow-surface hover:bg-raised">
         Help me order this <span className="text-sm font-normal text-muted-foreground">Menu photo to English</span>
       </Link>
-      <Link href={`/help/${country.slug}/pay`} className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-surface p-4 font-semibold text-foreground shadow-surface hover:bg-raised">
+      <Link prefetch={false} href={`/help/${country.slug}/pay`} className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-surface p-4 font-semibold text-foreground shadow-surface hover:bg-raised">
         How can I pay here? <span className="text-sm font-normal text-muted-foreground">Cards, cash, wallets, transit</span>
       </Link>
-      <Link href={`/help/${country.slug}/open`} className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-surface p-4 font-semibold text-foreground shadow-surface hover:bg-raised">
+      <Link prefetch={false} href={`/help/${country.slug}/open`} className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-surface p-4 font-semibold text-foreground shadow-surface hover:bg-raised">
         Find somewhere open nearby <span className="text-sm font-normal text-muted-foreground">Spots within 2 km, hours</span>
       </Link>
       {groups.map((group) => (
