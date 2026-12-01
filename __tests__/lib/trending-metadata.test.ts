@@ -26,14 +26,16 @@ const { getCityBySlug } = await import("@/lib/cities");
 describe("trending event metadata", () => {
   it("carries event title, canonical, og image and twitter tags", async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ slug: "bieber-seoul-2026-10" }) });
-    expect(meta.title).toEqual({ absolute: "Justin Bieber in Seoul, Oct 2026: every spot | Localley" });
+    expect(meta.title).toEqual({ absolute: "Justin Bieber in Seoul, Oct 2026 | Localley" });
     expect(meta.alternates?.canonical).toBe("https://www.localley.io/trending/bieber-seoul-2026-10");
-    expect(meta.openGraph?.title).toBe("Justin Bieber in Seoul, Oct 2026: every spot");
+    expect(meta.openGraph?.title).toBe("Justin Bieber in Seoul, Oct 2026");
     const cityPhoto = getCityBySlug("seoul")?.heroImage;
     expect(cityPhoto).toBeTruthy();
     expect(meta.openGraph?.images).toEqual([{ url: cityPhoto }]);
-    expect(meta.twitter).toMatchObject({ title: "Justin Bieber in Seoul, Oct 2026: every spot", images: [cityPhoto] });
-    expect(meta.description).toBe("8 places from 46 news reports, on a map you can add to your trip.");
+    expect(meta.twitter).toMatchObject({ title: "Justin Bieber in Seoul, Oct 2026", images: [cityPhoto] });
+    expect(meta.description).toBe("See 8 places from 46 news reports, read the sources, and add places to your trip.");
+    expect(meta.openGraph?.description).toBe(meta.description);
+    expect(meta.twitter?.description).toBe(meta.description);
   });
 
   it("uses a stored photo from the event ahead of the city photo", async () => {
