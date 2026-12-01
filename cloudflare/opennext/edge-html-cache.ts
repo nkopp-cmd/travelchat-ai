@@ -15,7 +15,7 @@
  * that is the same for every visitor and that the planner preloads with its HTML, and the spots map
  * pin index ("/api/spots/pins", unfiltered or one enabled city) with its per-pin cards.
  */
-import { ENABLED_CITIES } from "../../lib/cities";
+import { ENABLED_CITIES, getCityBySlug } from "../../lib/cities";
 import { SESSION_COOKIE_NAMES } from "../../lib/auth/session-cookie";
 
 // Seconds each path stays at the edge. Prerenders change only on deploy; the
@@ -270,8 +270,13 @@ export const APP_TOP_LEVEL_NAMES: ReadonlySet<string> = new Set([
 const NOT_FOUND_TTL_SECONDS = 86400;
 const ORIGIN_STATUS = "x-localley-origin-status";
 
+function isMissingSpotCity(pathname: string): boolean {
+  const city = /^\/spots\/(?:city|a-z)\/([a-z0-9][a-z0-9-]{0,63})$/.exec(pathname)?.[1];
+  return Boolean(city && !getCityBySlug(city));
+}
+
 /**
- * A plain GET whose first path segment no app route owns. Excluded, so the middleware still runs for them: queries
+ * A plain GET for an unowned top-level path or a missing Spots city. Excluded, so the middleware still runs: queries
  * (verify-link ?error= redirect), the apex host (301 to www), signed-in visitors (account hint cookie), framework
  * paths ("_next", "cdn-cgi" and other "_"/dot names) and RSC/prefetch requests.
  */
@@ -280,7 +285,8 @@ export function isUnknownPagePath(request: Request): boolean {
   const url = new URL(request.url);
   if (url.search || url.hostname !== "www.localley.io") return false;
   const segment = url.pathname.split("/")[1] ?? "";
-  if (!segment || APP_TOP_LEVEL_NAMES.has(segment) || /^[_.]|^cdn-cgi$/.test(segment)) return false;
+  if (!segment || /^[_.]|^cdn-cgi$/.test(segment)) return false;
+  if (APP_TOP_LEVEL_NAMES.has(segment) && !isMissingSpotCity(url.pathname)) return false;
   if (hasCookie(request, SESSION_COOKIE_NAMES)) return false;
   for (const name of request.headers.keys()) {
     if (name === "rsc" || name.startsWith("next-router-")) return false;
@@ -299,7 +305,12 @@ async function serveNotFound(request: Request, version: string, cache: EdgeCache
     headers.set(EDGE_CACHE_HEADER, "HIT");
     return new Response(hit.body, { status: 404, headers });
   }
-  const rendered = await handler(request);
+  // Missing city routes stream the fallback. Render the root 404 document so its links work without JavaScript.
+  const url = new URL(request.url);
+  const renderRequest = isMissingSpotCity(url.pathname)
+    ? new Request(new URL("/_localley-not-found", url), request)
+    : request;
+  const rendered = await handler(renderRequest);
   // Only the real not-found page: a 404 HTML without cookies. Anything else (a route added without updating the set,
   // an error page) goes to the visitor as is and is never shared.
   if (rendered.status !== 404 || rendered.headers.has("set-cookie") || !(rendered.headers.get("content-type") ?? "").startsWith("text/html")) {
