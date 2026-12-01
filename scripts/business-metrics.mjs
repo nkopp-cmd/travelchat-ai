@@ -245,13 +245,17 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
     confirmed: outside.filter((r) => r.status === "confirmed").length,
     signups30: outside.filter((r) => within(Number(r.created_at) * 1000, from30, now + DAY)).length,
   };
-  // Push DQ2: which form builds the audience (source = LocalleySignup source, e.g. city-az, city-hub, spot).
+  // Push DQ2/GB5: which form builds the audience (source = LocalleySignup source, e.g. city-az, city-hub, spot, preview):
+  // 30-day sign-ups per source and how many of them confirmed the double opt-in (the real audience gain).
   const audienceBySource = () => {
     const counts = {};
     for (const r of outside) {
-      if (within(Number(r.created_at) * 1000, from30, now + DAY)) counts[r.source || "site"] = (counts[r.source || "site"] ?? 0) + 1;
+      if (!within(Number(r.created_at) * 1000, from30, now + DAY)) continue;
+      const c = (counts[r.source || "site"] ??= { all: 0, confirmed: 0 });
+      c.all += 1;
+      if (r.status === "confirmed") c.confirmed += 1;
     }
-    return Object.keys(counts).sort().map((k) => `${k} ${counts[k]}`).join(", ");
+    return Object.keys(counts).sort().map((k) => `${k} ${counts[k].all} (${counts[k].confirmed} confirmed)`).join(", ");
   };
   const recent = (rows, key) => rows.filter((r) => within(r[key], from30, now + DAY));
   // Our own records: viral events (first seen) + their resolved places, and weekly spot rankings.

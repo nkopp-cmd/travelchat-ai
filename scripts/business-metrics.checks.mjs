@@ -80,7 +80,8 @@ test("owned audience = confirmed Localley newsletter subscribers, own addresses 
   const out = summarize({ ...base, subscribers }, now);
   assert.equal(out.owned_audience, 2);
   // Push DQ2: 30-day sign-ups by form source, own addresses out, missing source = "site".
-  assert.match(out.notes, /Localley newsletter.*\(3 signups 30d by source: city-az 2, site 1\)/);
+  // Push GB5: each source also shows its confirmed double opt-ins (pending/unsubscribed do not count).
+  assert.match(out.notes, /Localley newsletter.*\(3 signups 30d by source: city-az 2 \(1 confirmed\), site 1 \(0 confirmed\)\)/);
   assert.doesNotMatch(out.notes, /spot 1|livetest/);
   assert.doesNotMatch(JSON.stringify(out), /@/);
   assert.equal(summarize({ ...base, subscribers: [] }, now).owned_audience, 0);
