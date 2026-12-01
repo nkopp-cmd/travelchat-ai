@@ -1,0 +1,33 @@
+"use client";
+
+import { gygCityGoHref } from "@/lib/booking/gyg";
+import { trackClick } from "@/lib/booking/track-click";
+
+/**
+ * Push GC1: blog readers had no booking link at all. One GetYourGuide city search (tours, food tours, day trips),
+ * plain link in the static HTML; the click goes through /go/gyg, which adds our partner id.
+ */
+export function PostToursLink({ city, slug }: { city?: string; slug: string }) {
+  if (!city) return null;
+  const title = `Tours and day trips in ${city}`;
+  return (
+    <section aria-labelledby="post-tours" className="mt-10 rounded-2xl bg-surface p-5 shadow-surface">
+      <h2 id="post-tours" className="text-xl font-semibold text-foreground">Book a tour in {city}</h2>
+      <a
+        href={gygCityGoHref(city)}
+        target="_blank"
+        rel="sponsored nofollow noopener noreferrer"
+        data-testid="post-gyg-link"
+        onClick={() => trackClick({ partner: "getyourguide", productCode: slug, title }, "blog")}
+        className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-raised p-4 text-foreground transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold leading-snug">{title}</span>
+          <span className="block text-sm text-muted-foreground">Food tours, guided walks and tickets, compared on GetYourGuide</span>
+        </span>
+        <span className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">See tours</span>
+      </a>
+      <p className="mt-2 text-xs text-muted-foreground">GetYourGuide is our booking partner. It sets prices and availability.</p>
+    </section>
+  );
+}

@@ -94,3 +94,23 @@ export function gygDayLink(
     }
     return best && { url: best.url, spotName: best.spotName };
 }
+
+/** A planner city name as blog posts carry it ("Seoul", "Chiang Mai"): letters and single spaces, max 40 chars. */
+const CITY_NAME = /^[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*){0,3}$/;
+
+/**
+ * Push GC1: one GetYourGuide city search for a blog post's city (tours, food tours, day trips).
+ * Blog pages are static HTML built without the Worker secret, so the page links to /go/gyg and this
+ * runs there at click time. Null for an unknown city shape or without a partner id.
+ */
+export function gygCityToursUrl(city: string | null | undefined, partnerId: string | null): string | null {
+    const name = (city ?? "").trim();
+    if (!partnerId || name.length > 40 || !CITY_NAME.test(name)) return null;
+    const params = new URLSearchParams({ q: name, partner_id: partnerId, cmp: "localley-blog" });
+    return `https://www.getyourguide.com/s/?${params.toString()}`;
+}
+
+/** The same-origin link a static page renders; /go/gyg turns it into the partner URL. */
+export function gygCityGoHref(city: string): string {
+    return `/go/gyg?${new URLSearchParams({ city }).toString()}`;
+}

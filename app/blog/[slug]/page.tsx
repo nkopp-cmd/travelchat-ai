@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "@/components/ui/icons";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { PostPlannerLink } from "@/components/blog/post-planner-link";
+import { PostToursLink } from "@/components/blog/post-tours-link";
 import { BlogMarkdown, TripStoryFigure, headingId } from "@/lib/blog/markdown";
 import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
 import { spotPhotoSrcSet } from "@/lib/spots/own-photo";
@@ -108,6 +109,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </Link>
         </section>
       )}
+      <PostToursLink city={post.plannerCity} slug={post.slug} />
       {related.length > 0 && (
         <nav aria-labelledby="more-journal" className="mt-10">
           <h2 id="more-journal" className="text-xl font-semibold text-foreground">More from the Journal</h2>

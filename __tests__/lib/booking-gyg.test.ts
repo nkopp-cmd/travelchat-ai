@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
+import { gygCityGoHref, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
 
 describe("gygPartnerId (booking plan B7)", () => {
   it("returns the real id and never the placeholder", () => {
@@ -101,5 +101,29 @@ describe("gygFoodTourUrl / gygSpotLink (Push GC2)", () => {
         },
       ),
     );
+describe("gygCityToursUrl (Push GC1)", () => {
+  it("builds a city search with our partner id for a blog post city", () => {
+    const url = new URL(gygCityToursUrl("Chiang Mai", "AB12CDE")!);
+    expect(url.origin + url.pathname).toBe("https://www.getyourguide.com/s/");
+    expect(url.searchParams.get("q")).toBe("Chiang Mai");
+    expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+    expect(url.searchParams.get("cmp")).toBe("localley-blog");
+    expect(gygCityGoHref("Chiang Mai")).toBe("/go/gyg?city=Chiang+Mai");
+  });
+
+  it("gives no link without a partner id or for a value that is not a city name", () => {
+    expect(gygCityToursUrl("Seoul", null)).toBeNull();
+    for (const bad of [null, undefined, "", "seoul", "Seoul<script>", "https://evil.example", "A".repeat(41), "Seoul  Tokyo"]) {
+      expect(gygCityToursUrl(bad, "AB12CDE")).toBeNull();
+    }
+  });
+
+  it("property: any accepted input yields a GetYourGuide URL with the partner id", () => {
+    fc.assert(fc.property(fc.string({ maxLength: 50 }), (city) => {
+      const url = gygCityToursUrl(city, "AB12CDE");
+      if (url === null) return true;
+      const u = new URL(url);
+      return u.hostname === "www.getyourguide.com" && u.searchParams.get("partner_id") === "AB12CDE" && u.searchParams.get("q") === city.trim();
+    }));
   });
 });

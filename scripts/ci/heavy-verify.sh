@@ -192,6 +192,7 @@ VITEST_FILES=(
   __tests__/components/trip-booking.test.tsx
   __tests__/lib/booking-match.test.ts
   __tests__/lib/booking-gyg.test.ts
+  __tests__/api/go-gyg-route.test.ts
   __tests__/components/day-route-section.test.tsx
   __tests__/lib/booking-checklist.test.ts
   __tests__/components/bookable-card.test.tsx
@@ -540,6 +541,10 @@ VITEST_FILES=(
 
 ESLINT_FILES=(
   lib/booking/match.ts
+  lib/booking/track-click.ts
+  app/go/gyg/route.ts
+  components/blog/post-tours-link.tsx
+  __tests__/api/go-gyg-route.test.ts
   lib/booking/checklist.ts
   lib/booking/gyg.ts
   __tests__/lib/booking-gyg.test.ts

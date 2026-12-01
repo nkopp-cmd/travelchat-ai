@@ -22,7 +22,9 @@ export interface BookableItem {
     partner: "viator" | "getyourguide";
 }
 
-export type BookablePlacement = "itinerary" | "spot" | "inline" | "checklist" | "itinerary-day" | "city-hub";
+// trackClick lives in lib/booking/track-click.ts so a static page can use it without this card module.
+import { trackClick, type BookablePlacement } from "@/lib/booking/track-click";
+export { trackClick, type BookablePlacement };
 
 export function formatFromPrice(amount: number | undefined, currency = "USD"): string | null {
     if (!amount || !Number.isFinite(amount) || amount <= 0) return null;
@@ -30,26 +32,6 @@ export function formatFromPrice(amount: number | undefined, currency = "USD"): s
         return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
     } catch {
         return `$${Math.round(amount)}`;
-    }
-}
-
-export function trackClick(item: Pick<BookableItem, "partner" | "productCode" | "title"> & { url?: string }, placement: BookablePlacement) {
-    try {
-        void fetch("/api/affiliates/track", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            keepalive: true,
-            body: JSON.stringify({
-                partner: item.partner,
-                trackingId: `${item.partner}-${item.productCode}-${placement}`,
-                activityName: item.title.slice(0, 200),
-                productCode: item.productCode,
-                url: item.url,
-                eventType: "click",
-            }),
-        }).catch(() => undefined);
-    } catch {
-        // Tracking must never block the booking link.
     }
 }
 
