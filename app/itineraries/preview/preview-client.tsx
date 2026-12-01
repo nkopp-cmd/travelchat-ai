@@ -9,7 +9,7 @@ import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { trackFunnelStep } from "@/lib/funnel-analytics";
 import { dropPaymentParam, dropQueryParam, waitForPaidTier } from "@/lib/trips/paid-return";
 import { useInAppBrowser } from "@/lib/in-app-browser";
-import { GENERATED_PREVIEW_KEY, GENERATED_PREVIEW_PATH, type GeneratedPreview, parseGeneratedPreview, generatedPreviewSnapshot, generatedPreviewServerSnapshot, subscribeGeneratedPreview } from "@/lib/trips/generated-preview";
+import { GENERATED_PREVIEW_KEY, previewSaveReturnPath, type GeneratedPreview, parseGeneratedPreview, generatedPreviewSnapshot, generatedPreviewServerSnapshot, subscribeGeneratedPreview } from "@/lib/trips/generated-preview";
 
 function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
   const router = useRouter(), search = useSearchParams(), { isLoaded, isSignedIn } = useUser();
@@ -22,6 +22,14 @@ function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
   // Push BH1: the error shows next to the button that was used; automatic resumes report at the top.
   const [errorAt, setErrorAt] = useState<"top" | "bottom">("top");
   const viewed = useRef(false);
+  // Push GB1: a trip loaded from the server (other browser after the verify link) is kept in this browser too, so the
+  // Stripe return (?payment=success, no draft id) still finds it. The draft id leaves the address bar once loaded.
+  useEffect(() => {
+    if (!draft) return;
+    dropQueryParam("draft");
+    if (raw !== null) return;
+    try { localStorage.setItem(GENERATED_PREVIEW_KEY, JSON.stringify(draft)); } catch { /* the server copy still covers 24 h */ }
+  }, [draft, raw]);
   useEffect(() => {
     if (!draft || viewed.current) return;
     viewed.current = true;
@@ -37,7 +45,7 @@ function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
   async function save(at: "top" | "bottom" = "top") {
     if (!draft || busy) return;
     setErrorAt(at);
-    if (!isSignedIn) { router.push(`/sign-up?redirect_url=${encodeURIComponent(`${GENERATED_PREVIEW_PATH}?continue=save`)}`); return; }
+    if (!isSignedIn) { router.push(`/sign-up?redirect_url=${encodeURIComponent(previewSaveReturnPath(draft.id))}`); return; }
     setBusy(true); setError("");
     try {
       // Always ask the server. A checkout URL or browser draft never grants paid access.

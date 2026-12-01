@@ -3,6 +3,10 @@
 // zod schema did.
 export const GENERATED_PREVIEW_KEY = "localley.generated-preview.v1";
 export const GENERATED_PREVIEW_PATH = "/itineraries/preview";
+/** Where sign-up/sign-in returns after a signed-out Save; `draft` lets another browser load the server copy (Push GB1). */
+export function previewSaveReturnPath(draftId: string): string {
+  return `${GENERATED_PREVIEW_PATH}?continue=save&draft=${encodeURIComponent(draftId)}`;
+}
 const MAX_BYTES = 512_000;
 
 type Activity = { name: string; time?: string; description?: string; [key: string]: unknown };

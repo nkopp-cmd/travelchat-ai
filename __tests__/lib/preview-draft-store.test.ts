@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DRAFT_TTL_SECONDS, dropServerDraft, isDraftId, keepServerDraft, readServerDraft, type DraftKv } from "@/lib/trips/preview-draft-store";
+import { DRAFT_TTL_SECONDS, dropServerDraft, isDraftId, keepServerDraft, readPreviewDraft, readServerDraft, type DraftKv } from "@/lib/trips/preview-draft-store";
 
 const plan = { title: "Seoul afternoon", city: "Seoul", days: 1, dailyPlans: [{ day: 1, activities: [{ name: "Market walk" }] }] };
 function memoryKv() {
@@ -42,5 +42,15 @@ describe("server-held preview draft", () => {
     const live = (await keepServerDraft(plan, kv))!;
     await dropServerDraft(live.id, kv);
     expect(rows.size).toBe(0);
+  });
+  it("Push GB1: reads the cookie draft first, else the draft named in the return URL; a bad or unknown id gives null", async () => {
+    const { kv } = memoryKv();
+    const a = await keepServerDraft(plan, kv), b = await keepServerDraft({ ...plan, title: "Other" }, kv);
+    expect((await readPreviewDraft(a!.id, b!.id, kv))?.id).toBe(a!.id);
+    expect((await readPreviewDraft(undefined, b!.id, kv))?.id).toBe(b!.id);
+    expect((await readPreviewDraft("not-a-uuid", b!.id, kv))?.id).toBe(b!.id);
+    expect(await readPreviewDraft(undefined, "550e8400-e29b-41d4-a716-446655440000", kv)).toBeNull();
+    expect(await readPreviewDraft(undefined, "../draft:x", kv)).toBeNull();
+    expect(await readPreviewDraft(undefined, undefined, kv)).toBeNull();
   });
 });
