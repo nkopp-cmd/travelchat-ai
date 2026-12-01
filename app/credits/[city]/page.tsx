@@ -3,11 +3,11 @@ import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
-import { pageMeta } from "@/lib/seo/meta";
+import { pageMeta, shareImage } from "@/lib/seo/meta";
 import { PageHeader } from "@/components/layout/page-header";
 import { Camera } from "@/components/ui/icons";
 import { d1PhotoCredits } from "@/lib/spots/d1-queries";
-import { groupCreditsByCity } from "@/lib/credits";
+import { creditCitySlug, groupCreditsByCity } from "@/lib/credits";
 
 // Live public data, edge-cached for an hour (cloudflare/opennext/edge-html-cache.ts, CREDITS_CITY_PATH).
 export const dynamic = "force-dynamic";
@@ -15,18 +15,21 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ city: string }> };
 
 // One D1 read per request: metadata and page share it.
+const loadCredits = cache(d1PhotoCredits);
 const findCity = cache(async (slug: string) =>
-  groupCreditsByCity(await d1PhotoCredits()).find((city) => city.slug === slug) ?? null);
+  groupCreditsByCity(await loadCredits()).find((city) => city.slug === slug) ?? null);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city: slug } = await params;
   const city = await findCity(slug);
   // notFound() here (before any body streams) gives a real 404 status, so the edge cache never stores an unknown slug.
   if (!city) notFound();
+  const photo = (await loadCredits()).find((credit) => creditCitySlug(credit.city ?? "") === slug);
   return pageMeta({
     title: `Photo credits: ${city.city}`,
     description: `The photographers and archives behind the ${city.city} place photos on Localley, with each licence.`,
     path: `/credits/${city.slug}`,
+    image: shareImage([photo?.src, "/share/photo-credits-v1.webp"]),
   });
 }
 
