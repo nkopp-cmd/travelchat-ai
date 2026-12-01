@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, type ReactNode } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,6 @@ import {
   SORT_OPTIONS,
 } from "@/lib/spots/types";
 import { cn } from "@/lib/utils";
-import { useDebouncedCallback } from "use-debounce";
 
 // Quick filter chips with icons
 const QUICK_FILTERS = [
@@ -95,6 +94,8 @@ function FilterSelect({ label, value, onChange, options, icon, testId }: {
 interface SpotsFilterBarProps {
   filterOptions: FilterOptions;
   currentFilters: SpotsFilterState;
+  searchValue: string;
+  onSearchChange: (value: string) => void;
   onFilterChange: (
     key: keyof SpotsFilterState,
     value: string | number | null,
@@ -108,12 +109,13 @@ interface SpotsFilterBarProps {
 export function SpotsFilterBar({
   filterOptions,
   currentFilters,
+  searchValue,
+  onSearchChange,
   onFilterChange,
   onClearFilters,
   isPending,
   overMap = false,
 }: SpotsFilterBarProps) {
-  const [searchValue, setSearchValue] = useState(currentFilters.search || "");
   const [showMobileFilters, setShowMobileFilters] = useState(
     !overMap && Boolean(
       currentFilters.city ||
@@ -131,27 +133,6 @@ export function SpotsFilterBar({
     setOpenedFor(filterKey);
     setShowMobileFilters(!panelOpen);
   };
-
-  // Debounce search input - 300ms delay
-  const debouncedSearch = useDebouncedCallback((value: string) => {
-    onFilterChange("search", value || null);
-  }, 300);
-
-  // Sync search value when filters change externally (e.g., clear all)
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setSearchValue(currentFilters.search || "");
-    }, 0);
-    return () => window.clearTimeout(timeoutId);
-  }, [currentFilters.search]);
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearchValue(value);
-      debouncedSearch(value);
-    },
-    [debouncedSearch],
-  );
 
   const handleQuickFilter = useCallback(
     (filterId: string) => {
@@ -226,7 +207,7 @@ export function SpotsFilterBar({
         <Input
           placeholder={compactOverMap && activeCityName ? "Search spots" : "Search spots or areas"}
           value={searchValue}
-          onChange={(e) => handleSearchChange(e.target.value)}
+          onChange={(e) => onSearchChange(e.target.value)}
           className={cn(
             "h-11 min-w-0 pl-10 pr-10 text-sm focus-visible:ring-ring sm:text-base",
             compactOverMap && "max-lg:min-h-11 max-lg:rounded-full max-lg:shadow-overlay",

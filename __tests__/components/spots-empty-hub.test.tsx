@@ -1,17 +1,17 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "@/components/spots/spots-explorer";
 import type { FilterOptions, SpotsFilterState } from "@/lib/spots/types";
 
 const push = vi.fn();
 const searchParams = vi.fn(() => new URLSearchParams());
+const pathname = vi.fn(() => "/spots/city/penang");
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
-  usePathname: () => "/spots/city/penang",
+  usePathname: () => pathname(),
   useSearchParams: () => searchParams(),
 }));
-vi.mock("@/components/spots/spots-filter-bar", () => ({ SpotsFilterBar: () => <div>Filters</div> }));
 vi.mock("@/components/spots/spots-pagination", () => ({ SpotsPagination: () => null, spotsPageHref: () => "#" }));
 vi.mock("@/components/error-boundary", () => ({ ErrorBoundary: ({ children }: { children: React.ReactNode }) => children }));
 
@@ -49,5 +49,33 @@ describe("empty city hub (Push FI1)", () => {
   it("says 1 spot, not 1 spots", () => {
     render(explorer(1, filters(), "Nara"));
     expect(screen.getByRole("heading", { level: 2, name: "1 spot" })).toBeTruthy();
+  });
+
+  it.each([
+    ["Clear all filters", undefined, "/spots?view=list"],
+    ["Clear Penang filters", "Penang", "/spots/city/penang?view=list"],
+    ["Remove search filter", "Penang", "/spots/city/penang?view=list"],
+  ] as const)("cancels a pending search when using %s", (label, city, destination) => {
+    vi.useFakeTimers();
+    try {
+      pathname.mockReturnValue(city ? "/spots/city/penang" : "/spots");
+      searchParams.mockImplementation(() => new URLSearchParams("search=beach&view=list"));
+      render(explorer(0, filters({ search: "beach", city: city ? "penang" : null }), city));
+      act(() => vi.advanceTimersByTime(0));
+      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Search spots" });
+      fireEvent.change(input, { target: { value: "beach cafe" } });
+      expect(input.value).toBe("beach cafe");
+
+      fireEvent.click(screen.getAllByRole("button", { name: label, exact: true }).at(-1)!);
+      act(() => vi.advanceTimersByTime(500));
+
+      expect(input.value).toBe("");
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith(destination, { scroll: false });
+    } finally {
+      vi.useRealTimers();
+      pathname.mockReset();
+      searchParams.mockReset();
+    }
   });
 });
