@@ -177,15 +177,18 @@ async function SpotsContent({
  * Example: /spots/city/seoul?category=Food&page=2 (app/spots/city/[city] passes the path city in)
  */
 export default async function SpotsPage({ searchParams }: SpotsPageProps) {
-    // Filter options are cached (10 min) and SpotsContent needs them too, so the shell waits for no extra round trip.
-    const [params, filterOptions, offeredPlannerCities] = await Promise.all([
-        searchParams,
-        fetchFilterOptions(),
-        plannerCities().then((list) => new Set(list.map((c) => c.name)), () => null),
-    ]);
+    const params = await searchParams;
     const hub = spotsHub(params);
+    const { city } = hub;
+    // Filter options are cached (10 min) and SpotsContent needs them too, so the shell waits for no extra round trip.
+    const [filterOptions, offeredPlannerCities] = await Promise.all([
+        fetchFilterOptions(),
+        city ? plannerCities().catch(() => null) : null,
+    ]);
     // Push DD2: a hub city below the planner threshold gets the plain planner, not a plan that cannot build.
-    const hubPlanCity = hub.city && (!offeredPlannerCities || offeredPlannerCities.has(hub.city.name)) ? hub.city : null;
+    const hubPlanCity = city && (!offeredPlannerCities || offeredPlannerCities.some((offered) => offered.name === city.name))
+        ? city
+        : null;
     const heading = spotsHubHeading(hub.city);
     const totalSpots = filterOptions.cities.reduce((sum, c) => sum + c.count, 0);
 
