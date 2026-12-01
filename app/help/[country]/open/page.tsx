@@ -115,7 +115,7 @@ export default async function HelpOpenPage({ params }: { params: Promise<{ count
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Help", url: "/help" }, { name: country.name, url: `/help/${country.slug}` }, { name: "Open nearby", url: `/help/${country.slug}/open` }]} />
-      <Link href={`/help/${country.slug}`} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link href={`/help/${country.slug}`} prefetch={false} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> {country.name} phrases
       </Link>
       <PageHeader eyebrow={`${country.flag} ${country.name}`} eyebrowIcon={Clock} title="Find somewhere open nearby"
@@ -143,8 +143,8 @@ export default async function HelpOpenPage({ params }: { params: Promise<{ count
       </div>
       {country.language !== "en" && (
         <p className="mt-8 rounded-xl bg-primary/10 p-3 text-sm text-foreground">
-          At the door? <Link href={`/help/${country.slug}#card-open_now`} className="font-semibold underline">Show &ldquo;Are you open now?&rdquo;</Link>
-          {" "}or <Link href={`/help/${country.slug}#card-close_time`} className="font-semibold underline">&ldquo;What time do you close?&rdquo;</Link> in {country.languageName}.
+          At the door? <Link href={`/help/${country.slug}#card-open_now`} prefetch={false} className="font-semibold underline">Show &ldquo;Are you open now?&rdquo;</Link>
+          {" "}or <Link href={`/help/${country.slug}#card-close_time`} prefetch={false} className="font-semibold underline">&ldquo;What time do you close?&rdquo;</Link> in {country.languageName}.
         </p>
       )}
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />

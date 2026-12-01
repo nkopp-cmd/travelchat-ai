@@ -84,7 +84,7 @@ export default async function HelpMenuPage({ params }: { params: Promise<{ count
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Help", url: "/help" }, { name: country.name, url: `/help/${country.slug}` }, { name: "Menu help", url: `/help/${country.slug}/menu` }]} />
-      <Link href={`/help/${country.slug}`} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link href={`/help/${country.slug}`} prefetch={false} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> {country.name} phrases
       </Link>
       <PageHeader eyebrow={`${country.flag} ${country.name}`} eyebrowIcon={Utensils} title="Help me order this"
@@ -105,8 +105,8 @@ export default async function HelpMenuPage({ params }: { params: Promise<{ count
       <p className="mt-8 rounded-xl bg-primary/10 p-3 text-sm text-foreground">
         Allergy tags are a guess from the dish name, not a promise. Always ask the staff
         {country.language !== "en" && (
-          <>: show <Link href={`/help/${country.slug}#card-allergy_nuts`} className="font-semibold underline">the nut allergy card</Link>
-            {" "}or <Link href={`/help/${country.slug}#card-allergy_seafood`} className="font-semibold underline">the seafood allergy card</Link></>
+          <>: show <Link href={`/help/${country.slug}#card-allergy_nuts`} prefetch={false} className="font-semibold underline">the nut allergy card</Link>
+            {" "}or <Link href={`/help/${country.slug}#card-allergy_seafood`} prefetch={false} className="font-semibold underline">the seafood allergy card</Link></>
         )}.
       </p>
       {/* Show-to-staff card, filled by the script with the dish the traveller tapped. */}
