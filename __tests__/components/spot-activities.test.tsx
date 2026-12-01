@@ -79,6 +79,24 @@ describe("SpotActivities requests", () => {
     expect(body).toMatchObject({ partner: "getyourguide", trackingId: "getyourguide-s2-spot", eventType: "click" });
   });
 
+  it("shows a city nightlife box on a nightlife spot (GD2)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    const url = "https://www.getyourguide.com/s/?q=Seoul+nightlife+tour&partner_id=AB12CDE&cmp=localley-spot-night";
+    const { findByTestId, getByText } = render(<SpotActivities spotId="s3" city="Seoul" spotName="Some Bar" category="Nightlife" gygLink={{ url, kind: "night" }} />);
+    const link = await findByTestId("spot-gyg-link");
+    expect(link.getAttribute("href")).toBe(url);
+    expect(getByText("Nightlife tours in Seoul")).toBeTruthy();
+    expect(getByText("Seoul after dark")).toBeTruthy();
+  });
+
+  it("shows a day-trip box on an outdoor spot (GD3)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    const url = "https://www.getyourguide.com/s/?q=Seoul+day+trip&partner_id=AB12CDE&cmp=localley-spot-outdoor";
+    const { findByTestId, getByText } = render(<SpotActivities spotId="s4" city="Seoul" spotName="Bukhansan" category="Outdoor" gygLink={{ url, kind: "outdoor" }} />);
+    expect((await findByTestId("spot-gyg-link")).getAttribute("href")).toBe(url);
+    expect(getByText("Day trips from Seoul")).toBeTruthy();
+  });
+
   it("hides the GetYourGuide link on a free place", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const { container } = render(<SpotActivities spotId="s1" city="Seoul" spotName="Seoul Forest" category="Park" gygLink={{ url: "https://www.getyourguide.com/s/?q=x", kind: "spot" }} />);

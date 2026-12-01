@@ -5,6 +5,7 @@ import { BookableCard, BookableSection, trackClick, viatorToBookable, type Booka
 import { ExternalLink } from "@/components/ui/icons";
 import { isFreeStop, matchStop } from "@/lib/booking/match";
 import type { ViatorActivity } from "@/types/viator";
+import type { GygSpotLinkKind } from "@/lib/booking/gyg";
 import { useAuth } from "@/lib/auth/client";
 
 interface SpotActivitiesProps {
@@ -13,7 +14,7 @@ interface SpotActivitiesProps {
     spotName?: string;
     category?: string;
     /** Server-built GetYourGuide link with our partner id (Push DR1 landmark search, GC2 city food tour); null hides it. */
-    gygLink?: { url: string; kind: "spot" | "food" } | null;
+    gygLink?: { url: string; kind: GygSpotLinkKind } | null;
 }
 
 /** How many city products the matcher sees for one spot. */
@@ -69,7 +70,21 @@ export function SpotActivities({ spotId, city, spotName, category, gygLink }: Sp
 }
 
 /** Copy for the GetYourGuide box: tickets for a landmark (DR1), or a city food tour for an eating place (GC2). */
-export function gygSpotLinkCopy(kind: "spot" | "food", spotName?: string, city?: string) {
+export function gygSpotLinkCopy(kind: GygSpotLinkKind, spotName?: string, city?: string) {
+    if (kind === "night") {
+        return {
+            heading: `${city || "The city"} after dark`,
+            title: `Nightlife tours${city ? ` in ${city}` : ""}`,
+            detail: "Pub crawls, night markets and evening walks with a guide, compared on GetYourGuide",
+        };
+    }
+    if (kind === "outdoor") {
+        return {
+            heading: `Get out of ${city || "the city"}`,
+            title: `Day trips from ${city || "the city"}`,
+            detail: "Hikes, islands and countryside trips with transport included, compared on GetYourGuide",
+        };
+    }
     if (kind === "food") {
         const where = city ? ` in ${city}` : "";
         return {
@@ -89,7 +104,7 @@ export function gygSpotLinkCopy(kind: "spot" | "food", spotName?: string, city?:
  * Push DR1/GC2: one GetYourGuide search link, in the cached HTML for every visitor. Shown when no matched
  * Viator card exists (signed out, or no product fits).
  */
-export function GygSpotLink({ spotId, spotName, city, url, kind = "spot" }: { spotId: string; spotName?: string; city?: string; url: string; kind?: "spot" | "food" }) {
+export function GygSpotLink({ spotId, spotName, city, url, kind = "spot" }: { spotId: string; spotName?: string; city?: string; url: string; kind?: GygSpotLinkKind }) {
     const copy = gygSpotLinkCopy(kind, spotName, city);
     return (
         <BookableSection

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { gygCityGoHref, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
+import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
 
 describe("gygPartnerId (booking plan B7)", () => {
   it("returns the real id and never the placeholder", () => {
@@ -128,5 +128,65 @@ describe("gygCityToursUrl (Push GC1)", () => {
       const u = new URL(url);
       return u.hostname === "www.getyourguide.com" && u.searchParams.get("partner_id") === "AB12CDE" && u.searchParams.get("q") === city.trim();
     }));
+  });
+});
+
+describe("gygCitySearchUrl / gygSpotLink (Push GD1-GD3)", () => {
+  it("gives culture, historic and entertainment spots the named search (GD1)", () => {
+    for (const category of ["Culture", "Historic", "Entertainment"]) {
+      const link = gygSpotLink({ name: "Lotte World", category, city: "Seoul" }, "AB12CDE");
+      expect(link?.kind).toBe("spot");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe("Lotte World Seoul");
+      expect(url.searchParams.get("cmp")).toBe("localley-spot");
+    }
+  });
+
+  it("gives nightlife spots the city nightlife search (GD2)", () => {
+    for (const category of ["Nightlife", "Bar", "Club"]) {
+      const link = gygSpotLink({ name: "Some Bar", category, city: "Seoul" }, "AB12CDE");
+      expect(link?.kind).toBe("night");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe("Seoul nightlife tour");
+      expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+      expect(url.searchParams.get("cmp")).toBe("localley-spot-night");
+    }
+  });
+
+  it("gives outdoor and nature spots the city day-trip search (GD3)", () => {
+    for (const category of ["Outdoor", "Nature"]) {
+      const link = gygSpotLink({ name: "Bukhansan", category, city: "Seoul" }, "AB12CDE");
+      expect(link?.kind).toBe("outdoor");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe("Seoul day trip");
+      expect(url.searchParams.get("cmp")).toBe("localley-spot-outdoor");
+    }
+  });
+
+  it("returns null for free places, without a partner id or without a city", () => {
+    for (const category of ["Park", "Shopping", "Viewpoint", "Street"]) {
+      expect(gygSpotLink({ name: "Free Place", category, city: "Seoul" }, "AB12CDE")).toBeNull();
+    }
+    expect(gygCitySearchUrl("night", { name: "Some Bar", category: "Bar", city: "Seoul" }, null)).toBeNull();
+    expect(gygCitySearchUrl("outdoor", { name: "Bukhansan", category: "Outdoor", city: "" }, "AB12CDE")).toBeNull();
+    expect(gygCitySearchUrl("night", { name: "Bukhansan", category: "Outdoor", city: "Seoul" }, "AB12CDE")).toBeNull();
+  });
+
+  it("property: a city-search link always carries the partner id, its campaign and never the spot name", () => {
+    fc.assert(
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 40 }),
+        fc.constantFrom(["Nightlife", "night"], ["Bar", "night"], ["Outdoor", "outdoor"], ["Nature", "outdoor"]),
+        fc.constantFrom("Seoul", "Tokyo", "Bangkok", "Singapore"),
+        (name, [category, kind], city) => {
+          const url = gygCitySearchUrl(kind as "night" | "outdoor", { name, category, city }, "AB12CDE");
+          if (!url) return;
+          const params = new URL(url).searchParams;
+          expect(params.get("partner_id")).toBe("AB12CDE");
+          expect(params.get("cmp")).toBe(kind === "night" ? "localley-spot-night" : "localley-spot-outdoor");
+          expect(params.get("q")).toBe(kind === "night" ? `${city} nightlife tour` : `${city} day trip`);
+        },
+      ),
+    );
   });
 });
