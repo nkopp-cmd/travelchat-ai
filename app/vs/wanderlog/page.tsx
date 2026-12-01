@@ -37,10 +37,10 @@ export default function VsWanderlogPage() {
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
                 <Button asChild className="min-h-12 px-5 font-semibold">
-                    <Link href="/itineraries/new" data-testid="vs-plan-free">Plan your first trip free</Link>
+                    <Link href="/itineraries/new" prefetch={false} data-testid="vs-plan-free">Plan your first trip free</Link>
                 </Button>
                 <Button asChild variant="outline" className="min-h-12 px-5">
-                    <Link href="/pricing">See Localley prices</Link>
+                    <Link href="/pricing" prefetch={false}>See Localley prices</Link>
                 </Button>
             </div>
 
@@ -128,7 +128,7 @@ export default function VsWanderlogPage() {
                     Pick a city and your days. Localley writes the first plan for free, with no account and no card.
                 </p>
                 <Button asChild className="mt-4 min-h-12 px-5 font-semibold">
-                    <Link href="/itineraries/new" data-testid="vs-plan-free-bottom">Plan your first trip free</Link>
+                    <Link href="/itineraries/new" prefetch={false} data-testid="vs-plan-free-bottom">Plan your first trip free</Link>
                 </Button>
             </section>
 
