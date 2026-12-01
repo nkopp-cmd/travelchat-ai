@@ -1,5 +1,7 @@
 import type { D1PhotoCredit } from "@/lib/spots/d1-queries";
 
+export const PHOTO_CREDITS_SHARE_IMAGE = "/share/photo-v2-photo-credits.webp";
+
 // Push AS3: /credits held all ~650 spots in one page (151 kB gzip HTML, mobile LCP 1.6 s), because the RSC payload
 // repeats the whole list. The index now links one page per city (/credits/<slug>), each a small part of the list.
 

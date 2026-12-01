@@ -5,7 +5,7 @@ import { pageMeta, shareImage } from "@/lib/seo/meta";
 import { PageHeader } from "@/components/layout/page-header";
 import { Camera } from "@/components/ui/icons";
 import { d1PhotoCredits } from "@/lib/spots/d1-queries";
-import { groupCreditsByCity } from "@/lib/credits";
+import { groupCreditsByCity, PHOTO_CREDITS_SHARE_IMAGE } from "@/lib/credits";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     title: "Photo credits",
     description: "The photographers and archives behind the place photos on Localley, with each licence.",
     path: "/credits",
-    image: shareImage(["/share/photo-v2-photo-credits.webp"]),
+    image: shareImage([PHOTO_CREDITS_SHARE_IMAGE]),
   }),
   // A licence list, not a landing page: keep it out of the index, follow its links (Push BK2).
   robots: { index: false, follow: true },

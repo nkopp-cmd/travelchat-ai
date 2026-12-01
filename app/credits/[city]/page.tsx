@@ -7,7 +7,7 @@ import { pageMeta, shareImage } from "@/lib/seo/meta";
 import { PageHeader } from "@/components/layout/page-header";
 import { Camera } from "@/components/ui/icons";
 import { d1PhotoCredits } from "@/lib/spots/d1-queries";
-import { creditCitySlug, groupCreditsByCity } from "@/lib/credits";
+import { creditCitySlug, groupCreditsByCity, PHOTO_CREDITS_SHARE_IMAGE } from "@/lib/credits";
 
 // Live public data, edge-cached for an hour (cloudflare/opennext/edge-html-cache.ts, CREDITS_CITY_PATH).
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `Photo credits: ${city.city}`,
     description: `The photographers and archives behind the ${city.city} place photos on Localley, with each licence.`,
     path: `/credits/${city.slug}`,
-    image: shareImage([photo?.src, "/share/photo-credits-v1.webp"]),
+    image: shareImage([photo?.src, PHOTO_CREDITS_SHARE_IMAGE]),
   });
 }
 
