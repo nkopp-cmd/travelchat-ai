@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BlogMarkdown, parseBlocks } from "../../lib/blog/markdown";
-import { parsePost } from "../../lib/blog/posts";
+import { cityTripStory, parsePost } from "../../lib/blog/posts";
 import { blogPostingJsonLd } from "../../lib/blog/seo";
 import { tripStoryAlt } from "../../lib/blog/trip-story";
 
@@ -66,4 +66,20 @@ describe("trip-story top image (front matter)", () => {
     expect(figure).toBeGreaterThan(page.indexOf("{first && <BlogMarkdown"));
     expect(figure).toBeLessThan(page.indexOf("{after && <BlogMarkdown"));
   });
+
+  it.each([["Kyoto", "kyoto"], ["Chiang Mai", "chiang-mai"]])(
+    "%s keeps its city link and share card and has six local hero variants",
+    (city, key) => {
+      const story = cityTripStory(city);
+      const image = `/share/photo-v2-journal-${key}`;
+      expect(story?.hero).toEqual({ base: `${image}-hero`, alt: story?.imageAlt });
+      expect(story?.body).not.toContain("/media/trip-story/");
+      expect(story && blogPostingJsonLd(story).image).toBe(`https://www.localley.io${image}.webp`);
+      for (const suffix of ["-640", "-1280", ""]) {
+        for (const ext of ["avif", "webp"]) {
+          expect(readFileSync(`public${image}-hero${suffix}.${ext}`).length).toBeGreaterThan(0);
+        }
+      }
+    },
+  );
 });
