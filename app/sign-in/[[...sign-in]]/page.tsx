@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 
 // Auth pages are not search results (indexing diagnosis F6).
 // Push BS3: the tab names the form.
-export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
+// Push GA1: one canonical for every ?redirect_url= variant (seo-check: canonical missing).
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true }, alternates: { canonical: "/sign-in" } };
 
 type Props = { searchParams: Promise<{ redirect_url?: string | string[] }> };
 

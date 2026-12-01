@@ -46,6 +46,9 @@ describe("auth page tab titles (Push BS3)", () => {
         expect(signUpMeta.title).toBe("Join Localley free");
         expect(signInMeta.title).toBe("Sign in");
         for (const meta of [signUpMeta, signInMeta]) expect(meta.robots).toEqual({ index: false, follow: true });
+        // Push GA1: every ?redirect_url= variant names one canonical URL.
+        expect(signUpMeta.alternates?.canonical).toBe("/sign-up");
+        expect(signInMeta.alternates?.canonical).toBe("/sign-in");
     });
 });
 
