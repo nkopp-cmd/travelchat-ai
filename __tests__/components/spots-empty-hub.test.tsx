@@ -12,14 +12,22 @@ vi.mock("next/navigation", () => ({
   usePathname: () => pathname(),
   useSearchParams: () => searchParams(),
 }));
-vi.mock("@/components/spots/spots-pagination", () => ({ SpotsPagination: () => null, spotsPageHref: () => "#" }));
+vi.mock("@/components/spots/spots-pagination", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/components/spots/spots-pagination")>(),
+  SpotsPagination: () => null,
+}));
 vi.mock("@/components/error-boundary", () => ({ ErrorBoundary: ({ children }: { children: React.ReactNode }) => children }));
 
 const filterOptions: FilterOptions = { cities: [], categories: [], scores: [] };
 const filters = (extra: Partial<SpotsFilterState> = {}): SpotsFilterState =>
   ({ city: "penang", category: null, score: null, sortBy: "score", search: null, page: 1, limit: 24, ...extra });
-const explorer = (totalCount: number, currentFilters: SpotsFilterState, hubCityName?: string) => (
-  <SpotsExplorer initialSpots={[]} spotCount={totalCount ? 1 : 0} totalCount={totalCount} currentPage={1} pageSize={24}
+const explorer = (
+  totalCount: number,
+  currentFilters: SpotsFilterState,
+  hubCityName?: string,
+  spotCount = totalCount ? 1 : 0,
+) => (
+  <SpotsExplorer initialSpots={[]} spotCount={spotCount} totalCount={totalCount} currentPage={currentFilters.page} pageSize={24}
     hasMore={false} filterOptions={filterOptions} currentFilters={currentFilters} hubCityName={hubCityName} cards={null} />
 );
 
@@ -49,6 +57,16 @@ describe("empty city hub (Push FI1)", () => {
   it("says 1 spot, not 1 spots", () => {
     render(explorer(1, filters(), "Nara"));
     expect(screen.getByRole("heading", { level: 2, name: "1 spot" })).toBeTruthy();
+  });
+
+  it("keeps the city, filters and view when returning from a page past the results", () => {
+    searchParams.mockReturnValueOnce(new URLSearchParams("category=Cafe&sort=local&view=list&page=100"));
+    render(explorer(31, filters({ category: "Cafe", sortBy: "local", page: 100 }), "Penang", 0));
+    expect(screen.getByRole("heading", { level: 2, name: "31 spots" })).toBeTruthy();
+    expect(screen.getByText("This page is past the end of the results.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to first page" }).getAttribute("href"))
+      .toBe("/spots/city/penang?category=Cafe&sort=local&view=list");
+    expect(screen.queryByRole("button", { name: "Clear Penang filters" })).toBeNull();
   });
 
   it.each([
