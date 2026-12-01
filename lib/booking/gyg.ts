@@ -137,14 +137,23 @@ const CITY_NAME = /^[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*){0,3}$/;
  * Blog pages are static HTML built without the Worker secret, so the page links to /go/gyg and this
  * runs there at click time. Null for an unknown city shape or without a partner id.
  */
-export function gygCityToursUrl(city: string | null | undefined, partnerId: string | null): string | null {
+export function gygCityToursUrl(city: string | null | undefined, partnerId: string | null, source: GygGoSource = "blog"): string | null {
     const name = (city ?? "").trim();
     if (!partnerId || name.length > 40 || !CITY_NAME.test(name)) return null;
-    const params = new URLSearchParams({ q: name, partner_id: partnerId, cmp: "localley-blog" });
+    const params = new URLSearchParams({ q: name, partner_id: partnerId, cmp: `localley-${source}` });
     return `https://www.getyourguide.com/s/?${params.toString()}`;
 }
 
+/** Which static page sent the click (Push GC3: help country guides); sets the GetYourGuide campaign. */
+export type GygGoSource = "blog" | "help";
+
+export function gygGoSource(value: string | null | undefined): GygGoSource {
+    return value === "help" ? "help" : "blog";
+}
+
 /** The same-origin link a static page renders; /go/gyg turns it into the partner URL. */
-export function gygCityGoHref(city: string): string {
-    return `/go/gyg?${new URLSearchParams({ city }).toString()}`;
+export function gygCityGoHref(city: string, source: GygGoSource = "blog"): string {
+    const params = new URLSearchParams({ city });
+    if (source !== "blog") params.set("src", source);
+    return `/go/gyg?${params.toString()}`;
 }

@@ -1,5 +1,5 @@
 /** Where a booking link sits. The probe (scripts/business-metrics.mjs PLACEMENTS) counts clicks by this suffix. */
-export type BookablePlacement = "itinerary" | "spot" | "inline" | "checklist" | "itinerary-day" | "city-hub" | "blog";
+export type BookablePlacement = "itinerary" | "spot" | "inline" | "checklist" | "itinerary-day" | "city-hub" | "blog" | "help";
 
 /** Booking plan B8: one fire-and-forget click row per partner link; tracking never blocks the link. */
 export function trackClick(

@@ -112,6 +112,9 @@ describe("gygCityToursUrl (Push GC1)", () => {
     expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
     expect(url.searchParams.get("cmp")).toBe("localley-blog");
     expect(gygCityGoHref("Chiang Mai")).toBe("/go/gyg?city=Chiang+Mai");
+    // Push GC3: help guides add their source; blog hrefs stay unchanged.
+    expect(gygCityGoHref("South Korea", "help")).toBe("/go/gyg?city=South+Korea&src=help");
+    expect(new URL(gygCityToursUrl("South Korea", "AB12CDE", "help")!).searchParams.get("cmp")).toBe("localley-help");
   });
 
   it("gives no link without a partner id or for a value that is not a city name", () => {
