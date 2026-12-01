@@ -22,6 +22,14 @@ function Preview({ initialDraft }: { initialDraft: GeneratedPreview | null }) {
   // Push BH1: the error shows next to the button that was used; automatic resumes report at the top.
   const [errorAt, setErrorAt] = useState<"top" | "bottom">("top");
   const viewed = useRef(false);
+  // Push GB1: a trip loaded from the server (other browser after the verify link) is kept in this browser too, so the
+  // Stripe return (?payment=success, no draft id) still finds it. The draft id leaves the address bar once loaded.
+  useEffect(() => {
+    if (!draft) return;
+    dropQueryParam("draft");
+    if (raw !== null) return;
+    try { localStorage.setItem(GENERATED_PREVIEW_KEY, JSON.stringify(draft)); } catch { /* the server copy still covers 24 h */ }
+  }, [draft, raw]);
   useEffect(() => {
     if (!draft || viewed.current) return;
     viewed.current = true;

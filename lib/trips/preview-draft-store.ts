@@ -49,6 +49,15 @@ export async function readServerDraft(id: unknown, kv: DraftKv | null = previewD
   } catch { return null; }
 }
 
+/**
+ * Push GB1: the sign-up verify link often opens another browser (mail app, system browser) that has neither the
+ * lly_draft cookie nor the browser copy. The return URL therefore carries the random draft id (`?draft=`); it is
+ * read only when this browser has no cookie draft. The id is a 24 h random v4 UUID with no personal data.
+ */
+export async function readPreviewDraft(cookieId: unknown, queryId: unknown, kv: DraftKv | null = previewDraftKv(), now = Date.now()): Promise<GeneratedPreview | null> {
+  return (await readServerDraft(cookieId, kv, now)) ?? (queryId !== cookieId ? readServerDraft(queryId, kv, now) : null);
+}
+
 export async function dropServerDraft(id: unknown, kv: DraftKv | null = previewDraftKv()): Promise<void> {
   if (!kv || !isDraftId(id)) return;
   try { await kv.delete(key(id)); } catch { /* the TTL removes it */ }

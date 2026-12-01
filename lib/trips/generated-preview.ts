@@ -57,3 +57,20 @@ export function subscribeGeneratedPreview(listener: () => void) {
   window.addEventListener("storage", listener);
   return () => window.removeEventListener("storage", listener);
 }
+
+/**
+ * Push GB1: the verify (or magic-link) mail often opens another browser that has neither the lly_draft cookie nor
+ * this browser's copy. Mail callbacks for the preview Save return therefore carry this browser's draft id
+ * (`&draft=<id>`), so /itineraries/preview can load the server copy there. Only the mail callback changes: the
+ * /sign-up?redirect_url=... page URL stays one of the fixed edge-cached keys (Push BH4).
+ */
+export function withPreviewDraft(target: string, raw: string | null = generatedPreviewSnapshot(), now = Date.now()): string {
+  const at = target.indexOf("?");
+  if ((at < 0 ? target : target.slice(0, at)) !== GENERATED_PREVIEW_PATH) return target;
+  const params = new URLSearchParams(at < 0 ? "" : target.slice(at + 1));
+  if (params.get("continue") !== "save" || params.has("draft")) return target;
+  const draft = parseGeneratedPreview(raw, now);
+  if (!draft) return target;
+  params.set("draft", draft.id);
+  return `${GENERATED_PREVIEW_PATH}?${params.toString()}`;
+}
