@@ -7,8 +7,8 @@ import { driverCard } from "@/lib/help/driver-card";
  */
 export function DriverCardLink({ spotId, compact = false }: { spotId: string; compact?: boolean }) {
   return (
-    <a href={`#driver-${spotId}`} data-testid="spot-driver-card-link"
-      className={`flex w-full items-center justify-center gap-2 rounded-xl bg-raised font-semibold text-foreground transition-colors hover:bg-surface ${compact ? "min-h-11 text-sm" : "min-h-12 text-base"}`}>
+    <a id={`show-to-driver-${spotId}`} href={`#driver-${spotId}`} data-testid="spot-driver-card-link"
+      className={`flex w-full items-center justify-center gap-2 rounded-xl bg-raised font-semibold text-foreground transition-colors hover:bg-surface target:visible ${compact ? "min-h-11 text-sm" : "min-h-12 text-base"}`}>
       <Languages className="size-4" aria-hidden="true" /> Show to driver
     </a>
   );
@@ -22,9 +22,9 @@ export function DriverCardDialog({ spotId, name, nameField, address }: { spotId:
   const card = driverCard({ name, nameField, address });
   const wrap = card.language === "ko" ? "[word-break:keep-all]" : "";
   return (
-      <div id={`driver-${spotId}`} data-fullscreen-card role="dialog" aria-label={`Show ${name} to a driver`}
+      <div id={`driver-${spotId}`} data-fullscreen-card role="dialog" aria-modal="true" tabIndex={-1} aria-label={`Show ${name} to a driver`}
         className="fixed inset-0 z-[60] hidden flex-col overflow-y-auto bg-foreground p-6 text-background target:flex">
-        <a href="#" className="ml-auto inline-flex min-h-11 items-center rounded-full bg-background px-5 text-base font-semibold text-foreground">Close</a>
+        <a href={`#show-to-driver-${spotId}`} className="ml-auto inline-flex min-h-11 items-center rounded-full bg-background px-5 text-base font-semibold text-foreground">Close</a>
         <div className="flex flex-1 flex-col justify-center gap-5">
           <p lang={card.language} className={`text-[clamp(1.75rem,7vw,3rem)] font-bold leading-tight ${wrap}`}>{card.request.text}</p>
           {card.request.roman && <p className="text-lg text-background/75">{card.request.roman}</p>}
