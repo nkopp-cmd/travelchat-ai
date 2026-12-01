@@ -225,6 +225,7 @@ export function SpotsExplorer({
 
     const mapOverlay = viewMode === "map" && initialSpots.length > 0;
     const hasSpots = spotCount > 0 || initialSpots.length > 0;
+    const pageOutOfRange = totalCount > 0 && currentPage > Math.ceil(totalCount / pageSize);
     useMapFiltersHeight(filtersRef, mapOverlay);
 
     return (
@@ -366,6 +367,15 @@ export function SpotsExplorer({
                             isPending={isPending}
                         />}
                     </>
+                ) : pageOutOfRange ? (
+                    <div className="py-12 text-center">
+                        <p className="mx-auto mb-4 max-w-md text-muted-foreground">
+                            This page is past the end of the results.
+                        </p>
+                        <Button asChild>
+                            <Link prefetch={false} href={pageHref(1)}>Back to first page</Link>
+                        </Button>
+                    </div>
                 ) : emptyHub ? (
                     <div className="py-12 text-center" data-testid="empty-hub-next-step">
                         <p className="mx-auto mb-4 max-w-md text-muted-foreground">
