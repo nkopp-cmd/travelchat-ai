@@ -1324,3 +1324,13 @@
 body:has([data-fullscreen-card]:target) [data-app-chrome] {
     display: none;
 }
+
+/* Remove the guide from the tab order immediately, including links with transitions. */
+body:has([data-fullscreen-card][aria-modal="true"]:target) :not([data-fullscreen-card]:target, [data-fullscreen-card]:target *) {
+    visibility: hidden;
+    transition: none;
+}
+
+[data-fullscreen-card][aria-modal="true"]:target {
+    visibility: visible;
+}
