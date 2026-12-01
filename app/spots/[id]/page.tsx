@@ -668,6 +668,7 @@ export default async function SpotPage({
       <div className="mx-auto max-w-5xl space-y-5 pb-4 animate-in fade-in duration-500 md:space-y-6">
         <Link
           href="/spots"
+          prefetch={false}
           className="inline-flex min-h-10 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
