@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
 import { plannerCities, type PlannerCity } from "@/lib/cities-catalog";
 import { pageMeta, SITE_URL } from "@/lib/seo/meta";
+import { PlannerGuide } from "@/components/itineraries/planner-guide";
 import { NewItineraryClient } from "./planner-client";
 
 // Rendered per request like /spots: the destination list is in the HTML (no client fetch on the first
@@ -42,6 +43,7 @@ export default async function NewItineraryPage() {
     <>
       <JsonLd data={plannerJsonLd} />
       <NewItineraryClient initialCities={cities?.length ? cities : null} />
+      <PlannerGuide cities={cities?.length ? cities : null} />
     </>
   );
 }
