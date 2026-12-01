@@ -17,6 +17,8 @@ The plan moves from Fushimi’s shrine and sake lanes to Nishijin’s weaving di
 
 Begin at Goko-no-miya Shrine at 10:00 am for 40 minutes. This local shrine in Fushimi is a quiet place to start the day. Take a slow walk through the grounds, then pause at the main gate to look at its painted carvings. The grounds are free to visit. Find it at 174 Goko-no-miya Monzen-cho, Fushimi-ku, Kyoto.
 
+Use the gap after the shrine for lunch in Fushimi before visiting Terada-ya. If you have less time, keep the shrine and canal walk, and leave the inn tour and tasting for a longer afternoon.
+
 At 1:30 pm, spend 35 minutes at Terada-ya, a historic inn associated with Sakamoto Ryoma. Tour the rooms and take a moment to notice how compact the building is. Admission costs a fee. The inn is at 263 Minamihamachou, Fushimi-ku, Kyoto.
 
 Continue to Fushimi Sake District at 2:30 pm for 75 minutes. Stroll along the canal past the brewery buildings, and stop for a small sake tasting if you feel like it. Walking is free; tasting costs extra. The district is in Fushimi-ku, Kyoto.
