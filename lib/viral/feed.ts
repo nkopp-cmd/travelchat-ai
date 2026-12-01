@@ -42,11 +42,24 @@ export function parseViralFeed(value: unknown): ViralFeed | null {
 
 export type ViralSpotRef = { spotId: string; note: string | null; event: Pick<ViralEvent, "slug" | "label"> };
 
-/** Spot ids for the rail: newest events first, one entry per spot, optionally one city. */
-export function viralSpotRefs(data: ViralFeed | null, citySlug: string | null, limit = 10): ViralSpotRef[] {
+/**
+ * The rail says "right now": only visits of this or the previous calendar month (UTC). Older events keep their
+ * /trending page, but never lead the rail (Nils 2026-12-01: October visits still showed on December 1).
+ */
+export function isFreshViralMonth(month: string, now = new Date()): boolean {
+  const [year, value] = month.split("-").map(Number);
+  if (!year || !value) return false;
+  const age = (now.getUTCFullYear() - year) * 12 + (now.getUTCMonth() + 1 - value);
+  return age >= 0 && age <= 1;
+}
+
+/** Spot ids for the rail: fresh events only, newest visit month first, one entry per spot, optionally one city. */
+export function viralSpotRefs(data: ViralFeed | null, citySlug: string | null, limit = 10, now = new Date()): ViralSpotRef[] {
   const seen = new Set<string>();
   const refs: ViralSpotRef[] = [];
-  for (const item of data?.events ?? []) {
+  const events = (data?.events ?? []).filter((item) => isFreshViralMonth(item.month, now))
+    .sort((a, b) => b.month.localeCompare(a.month) || b.lastSeen.localeCompare(a.lastSeen));
+  for (const item of events) {
     if (citySlug && item.citySlug !== citySlug) continue;
     for (const spot of item.spots) {
       if (seen.has(spot.spotId)) continue;

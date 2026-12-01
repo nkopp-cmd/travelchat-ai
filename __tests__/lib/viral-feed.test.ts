@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatViralMonth, parseViralFeed, viralMentionMonth, spotViralMentions, viralSpotRefs } from "@/lib/viral/feed";
+import { formatViralMonth, isFreshViralMonth, parseViralFeed, viralMentionMonth, spotViralMentions, viralSpotRefs } from "@/lib/viral/feed";
 // @ts-expect-error plain ESM script without types
 import { publicEvents } from "../../scripts/viral-scout.mjs";
 
@@ -38,10 +38,25 @@ describe("viral feed", () => {
 
   it("lists each spot once, newest event first, filtered by city and capped", () => {
     const feed = parseViralFeed({ version: 1, updatedAt: "x", events: [event("newest", "seoul", [A, B]), event("busan-one", "busan", [C]), event("older", "seoul", [B, C])] });
-    expect(viralSpotRefs(feed, null).map((ref) => [ref.event.slug, ref.spotId])).toEqual([["newest", A], ["newest", B], ["busan-one", C]]);
-    expect(viralSpotRefs(feed, "seoul").map((ref) => [ref.event.slug, ref.spotId])).toEqual([["newest", A], ["newest", B], ["older", C]]);
-    expect(viralSpotRefs(feed, "seoul", 1)).toHaveLength(1);
+    const now = new Date("2026-11-05T00:00:00Z");
+    expect(viralSpotRefs(feed, null, 10, now).map((ref) => [ref.event.slug, ref.spotId])).toEqual([["newest", A], ["newest", B], ["busan-one", C]]);
+    expect(viralSpotRefs(feed, "seoul", 10, now).map((ref) => [ref.event.slug, ref.spotId])).toEqual([["newest", A], ["newest", B], ["older", C]]);
+    expect(viralSpotRefs(feed, "seoul", 1, now)).toHaveLength(1);
     expect(viralSpotRefs(null, null)).toEqual([]);
+  });
+
+  it("keeps only visits of this or the previous month, newest visit month first (no October spots on December 1)", () => {
+    const feed = parseViralFeed({ version: 1, updatedAt: "x", events: [
+      { ...event("bieber-october", "seoul", [A]), lastSeen: "2026-12-01T00:18:00Z" },
+      { ...event("jennie-november", "seoul", [B]), month: "2026-11", lastSeen: "2026-11-30T12:00:00Z" },
+      { ...event("v-december", "seoul", [C]), month: "2026-12", lastSeen: "2026-12-01T02:00:00Z" },
+    ] });
+    const dec1 = new Date("2026-12-01T19:00:00Z");
+    expect(viralSpotRefs(feed, null, 10, dec1).map((ref) => ref.event.slug)).toEqual(["v-december", "jennie-november"]);
+    expect(viralSpotRefs(feed, null, 10, new Date("2027-01-03T00:00:00Z")).map((ref) => ref.event.slug)).toEqual(["v-december"]);
+    expect(isFreshViralMonth("2026-11", new Date("2027-01-01T00:00:00Z"))).toBe(false);
+    expect(isFreshViralMonth("2026-12", new Date("2027-01-31T23:00:00Z"))).toBe(true);
+    expect(isFreshViralMonth("2027-02", dec1)).toBe(false);
   });
 
   it("lists the events that name one spot, with up to three sources", () => {

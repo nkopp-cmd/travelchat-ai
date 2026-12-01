@@ -44,7 +44,7 @@ async function cards(refs: { spotId: string }[]): Promise<Map<string, Spot>> {
   return new Map(rows.map((row) => [row.id, transformSpot(row)]));
 }
 
-/** "Viral this week" rail: visible spots only (hidden or removed spots drop out). */
+/** "Viral right now" rail: visible spots only (hidden or removed spots drop out). */
 export async function fetchViralSpots(citySlug: string | null): Promise<ViralSpot[]> {
   try {
     const refs = viralSpotRefs(await readViralFeed(), citySlug);

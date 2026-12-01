@@ -108,6 +108,11 @@ test("Naver match: name containment + city address; district raises confidence",
   assert.equal(pickNaverMatch(palace, { nameKo: "경복궁", district: "" }, "seoul").confidence, "name_only");
   assert.equal(pickNaverMatch(palace, { nameKo: "경복궁", district: "종로구" }, "seoul").confidence, "name_only");
   assert.equal(pickNaverMatch(local, { nameKo: "스타벅스", district: "" }, "seoul"), null);
+  // A neighbourhood inside the name, confirmed by the address, counts as the district; an unconfirmed one does not.
+  const oliveYoung = [{ title: "올리브영 성수역점", roadAddress: "서울특별시 성동구 아차산로 91", address: "서울특별시 성동구 성수동2가 300-65", category: "쇼핑", mapx: "1270544883", mapy: "375452737" }];
+  assert.equal(pickNaverMatch(oliveYoung, { nameKo: "올리브영 성수", district: "" }, "seoul").confidence, "high");
+  assert.equal(pickNaverMatch(oliveYoung, { nameKo: "올리브영 명동", district: "" }, "seoul"), null);
+  assert.equal(pickNaverMatch([{ ...oliveYoung[0], title: "올리브영 성수역점", address: "서울특별시 중구 명동2가" , roadAddress: "" }], { nameKo: "올리브영 성수", district: "" }, "seoul").confidence, "name_only");
   assert.equal(pickNaverMatch(local, { nameKo: "도", district: "" }, "seoul"), null);
   const mochi = [{ title: "성수동 수제모찌", roadAddress: "서울특별시 성동구 왕십리로 98-1", address: "", category: "디저트", mapx: "1270450000", mapy: "375440000" }];
   assert.equal(pickNaverMatch(mochi, { nameKo: "성수동", district: "성수동" }, "seoul"), null);
@@ -268,7 +273,11 @@ test("weekly report: counts the last 7 days, live spots from the public file, to
   assert.match(text, /1\. Justin Bieber .*: 2 spots, 28 reports, https:\/\/www\.localley\.io\/trending\/a/);
   assert.match(text, /2\. Old Star .*: 1 spot, 5 reports/);
   assert.doesNotMatch(text, /No Spots/);
-  assert.equal(weeklyReport({}, [], now).split("\n")[1], "No event page live.");
+  assert.doesNotMatch(text, /WARNING/);
+  assert.equal(weeklyReport({}, [], now).split("\n").at(-1), "No event page live.");
+  // Dec 1: only October events are live, so the rail is empty and the report says so.
+  const stale = weeklyReport({ a: { ...events.a, places: { ...events.a.places, n: { status: "review", nameKo: "올리브영 성수" } } } }, [], new Date("2026-12-01T07:20:00Z"));
+  assert.match(stale, /WARNING: the "Viral right now" rail is empty: no live event from this or last month\. 1 named places wait in review\./);
 });
 
 test("old social leads: only the Hangul venue part of a Korean lead is searched", () => {
