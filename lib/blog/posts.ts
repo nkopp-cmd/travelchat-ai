@@ -12,6 +12,7 @@ export type BlogPost = {
   updated: string;
   image?: string;
   imageAlt?: string;
+  hero?: { base: string; alt: string };
   photo?: BlogPhoto;
   /** Trip-story plan T2: our own AI story image as the post's top image (4:5, no credit line). */
   illustration?: BlogIllustration;
@@ -69,6 +70,15 @@ function parsePhoto(file: string, meta: Record<string, string>): BlogPhoto | und
 export type BlogIllustration = { sha: string; alt: string; width: 1080; height: 1350 };
 
 const SHA = /^[0-9a-f]{64}$/;
+const HERO = /^\/share\/photo-v2-[a-z0-9]+(?:-[a-z0-9]+)*-hero$/;
+
+function parseHero(file: string, meta: Record<string, string>): BlogPost["hero"] {
+  if (!meta.hero) return undefined;
+  if (!HERO.test(meta.hero) || !meta.imageAlt || meta.photo) {
+    throw new Error(`${file}: hero needs a /share/photo-v2-…-hero path and imageAlt, and cannot be used with photo`);
+  }
+  return { base: meta.hero, alt: tripStoryAlt(meta.imageAlt) };
+}
 
 function parseIllustration(file: string, meta: Record<string, string>): BlogIllustration | undefined {
   if (!meta.illustration) return undefined;
@@ -105,7 +115,8 @@ export function parsePost(file: string, source: string): BlogPost {
     slug: name[2], file, title: meta.title, description: meta.description,
     published: meta.published, updated: meta.updated,
     image: meta.image || undefined, imageAlt: meta.imageAlt || undefined,
-    photo: parsePhoto(file, meta), illustration: parseIllustration(file, meta), body: match[2].trim(),
+    hero: parseHero(file, meta), photo: parsePhoto(file, meta),
+    illustration: parseIllustration(file, meta), body: match[2].trim(),
     plannerCity: postPlannerCity(match[2]),
   };
 }

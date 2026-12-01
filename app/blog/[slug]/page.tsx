@@ -48,6 +48,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const related = relatedPosts(post, undefined, 5);
   const toc = postToc(post.body, headingId);
   const faq = blogFaqJsonLd(post);
+  const hero = post.hero;
+  const heroSrcSet = (base: string, format: "avif" | "webp") =>
+    `${base}-640.${format} 640w, ${base}-1280.${format} 1280w, ${base}.${format} 1920w`;
+  const heroSizes = "(min-width: 768px) 720px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(blogPostingJsonLd(post)) }} />
@@ -91,7 +95,17 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </figcaption>
           </figure>
         )}
-        {post.illustration && <TripStoryFigure sha={post.illustration.sha} alt={post.illustration.alt} />}
+        {hero ? (
+          <figure className="mt-6">
+            <picture>
+              <source type="image/avif" srcSet={heroSrcSet(hero.base, "avif")} sizes={heroSizes} />
+              <img src={`${hero.base}-640.webp`} srcSet={heroSrcSet(hero.base, "webp")} sizes={heroSizes}
+                width={1920} height={1080} alt={hero.alt} loading="lazy" decoding="async"
+                className="h-auto w-full rounded-2xl bg-muted" />
+            </picture>
+            <figcaption className="mt-2 text-xs text-muted-foreground">AI-generated illustration</figcaption>
+          </figure>
+        ) : post.illustration && <TripStoryFigure sha={post.illustration.sha} alt={post.illustration.alt} />}
         {after && <BlogMarkdown source={after} returnPath={`/blog/${post.slug}`} />}
         <p className="mt-10 text-sm text-muted-foreground">
           Last updated <time dateTime={post.updated}>{formatPostDate(post.updated)}</time>
