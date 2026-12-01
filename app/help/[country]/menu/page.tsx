@@ -40,6 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ country: 
  */
 const SCRIPT = `(()=>{const root=document.getElementById("menu-help");if(!root)return;const input=document.getElementById("menu-file"),list=document.getElementById("menu-list"),status=document.getElementById("menu-status"),notes=document.getElementById("menu-notes"),card=document.getElementById("menu-card");
 const lang=root.dataset.lang;
+const signin=document.getElementById("menu-signin");
+let latestScan=0;
 const TAGS={pork:"Pork",beef:"Beef",chicken:"Chicken",lamb:"Lamb",fish:"Fish",shellfish:"Shellfish",egg:"Egg",dairy:"Dairy",peanut:"Peanut",tree_nut:"Tree nuts",wheat:"Wheat",soy:"Soy",sesame:"Sesame",alcohol:"Alcohol",spicy:"Spicy",vegetarian:"Vegetarian"};
 const say=t=>{status.textContent=t};
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
@@ -47,10 +49,17 @@ function shrink(file){return new Promise((ok,fail)=>{const url=URL.createObjectU
 let q=0.85,d=c.toDataURL("image/jpeg",q);while(d.length>1900000&&q>0.4){q-=0.15;d=c.toDataURL("image/jpeg",q)}ok(d.slice(d.indexOf(",")+1))};img.onerror=()=>{URL.revokeObjectURL(url);fail()};img.src=url})}
 function show(dish){card.querySelector("[data-original]").textContent=dish.original;card.querySelector("[data-english]").textContent=dish.english;card.hidden=false;card.querySelector("button").focus()}
 card.querySelector("button").addEventListener("click",()=>{card.hidden=true});
-input.addEventListener("change",async()=>{const file=input.files&&input.files[0];if(!file)return;list.replaceChildren();notes.replaceChildren();say("Reading the menu… this takes about 5 seconds.");
-let image;try{image=await shrink(file)}catch{say("This photo cannot be opened. Take a new photo.");return}
+input.addEventListener("change",async()=>{
+const file=input.files&&input.files[0];if(!file)return;
+const scan=++latestScan;
+input.value="";
+list.replaceChildren();notes.replaceChildren();signin.hidden=true;card.hidden=true;
+say("Reading the menu… this takes about 5 seconds.");
+let image;try{image=await shrink(file)}catch{if(scan===latestScan)say("This photo cannot be opened. Take a new photo.");return}
+if(scan!==latestScan)return;
 try{const r=await fetch("/api/help/menu",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image})});const d=await r.json();
-if(d.status==="signin"){say("");document.getElementById("menu-signin").hidden=false;return}
+if(scan!==latestScan)return;
+if(d.status==="signin"){say("");signin.hidden=false;return}
 if(d.status==="limit"){say("You used today\\u2019s menu scans. Try again tomorrow.");return}
 if(d.status==="busy"){say("Too many scans. Try again in a minute.");return}
 if(d.status==="bad_image"){say("Use a JPEG or PNG photo under 1.5 MB.");return}
@@ -64,7 +73,7 @@ const o=el("span","mt-0.5 block text-sm text-muted-foreground",dish.original);o.
 if(dish.description)b.append(el("span","mt-2 block text-sm text-foreground",dish.description));
 if(dish.tags.length){const t=el("span","mt-2 flex flex-wrap gap-1");for(const tag of dish.tags)t.append(el("span","rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-foreground",TAGS[tag]||tag));b.append(t)}
 b.addEventListener("click",()=>show(dish));li.append(b);list.append(li)}}
-catch{say("No connection. Try again when you are online.")}finally{input.value=""}})})();`;
+catch{if(scan===latestScan)say("No connection. Try again when you are online.")}})})();`;
 
 export default async function HelpMenuPage({ params }: { params: Promise<{ country: string }> }) {
   const country = helpCountry((await params).country);
