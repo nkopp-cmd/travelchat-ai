@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ d1SpotCardsByIds: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -23,7 +23,10 @@ async function load(get: (key: string) => unknown) {
 }
 
 describe("viral events reader", () => {
+  // The rail keeps only visits of this or the previous month; the fixture is an October 2026 visit.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-05T00:00:00Z")); });
   afterEach(() => {
+    vi.useRealTimers();
     delete (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")];
     vi.unstubAllEnvs();
     vi.clearAllMocks();

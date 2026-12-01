@@ -333,7 +333,10 @@ export function pickNaverMatch(items, place, city) {
     const lng = Number(item.mapx) / 1e7, lat = Number(item.mapy) / 1e7;
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 33 || lat > 39 || lng < 124 || lng > 132) continue;
     const district = compact(place.district);
-    const districtAgrees = Boolean(district) && (compact(road).includes(district) || compact(jibun).includes(district));
+    const address = compact(road) + compact(jibun);
+    // "올리브영 성수" -> "올리브영 성수역점" in 성수동: a neighbourhood inside the name that the address confirms counts as the district.
+    const nameAreas = [...AREA_NAMES].filter((area) => want !== area && want.includes(area));
+    const districtAgrees = (Boolean(district) && address.includes(district)) || nameAreas.some((area) => address.includes(area));
     return { title, roadAddress: road || jibun, jibunAddress: jibun, category: cleanText(item.category, 150), lat, lng,
       confidence: have === want || districtAgrees ? "high" : "name_only" };
   }
@@ -509,7 +512,12 @@ export function weeklyReport(events, createdLines, now = new Date()) {
   const review = all.flatMap((e) => Object.values(e.places)).filter((p) => p.status === "review").length;
   const top = live.slice().sort((a, b) => b.articleCount - a.articleCount).slice(0, 3)
     .map((e, i) => `${i + 1}. ${e.label}: ${e.spots.length} spot${e.spots.length === 1 ? "" : "s"}, ${e.articleCount} reports, https://www.localley.io/trending/${e.slug}`);
+  // The app rail shows only visits of this or the previous month (lib/viral/feed.ts isFreshViralMonth).
+  const age = (month) => { const [y, m] = month.split("-").map(Number); return (now.getUTCFullYear() - y) * 12 + (now.getUTCMonth() + 1 - m); };
+  const fresh = live.filter((e) => age(e.month) >= 0 && age(e.month) <= 1).length;
+  const named = all.flatMap((e) => Object.values(e.places)).filter((p) => p.status === "review" && p.nameKo).length;
   return [`Localley viral spots (last 7 days): ${found.length} new events, ${created.length} spots created, ${liveSpots} spots live on ${live.length} event pages, ${review} places in review.`,
+    ...(fresh ? [] : [`WARNING: the "Viral right now" rail is empty: no live event from this or last month. ${named} named places wait in review.`]),
     ...(top.length ? ["Top 3:", ...top] : ["No event page live."])].join("\n");
 }
 
