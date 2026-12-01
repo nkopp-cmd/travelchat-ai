@@ -37,7 +37,7 @@ export default function HelpPage() {
       <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {HELP_COUNTRIES.map((country) => (
           <li key={country.slug}>
-            <Link href={`/help/${country.slug}`}
+            <Link prefetch={false} href={`/help/${country.slug}`}
               className="flex min-h-24 flex-col justify-center gap-1 rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               <span className="text-2xl" aria-hidden="true">{country.flag}</span>
               <span className="font-semibold text-foreground">{country.name}</span>
@@ -52,7 +52,7 @@ export default function HelpPage() {
         <ul className="mt-3 flex flex-wrap gap-2">
           {HELP_COUNTRIES.map((country) => (
             <li key={country.slug}>
-              <Link href={`/help/${country.slug}/pay`}
+              <Link prefetch={false} href={`/help/${country.slug}/pay`}
                 className="inline-flex min-h-11 items-center rounded-full bg-surface px-4 text-sm font-semibold text-foreground shadow-surface hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 Pay in {country.name}
               </Link>
@@ -65,14 +65,14 @@ export default function HelpPage() {
         <ul className="mt-3 flex flex-wrap gap-2">
           {HELP_HUB_LINKS.map((hub) => (
             <li key={hub.href}>
-              <Link href={hub.href}
+              <Link prefetch={false} href={hub.href}
                 className="inline-flex min-h-11 items-center rounded-full bg-surface px-4 text-sm font-medium text-foreground shadow-surface transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 {hub.label}
               </Link>
             </li>
           ))}
           <li>
-            <Link href="/templates"
+            <Link prefetch={false} href="/templates"
               className="inline-flex min-h-11 items-center rounded-full bg-surface px-4 text-sm font-medium text-foreground shadow-surface transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               Trip templates
             </Link>
@@ -84,7 +84,7 @@ export default function HelpPage() {
           {HELP_HUB_LINKS.map((hub, i) => (
             <span key={hub.label}>
               {i > 0 && " · "}
-              <Link href={`/spots/a-z/${hub.label.toLowerCase()}`} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
+              <Link prefetch={false} href={`/spots/a-z/${hub.label.toLowerCase()}`} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
                 {hub.label}
               </Link>
             </span>
