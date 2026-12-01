@@ -47,6 +47,7 @@ const PUBLIC_ROUTES = [
     '/api/events/spots',  // Spot-card analytics beacon: same-origin, bounded daily aggregates, no user data
     '/api/help/open',  // Helper 5 nearby spots: public spot rows only, rate-limited in the route, no user data
     '/api/version',  // Release proof: the deployed commit sha (Gravity release lane smoke check)
+    '/go/gyg',  // Push GC1: redirect to a GetYourGuide city search with our partner id; no user data, noindex
     '/api/itineraries/:id/story/media/:generation/:slide',  // Story slides: the route enforces owner/shared + unexpired.
     '/api/places/naver-local', // Bounded public KR name/address references; no app writes
     '/api/places/photo',  // Public spot image proxy; API key stays server-side
