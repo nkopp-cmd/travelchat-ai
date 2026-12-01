@@ -47,7 +47,7 @@ const say=t=>{status.textContent=t};
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
 function shrink(file){return new Promise((ok,fail)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
 let q=0.85,d=c.toDataURL("image/jpeg",q);while(d.length>1900000&&q>0.4){q-=0.15;d=c.toDataURL("image/jpeg",q)}ok(d.slice(d.indexOf(",")+1))};img.onerror=()=>{URL.revokeObjectURL(url);fail()};img.src=url})}
-function show(dish){card.querySelector("[data-original]").textContent=dish.original;card.querySelector("[data-english]").textContent=dish.english;card.hidden=false;card.querySelector("button").focus()}
+function show(dish){card.querySelector("[data-original]").textContent=dish.original;const roman=card.querySelector("[data-roman]");roman.textContent=dish.roman||"";roman.hidden=!dish.roman;card.querySelector("[data-english]").textContent=dish.english;card.hidden=false;card.querySelector("button").focus()}
 card.querySelector("button").addEventListener("click",()=>{card.hidden=true});
 input.addEventListener("change",async()=>{
 const file=input.files&&input.files[0];if(!file)return;
@@ -70,6 +70,7 @@ for(const n of d.result.notes){notes.append(el("li","",n))}
 for(const dish of d.result.dishes){const li=el("li"),b=el("button","block w-full rounded-2xl bg-surface p-4 text-left shadow-surface hover:bg-raised");b.type="button";
 const top=el("span","flex items-baseline justify-between gap-3"),en=el("span","font-semibold text-foreground",dish.english);top.append(en);if(dish.price)top.append(el("span","shrink-0 text-sm text-muted-foreground",dish.price));b.append(top);
 const o=el("span","mt-0.5 block text-sm text-muted-foreground",dish.original);o.lang=d.result.language||lang;b.append(o);
+if(dish.roman)b.append(el("span","block text-sm text-muted-foreground",dish.roman));
 if(dish.description)b.append(el("span","mt-2 block text-sm text-foreground",dish.description));
 if(dish.tags.length){const t=el("span","mt-2 flex flex-wrap gap-1");for(const tag of dish.tags)t.append(el("span","rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-foreground",TAGS[tag]||tag));b.append(t)}
 b.addEventListener("click",()=>show(dish));li.append(b);list.append(li)}}
@@ -112,8 +113,14 @@ export default async function HelpMenuPage({ params }: { params: Promise<{ count
       <div id="menu-card" hidden role="dialog" aria-label="Show this to the staff" className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-foreground p-6 text-background [&[hidden]]:hidden">
         <button type="button" className="ml-auto inline-flex min-h-11 items-center rounded-full bg-background px-5 text-base font-semibold text-foreground">Close</button>
         <div className="flex flex-1 flex-col justify-center gap-6">
-          <p data-original lang={country.language} className={`text-[clamp(2.5rem,10vw,5rem)] font-bold leading-tight ${wrap}`} />
-          <p lang={country.language} className={`text-[clamp(1.5rem,6vw,2.5rem)] font-semibold ${wrap}`}>{order?.text}</p>
+          <div>
+            <p data-original lang={country.language} className={`text-[clamp(2.5rem,10vw,5rem)] font-bold leading-tight ${wrap}`} />
+            <p data-roman hidden className="mt-1 text-base text-background/75" />
+          </div>
+          <div>
+            <p lang={country.language} className={`text-[clamp(1.5rem,6vw,2.5rem)] font-semibold ${wrap}`}>{order?.text}</p>
+            {order?.roman && <p className="mt-1 text-base text-background/75">{order.roman}</p>}
+          </div>
           <p className="text-lg text-background/60"><span data-english /> &middot; {order?.en}</p>
         </div>
       </div>

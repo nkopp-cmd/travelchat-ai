@@ -20,7 +20,7 @@ export const MENU_TAGS = [
 ] as const;
 export type MenuTag = (typeof MENU_TAGS)[number];
 
-export type MenuDish = { original: string; english: string; description: string; price: string | null; tags: MenuTag[] };
+export type MenuDish = { original: string; roman?: string; english: string; description: string; price: string | null; tags: MenuTag[] };
 export type MenuResult = { language: string | null; dishes: MenuDish[]; notes: string[] };
 
 export type MenuImage = { mime: "image/jpeg" | "image/png" | "image/webp"; data: string };
@@ -42,6 +42,7 @@ const PROMPT = `You read a restaurant menu photo for a traveller who cannot read
 List every dish or drink you can read on the menu, in menu order, at most ${MENU_MAX_DISHES}.
 For each item:
 - original: the item name exactly as written on the menu (local script).
+- roman: the pronunciation in Latin letters (e.g. "khao soi"). Omit when the name already uses Latin letters or you are unsure.
 - english: a short English name a traveller understands (e.g. "Pork rice soup"), not a romanization.
 - description: one short sentence: what it is, main ingredients, how it is served. Use only what the name or menu says
   plus common knowledge of that dish; no marketing words.
@@ -70,6 +71,7 @@ export function menuRequestBody(image: MenuImage) {
               type: "OBJECT",
               properties: {
                 original: { type: "STRING" },
+                roman: { type: "STRING" },
                 english: { type: "STRING" },
                 description: { type: "STRING" },
                 price: { type: "STRING", nullable: true },
@@ -98,11 +100,16 @@ export function parseMenuResponse(payload: unknown): MenuResult | null {
   if (!raw || !Array.isArray(raw.dishes)) return null;
   const allowed = new Set<string>(MENU_TAGS);
   const dishes = raw.dishes.slice(0, MENU_MAX_DISHES).flatMap((item): MenuDish[] => {
+    if (!item || typeof item !== "object") return [];
     const dish = item as Record<string, unknown>;
     const original = clip(dish.original, 120), english = clip(dish.english, 120);
     if (!original || !english) return [];
+    const roman = clip(dish.roman, 120);
     const tags = Array.isArray(dish.tags) ? [...new Set(dish.tags.filter((tag): tag is MenuTag => typeof tag === "string" && allowed.has(tag)))] : [];
-    return [{ original, english, description: clip(dish.description, 300), price: clip(dish.price, 40) || null, tags }];
+    return [{
+      original, english, description: clip(dish.description, 300), price: clip(dish.price, 40) || null, tags,
+      ...(roman && /\p{Script=Latin}/u.test(roman) && roman.toLowerCase() !== original.toLowerCase() ? { roman } : {}),
+    }];
   });
   const notes = Array.isArray(raw.notes) ? raw.notes.map((note) => clip(note, 200)).filter(Boolean).slice(0, 3) : [];
   const language = typeof raw.language === "string" && /^[a-z]{2}$/.test(raw.language) ? raw.language : null;
