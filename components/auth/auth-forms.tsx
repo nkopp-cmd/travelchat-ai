@@ -213,7 +213,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
                     <PasswordInput id="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 </Field>
                 <div className="flex justify-end">
-                    <Link href={withReturn("/forgot-password", redirectTo)} className="text-sm text-primary hover:text-primary">Forgot password?</Link>
+                    <Link prefetch={false} href={withReturn("/forgot-password", redirectTo)} className="text-sm text-primary hover:text-primary">Forgot password?</Link>
                 </div>
                 <Button type="submit" className={primaryClass} disabled={busy !== null || !password}>
                     {busy === "password" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -226,7 +226,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
                 Email me a sign-in link
             </Button>
             <p className="text-center text-sm text-muted-foreground">
-                No account? <Link href={withReturn("/sign-up", redirectTo)} className="text-primary hover:text-primary">Sign up</Link>
+                No account? <Link prefetch={false} href={withReturn("/sign-up", redirectTo)} className="text-primary hover:text-primary">Sign up</Link>
             </p>
         </div>
     );
@@ -288,9 +288,9 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
             {exists ? (
                 <Notice tone="error">
                     An account with this email exists.{" "}
-                    <Link data-exists-sign-in href={withReturn("/sign-in", redirectTo)} className="font-medium text-primary underline underline-offset-2">Sign in</Link>
+                    <Link prefetch={false} data-exists-sign-in href={withReturn("/sign-in", redirectTo)} className="font-medium text-primary underline underline-offset-2">Sign in</Link>
                     {" "}or{" "}
-                    <Link data-exists-forgot href={withReturn("/forgot-password", redirectTo)} className="font-medium text-primary underline underline-offset-2">reset your password</Link>.
+                    <Link prefetch={false} data-exists-forgot href={withReturn("/forgot-password", redirectTo)} className="font-medium text-primary underline underline-offset-2">reset your password</Link>.
                 </Notice>
             ) : null}
             <GoogleOption enabled={googleEnabled} callbackURL={redirectTo} />
@@ -312,7 +312,7 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
                 </Button>
             </form>
             <p className="text-center text-sm text-muted-foreground">
-                Have an account? <Link href={withReturn("/sign-in", redirectTo)} className="text-primary hover:text-primary">Sign in</Link>
+                Have an account? <Link prefetch={false} href={withReturn("/sign-in", redirectTo)} className="text-primary hover:text-primary">Sign in</Link>
             </p>
         </div>
     );
@@ -344,7 +344,7 @@ export function ForgotPasswordForm({ redirectTo = "/dashboard" }: { redirectTo?:
                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Send reset link
             </Button>
-            <p className="text-center text-sm text-muted-foreground"><Link href={withReturn("/sign-in", redirectTo)} className="text-primary hover:text-primary">Back to sign in</Link></p>
+            <p className="text-center text-sm text-muted-foreground"><Link prefetch={false} href={withReturn("/sign-in", redirectTo)} className="text-primary hover:text-primary">Back to sign in</Link></p>
         </form>
     );
 }
@@ -372,7 +372,7 @@ export function ResetPasswordForm() {
         return (
             <div className="space-y-4">
                 <Notice tone="success">Your password is set.</Notice>
-                <Button asChild className={primaryClass}><Link href={withReturn("/sign-in", redirectTo)}>Sign in</Link></Button>
+                <Button asChild className={primaryClass}><Link prefetch={false} href={withReturn("/sign-in", redirectTo)}>Sign in</Link></Button>
             </div>
         );
     }
@@ -386,7 +386,7 @@ export function ResetPasswordForm() {
                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Set password
             </Button>
-            <p className="text-center text-sm text-muted-foreground"><Link href={withReturn("/forgot-password", redirectTo)} className="text-primary hover:text-primary">Request a new link</Link></p>
+            <p className="text-center text-sm text-muted-foreground"><Link prefetch={false} href={withReturn("/forgot-password", redirectTo)} className="text-primary hover:text-primary">Request a new link</Link></p>
         </form>
     );
 }
