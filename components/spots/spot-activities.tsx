@@ -12,8 +12,8 @@ interface SpotActivitiesProps {
     city: string;
     spotName?: string;
     category?: string;
-    /** Server-built GetYourGuide search URL with our partner id (Push DR1); null hides the fallback. */
-    gygUrl?: string | null;
+    /** Server-built GetYourGuide link with our partner id (Push DR1 landmark search, GC2 city food tour); null hides it. */
+    gygLink?: { url: string; kind: "spot" | "food" } | null;
 }
 
 /** How many city products the matcher sees for one spot. */
@@ -34,7 +34,7 @@ export function pickSpotProduct(activities: ViatorActivity[], spot: { name?: str
  * Booking plan B5: the spot page shows at most one matched card (same named place or a tour
  * that fits the spot category), never a list of city tours. Free places show nothing.
  */
-export function SpotActivities({ spotId, city, spotName, category, gygUrl }: SpotActivitiesProps) {
+export function SpotActivities({ spotId, city, spotName, category, gygLink }: SpotActivitiesProps) {
     const [item, setItem] = useState<BookableItem | null>(null);
     const { isLoaded, isSignedIn } = useAuth();
     const free = isFreeStop({ name: spotName, category: category?.toLowerCase() });
@@ -57,7 +57,7 @@ export function SpotActivities({ spotId, city, spotName, category, gygUrl }: Spo
 
     if (free) return null;
     if (!item || !isSignedIn) {
-        return gygUrl ? <GygSpotLink spotId={spotId} spotName={spotName} url={gygUrl} /> : null;
+        return gygLink ? <GygSpotLink spotId={spotId} spotName={spotName} city={city} url={gygLink.url} kind={gygLink.kind} /> : null;
     }
     return (
         <BookableSection title={getSpotActivitiesCopy(spotName).heading}>
@@ -68,15 +68,32 @@ export function SpotActivities({ spotId, city, spotName, category, gygUrl }: Spo
     );
 }
 
+/** Copy for the GetYourGuide box: tickets for a landmark (DR1), or a city food tour for an eating place (GC2). */
+export function gygSpotLinkCopy(kind: "spot" | "food", spotName?: string, city?: string) {
+    if (kind === "food") {
+        const where = city ? ` in ${city}` : "";
+        return {
+            heading: `Eat your way through ${city || "the city"}`,
+            title: `Food tours${where}`,
+            detail: "Street food walks, market tastings and cooking classes, compared on GetYourGuide",
+        };
+    }
+    return {
+        heading: getSpotActivitiesCopy(spotName).heading,
+        title: spotName ? `Tickets and tours for ${spotName}` : "Tickets and tours for this stop",
+        detail: "Entry tickets, guided visits and tours, compared on GetYourGuide",
+    };
+}
+
 /**
- * Push DR1: one GetYourGuide search link for a paid-entry landmark, in the cached HTML for every
- * visitor. Shown when no matched Viator card exists (signed out, or no product fits).
+ * Push DR1/GC2: one GetYourGuide search link, in the cached HTML for every visitor. Shown when no matched
+ * Viator card exists (signed out, or no product fits).
  */
-export function GygSpotLink({ spotId, spotName, url }: { spotId: string; spotName?: string; url: string }) {
-    const title = spotName ? `Tickets and tours for ${spotName}` : "Tickets and tours for this stop";
+export function GygSpotLink({ spotId, spotName, city, url, kind = "spot" }: { spotId: string; spotName?: string; city?: string; url: string; kind?: "spot" | "food" }) {
+    const copy = gygSpotLinkCopy(kind, spotName, city);
     return (
         <BookableSection
-            title={getSpotActivitiesCopy(spotName).heading}
+            title={copy.heading}
             partnerNote="Tours from GetYourGuide, our booking partner. Prices and availability are set by GetYourGuide."
         >
             <a
@@ -85,12 +102,12 @@ export function GygSpotLink({ spotId, spotName, url }: { spotId: string; spotNam
                 rel="sponsored nofollow noopener noreferrer"
                 data-bookable-card="getyourguide"
                 data-testid="spot-gyg-link"
-                onClick={() => trackClick({ partner: "getyourguide", productCode: spotId, title }, "spot")}
+                onClick={() => trackClick({ partner: "getyourguide", productCode: spotId, title: copy.title }, "spot")}
                 className="flex max-w-md items-center justify-between gap-3 rounded-2xl bg-raised p-4 text-foreground transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
                 <span className="min-w-0">
-                    <span className="block font-semibold leading-snug">{title}</span>
-                    <span className="block text-sm text-muted-foreground">Entry tickets, guided visits and tours, compared on GetYourGuide</span>
+                    <span className="block font-semibold leading-snug">{copy.title}</span>
+                    <span className="block text-sm text-muted-foreground">{copy.detail}</span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
                     See options

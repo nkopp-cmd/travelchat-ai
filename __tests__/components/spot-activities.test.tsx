@@ -55,7 +55,7 @@ describe("SpotActivities requests", () => {
     const fetchMock = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetchMock);
     const url = "https://www.getyourguide.com/s/?q=Gyeongbokgung+Palace+Seoul&partner_id=AB12CDE&cmp=localley-spot";
-    const { findByTestId } = render(<SpotActivities spotId="s1" city="Seoul" spotName="Gyeongbokgung Palace" category="Palace" gygUrl={url} />);
+    const { findByTestId } = render(<SpotActivities spotId="s1" city="Seoul" spotName="Gyeongbokgung Palace" category="Palace" gygLink={{ url, kind: "spot" }} />);
     const link = await findByTestId("spot-gyg-link");
     expect(link.getAttribute("href")).toBe(url);
     expect(link.getAttribute("rel")).toContain("sponsored");
@@ -65,9 +65,23 @@ describe("SpotActivities requests", () => {
     expect(body).toMatchObject({ partner: "getyourguide", trackingId: "getyourguide-s1-spot", eventType: "click" });
   });
 
+  it("shows a city food-tour box on a food spot (GC2)", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    const url = "https://www.getyourguide.com/s/?q=Seoul+food+tour&partner_id=AB12CDE&cmp=localley-spot-food";
+    const { findByTestId, getByText } = render(<SpotActivities spotId="s2" city="Seoul" spotName="Cafe Onion" category="Cafe" gygLink={{ url, kind: "food" }} />);
+    const link = await findByTestId("spot-gyg-link");
+    expect(link.getAttribute("href")).toBe(url);
+    expect(getByText("Food tours in Seoul")).toBeTruthy();
+    expect(getByText("Eat your way through Seoul")).toBeTruthy();
+    link.click();
+    const body = JSON.parse((fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body as string);
+    expect(body).toMatchObject({ partner: "getyourguide", trackingId: "getyourguide-s2-spot", eventType: "click" });
+  });
+
   it("hides the GetYourGuide link on a free place", async () => {
     vi.stubGlobal("fetch", vi.fn());
-    const { container } = render(<SpotActivities spotId="s1" city="Seoul" spotName="Seoul Forest" category="Park" gygUrl="https://www.getyourguide.com/s/?q=x" />);
+    const { container } = render(<SpotActivities spotId="s1" city="Seoul" spotName="Seoul Forest" category="Park" gygLink={{ url: "https://www.getyourguide.com/s/?q=x", kind: "spot" }} />);
     await waitFor(() => expect(container.innerHTML).toBe(""));
   });
 
