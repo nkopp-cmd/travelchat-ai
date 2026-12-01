@@ -74,3 +74,9 @@ export function withPreviewDraft(target: string, raw: string | null = generatedP
   params.set("draft", draft.id);
   return `${GENERATED_PREVIEW_PATH}?${params.toString()}`;
 }
+
+/** Push GB4: the preview newsletter form sends the trip city as a list segment; the store keeps it only if it is a plain slug. */
+export function newsletterCitySlug(city: string): string | undefined {
+  const slug = city.toLowerCase().split(",")[0].trim().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "");
+  return /^[a-z][a-z-]{0,39}$/.test(slug) ? slug : undefined;
+}
