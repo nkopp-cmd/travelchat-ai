@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useCallback, useEffect, useTransition } from "react";
+import { useRef, useCallback, useEffect, useState, useTransition } from "react";
+import { useDebouncedCallback } from "use-debounce";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
@@ -75,6 +76,12 @@ export function SpotsExplorer({
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
+    const [searchValue, setSearchValue] = useState(currentFilters.search || "");
+
+    useEffect(() => {
+        const timeoutId = window.setTimeout(() => setSearchValue(currentFilters.search || ""), 0);
+        return () => window.clearTimeout(timeoutId);
+    }, [currentFilters.search]);
 
     const requestedView = searchParams.get("view");
     const viewMode = requestedView === "map" || requestedView === "list" ? requestedView : "grid";
@@ -163,14 +170,20 @@ export function SpotsExplorer({
         [router, pathname, searchParams]
     );
 
-    /**
-     * Handle filter changes from FilterBar
-     */
+    const debouncedSearch = useDebouncedCallback((value: string) => {
+        updateFilters({ search: value || null });
+    }, 300);
+    const resetSearch = useCallback(() => {
+        debouncedSearch.cancel();
+        setSearchValue("");
+    }, [debouncedSearch]);
+
     const handleFilterChange = useCallback(
         (key: keyof SpotsFilterState, value: string | number | null) => {
+            if (key === "search" && value === null) resetSearch();
             updateFilters({ [key]: value });
         },
-        [updateFilters]
+        [resetSearch, updateFilters]
     );
 
     /**
@@ -193,10 +206,11 @@ export function SpotsExplorer({
      * Clear all filters
      */
     const clearFilters = useCallback(() => {
+        resetSearch();
         startTransition(() => {
             router.push(viewMode === "grid" ? "/spots" : `/spots?view=${viewMode}`, { scroll: false });
         });
-    }, [router, viewMode]);
+    }, [resetSearch, router, viewMode]);
 
     const hasActiveFilters =
         currentFilters.city ||
@@ -223,6 +237,11 @@ export function SpotsExplorer({
                     overMap={mapOverlay}
                     filterOptions={filterOptions}
                     currentFilters={currentFilters}
+                    searchValue={searchValue}
+                    onSearchChange={(value) => {
+                        setSearchValue(value);
+                        debouncedSearch(value);
+                    }}
                     onFilterChange={handleFilterChange}
                     onClearFilters={clearFilters}
                     isPending={isPending}
@@ -378,6 +397,7 @@ export function SpotsExplorer({
                                     variant="outline"
                                     onClick={() => {
                                         if (hubCityName) {
+                                            resetSearch();
                                             updateFilters({ category: null, score: null, search: null, sortBy: "score" });
                                         } else {
                                             clearFilters();
