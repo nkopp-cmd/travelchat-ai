@@ -2,12 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { Share2, Heart, Check, Loader2 } from "@/components/ui/icons";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/auth/client";
 import { useToast } from "@/hooks/use-toast";
 import { currentPagePath, signUpGateHref } from "@/lib/auth/gate-href";
 import { claimContinue, dropUnclaimedContinue, SAVE_SPOT_PREFIX, saveSpotAction, withContinue } from "@/lib/auth/resume-action";
+import { absoluteUrl } from "@/lib/seo/meta";
 
 interface SpotInteractionsProps {
     spotId: string;
@@ -22,6 +23,7 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
     const { toast } = useToast();
     const router = useRouter();
     const { isLoaded, isSignedIn } = useUser();
+    const shareUrl = absoluteUrl(`/spots/${encodeURIComponent(spotId)}`);
 
     // Check if spot is already saved on mount
     useEffect(() => {
@@ -58,7 +60,12 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isLoaded, isSignedIn, spotId]);
 
-    const handleShare = async () => {
+    const handleShare = async (event: MouseEvent<HTMLElement>) => {
+        const details = event.currentTarget.closest("details");
+        if (details?.open || (!navigator.share && !navigator.clipboard?.writeText)) return;
+        event.preventDefault();
+        if (isSharing) return;
+
         setIsSharing(true);
 
         try {
@@ -67,7 +74,7 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
                 await navigator.share({
                     title: spotName,
                     text: `Check out ${spotName} on Localley!`,
-                    url: window.location.href,
+                    url: shareUrl,
                 });
 
                 // Award XP for sharing
@@ -83,7 +90,7 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
                 });
             } else {
                 // Fallback: copy to clipboard
-                await navigator.clipboard.writeText(window.location.href);
+                await navigator.clipboard.writeText(shareUrl);
                 toast({
                     title: "Link copied!",
                     description: "Share link copied to clipboard",
@@ -91,6 +98,7 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
             }
         } catch (error) {
             if ((error as Error).name !== "AbortError") {
+                if (details) details.open = true;
                 toast({
                     title: "Share failed",
                     description: "Could not share this spot",
@@ -152,21 +160,18 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
 
     return (
         <div className="flex gap-2">
-            <Button
-                size="icon"
-                variant="secondary"
-                className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/20 text-white backdrop-blur-sm"
-                onClick={handleShare}
-                disabled={isSharing}
-                aria-label={`Share ${spotName}`}
-                aria-busy={isSharing}
-            >
-                {isSharing ? (
-                    <Check className="h-4 w-4" />
-                ) : (
-                    <Share2 className="h-4 w-4" />
-                )}
-            </Button>
+            <details className="relative">
+                <Button asChild size="icon" variant="secondary"
+                    className="h-10 w-10 cursor-pointer list-none rounded-full bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 [&::-webkit-details-marker]:hidden">
+                    <summary onClick={handleShare} aria-label={`Share ${spotName}`} aria-busy={isSharing}>
+                        {isSharing ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                    </summary>
+                </Button>
+                <label className="absolute right-0 top-full z-10 mt-2 block w-56 rounded-xl bg-raised p-3 text-sm text-foreground shadow-lg">
+                    Spot link
+                    <input type="text" readOnly value={shareUrl} className="mt-1.5 w-full rounded-md bg-background px-2 py-1.5" />
+                </label>
+            </details>
             <Button
                 size="icon"
                 variant="secondary"

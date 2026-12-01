@@ -22,6 +22,42 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
+describe("SpotInteractions sharing", () => {
+  beforeEach(() => {
+    mockUseUser.mockReturnValue({ isLoaded: true, isSignedIn: false });
+  });
+
+  it("opens a selectable spot link without access to the browser share or clipboard APIs", () => {
+    render(<SpotInteractions spotId="spot-ladrio" spotName="LADRIO" />);
+    fireEvent.click(screen.getByLabelText("Share LADRIO"));
+
+    const link = screen.getByLabelText<HTMLInputElement>("Spot link");
+    expect(link.closest("details")?.open).toBe(true);
+    expect(link.readOnly).toBe(true);
+    expect(link.value).toBe("https://www.localley.io/spots/spot-ladrio");
+  });
+
+  it("passes the same spot URL to native sharing on the first hydrated tap", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    const fetchMock = vi.spyOn(global, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
+    try {
+      render(<SpotInteractions spotId="spot-ladrio" spotName="LADRIO" />);
+      fireEvent.click(screen.getByLabelText("Share LADRIO"));
+
+      expect(share).toHaveBeenCalledExactlyOnceWith({
+        title: "LADRIO",
+        text: "Check out LADRIO on Localley!",
+        url: "https://www.localley.io/spots/spot-ladrio",
+      });
+      await waitFor(() => expect(screen.getByLabelText("Share LADRIO").getAttribute("aria-busy")).toBe("false"));
+    } finally {
+      Reflect.deleteProperty(navigator, "share");
+      fetchMock.mockRestore();
+    }
+  });
+});
+
 describe("SaveSpotButton", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
