@@ -549,6 +549,25 @@ describe("unknown paths share one 404 entry (Push AM5)", () => {
     expect(handler).toHaveBeenCalledTimes(2);
   });
 
+  it("uses the root 404 document on a cold missing-city request and shares it with A–Z", async () => {
+    const cache = memoryCache();
+    const handler = vi.fn(async (request: Request) => new Response(new URL(request.url).pathname, {
+      status: 404,
+      headers: { "content-type": "text/html" },
+    }));
+    for (const [path, cacheStatus] of [
+      ["/spots/city/neverland", "MISS"],
+      ["/spots/a-z/neverland", "HIT"],
+    ]) {
+      const response = await serve(new Request(`https://www.localley.io${path}`), cache, handler);
+      expect(response.status).toBe(404);
+      expect(response.headers.get(EDGE_CACHE_HEADER)).toBe(cacheStatus);
+      expect(await response.text()).toBe("/_localley-not-found");
+    }
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect([...cache.store.keys()]).toEqual(["https://www.localley.io/__not-found?__edge=v1"]);
+  });
+
   it("never stores a non-404, a cookie answer or a non-HTML body", async () => {
     const cache = memoryCache();
     await serve(new Request("https://www.localley.io/nope"), cache, async () => html());
@@ -563,6 +582,10 @@ describe("unknown paths share one 404 entry (Push AM5)", () => {
     for (const request of [
       req("https://www.localley.io/"),
       req("https://www.localley.io/spots/nope"),
+      req("https://www.localley.io/spots/city/seoul"),
+      req("https://www.localley.io/spots/a-z/penang"),
+      req("https://www.localley.io/spots/city/neverland?view=list"),
+      req("https://www.localley.io/spots/a-z/neverland", { headers: { rsc: "1" } }),
       req("https://www.localley.io/dashboard"),
       req("https://www.localley.io/blog/x"),
       req("https://www.localley.io/nope?error=TOKEN_EXPIRED"),
