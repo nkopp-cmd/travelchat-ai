@@ -40,6 +40,40 @@ export function gygSpotSearchUrl(
     return `https://www.getyourguide.com/s/?${params.toString()}`;
 }
 
+/** Spot category words for eating places: a GetYourGuide city food-tour search fits them (Push GC2). */
+const FOOD_CATEGORY_WORDS = ["food", "cafe", "café", "restaurant", "dessert", "bakery", "noodle", "bbq"];
+
+export function isFoodSpotCategory(category?: string | null): boolean {
+    const text = (category ?? "").toLowerCase();
+    return FOOD_CATEGORY_WORDS.some((word) => text.includes(word));
+}
+
+/**
+ * Push GC2: food, cafe and street-food spots have no tickets, so a name search finds nothing. They get one
+ * GetYourGuide food-tour search for their city instead. Null for other categories, a free stop or no partner id.
+ */
+export function gygFoodTourUrl(
+    spot: { name?: string | null; category?: string | null; city?: string | null },
+    partnerId: string | null,
+): string | null {
+    const city = spot.city?.trim();
+    if (!partnerId || !city || !isFoodSpotCategory(spot.category)) return null;
+    if (isFreeStop({ name: spot.name ?? undefined, category: spot.category?.toLowerCase() })) return null;
+    const params = new URLSearchParams({ q: `${city} food tour`, partner_id: partnerId, cmp: "localley-spot-food" });
+    return `https://www.getyourguide.com/s/?${params.toString()}`;
+}
+
+/** The spot page link: the landmark name search first, else the city food tour. */
+export function gygSpotLink(
+    spot: { name?: string | null; category?: string | null; city?: string | null },
+    partnerId: string | null,
+): { url: string; kind: "spot" | "food" } | null {
+    const named = gygSpotSearchUrl(spot, partnerId);
+    if (named) return { url: named, kind: "spot" };
+    const food = gygFoodTourUrl(spot, partnerId);
+    return food ? { url: food, kind: "food" } : null;
+}
+
 /**
  * Push DR2: one GetYourGuide link per itinerary day, built from the day's top bookable stop
  * (highest localleyScore; the earlier stop wins a tie). Null when no stop on that day is a paid-entry landmark.

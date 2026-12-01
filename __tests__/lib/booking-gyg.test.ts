@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { gygDayLink, gygPartnerId, gygSpotSearchUrl, isGygSpotCategory } from "@/lib/booking/gyg";
+import { gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
 
 describe("gygPartnerId (booking plan B7)", () => {
   it("returns the real id and never the placeholder", () => {
@@ -56,4 +56,50 @@ describe("gygSpotSearchUrl (Push DR1)", () => {
         expect(gygDayLink(day, "Seoul", null)).toBeNull();
         expect(gygDayLink([{ name: "A Temple", category: "Temple" }, { name: "B Tower", category: "Tower" }], "Tokyo", "AB12CDE")!.spotName).toBe("A Temple");
     });
+});
+
+describe("gygFoodTourUrl / gygSpotLink (Push GC2)", () => {
+  it("gives a food spot one city food-tour search with our partner id", () => {
+    for (const category of ["Food", "Cafe", "Street Food", "Restaurant", "Bakery"]) {
+      const url = new URL(gygFoodTourUrl({ name: "Gwangjang Market Stall", category, city: "Seoul" }, "AB12CDE")!);
+      expect(url.hostname).toBe("www.getyourguide.com");
+      expect(url.searchParams.get("q")).toBe("Seoul food tour");
+      expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+      expect(url.searchParams.get("cmp")).toBe("localley-spot-food");
+    }
+  });
+
+  it("returns null without a partner id, a city or a food category", () => {
+    expect(gygFoodTourUrl({ name: "Cafe Onion", category: "Cafe", city: "Seoul" }, null)).toBeNull();
+    expect(gygFoodTourUrl({ name: "Cafe Onion", category: "Cafe", city: " " }, "AB12CDE")).toBeNull();
+    for (const category of ["Park", "Bar", "Nightlife", "Museum", "", null]) {
+      expect(gygFoodTourUrl({ name: "X", category, city: "Seoul" }, "AB12CDE")).toBeNull();
+    }
+  });
+
+  it("prefers the landmark search, else the food tour, else nothing", () => {
+    expect(gygSpotLink({ name: "Gyeongbokgung Palace", category: "Palace", city: "Seoul" }, "AB12CDE")?.kind).toBe("spot");
+    expect(gygSpotLink({ name: "Cafe Onion", category: "Cafe", city: "Seoul" }, "AB12CDE")?.kind).toBe("food");
+    expect(gygSpotLink({ name: "Seoul Forest", category: "Park", city: "Seoul" }, "AB12CDE")).toBeNull();
+    expect(gygSpotLink({ name: "Cafe Onion", category: "Cafe", city: "Seoul" }, null)).toBeNull();
+  });
+
+  it("property: a food link always carries the partner id and the food campaign, never the spot name", () => {
+    fc.assert(
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 40 }),
+        fc.constantFrom("Food", "Cafe", "Street Food", "Restaurant", "Dessert"),
+        fc.constantFrom("Seoul", "Tokyo", "Bangkok", "Singapore"),
+        (name, category, city) => {
+          const link = gygSpotLink({ name, category, city }, "AB12CDE");
+          expect(link?.kind).toBe("food");
+          const url = new URL(link!.url);
+          expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+          expect(url.searchParams.get("cmp")).toBe("localley-spot-food");
+          expect(url.searchParams.get("q")).toBe(`${city} food tour`);
+          expect(isFoodSpotCategory(category)).toBe(true);
+        },
+      ),
+    );
+  });
 });
