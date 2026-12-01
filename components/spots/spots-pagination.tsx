@@ -114,7 +114,7 @@ export function SpotsPagination({
 
     return (
         <nav
-            className="flex items-center justify-center gap-1 mt-8"
+            className="mx-auto mt-8 grid w-fit max-w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1"
             aria-label="Pagination"
         >
             {/* Previous */}
@@ -138,7 +138,7 @@ export function SpotsPagination({
             )}
 
             {/* Page Numbers */}
-            <div className="flex items-center gap-1">
+            <div className="flex min-w-0 flex-wrap items-center justify-center gap-1">
                 {getPageNumbers().map((page, index) => {
                     if (page === "ellipsis") {
                         return (

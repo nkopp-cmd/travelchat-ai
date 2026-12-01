@@ -158,6 +158,26 @@ test.describe("phone map chrome", () => {
 });
 
 test.describe("spots responsive layout", () => {
+  for (const width of [320, 390]) {
+    test(`middle-page pagination fits at ${width}px`, async ({ page, baseURL }) => {
+      skipIfLocalSupabaseEnvMissing(baseURL);
+      await page.setViewportSize({ width, height: 844 });
+      await page.route((url) => decodeURIComponent(url.href).includes("/api/places/photo"), (route) => route.abort());
+      await page.goto("/spots?page=5", { waitUntil: "domcontentloaded" });
+      await skipIfVercelProtectionPage(page);
+
+      const pagination = page.getByRole("navigation", { name: "Pagination", exact: true });
+      await expect(pagination.getByRole("link", { name: "Previous page" })).toHaveAttribute("href", "/spots?page=4");
+      await expect(pagination.getByRole("link", { name: "Next page" })).toHaveAttribute("href", "/spots?page=6");
+      for (const target of await pagination.locator("a, button").all()) {
+        await expectInside(pagination, target);
+        const box = await target.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+  }
+
   for (const viewport of VIEWPORTS) {
     test(`spots cards and filters fit at ${viewport.name}`, async ({
       page,
