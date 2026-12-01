@@ -568,6 +568,50 @@ describe("unknown paths share one 404 entry (Push AM5)", () => {
     expect([...cache.store.keys()]).toEqual(["https://www.localley.io/__not-found?__edge=v1"]);
   });
 
+  it("uses the shared 404 after a missing event lookup and still serves a later publication", async () => {
+    const cache = memoryCache();
+    const event = new Request("https://www.localley.io/trending/new-event");
+    const headers = { "content-type": "text/html; charset=utf-8" };
+    const handler = vi.fn(async (request: Request) =>
+      new Response(new URL(request.url).pathname, { status: 404, headers }));
+
+    for (const cacheStatus of ["MISS", "HIT"]) {
+      const response = await serve(event, cache, handler);
+      expect(response.status).toBe(404);
+      expect(response.headers.get(EDGE_CACHE_HEADER)).toBe(cacheStatus);
+      expect(await response.text()).toBe("/_localley-not-found");
+    }
+    expect(handler.mock.calls.map(([request]) => new URL(request.url).pathname))
+      .toEqual(["/trending/new-event", "/_localley-not-found", "/trending/new-event"]);
+    expect([...cache.store.keys()]).toEqual(["https://www.localley.io/__not-found?__edge=v1"]);
+
+    handler.mockResolvedValueOnce(new Response("New event", { headers }));
+    const published = await serve(event, cache, handler);
+    expect(published.status).toBe(200);
+    expect(await published.text()).toBe("New event");
+    expect(cache.store.has("https://www.localley.io/trending/new-event?__edge=v1")).toBe(true);
+  });
+
+  it("keeps the original event 404 for signed-in visitors and when the root render fails", async () => {
+    const cache = memoryCache();
+    const url = "https://www.localley.io/trending/missing-event";
+    const handler = vi.fn(async (request: Request) => {
+      if (new URL(request.url).pathname === "/_localley-not-found") throw new Error("render failed");
+      return new Response("Original event 404", {
+        status: 404,
+        headers: { "content-type": "text/html" },
+      });
+    });
+    const signedIn = new Request(url, { headers: { cookie: "__Secure-better-auth.session_token=abc.def" } });
+    expect(await (await serve(signedIn, cache, handler)).text()).toBe("Original event 404");
+    expect(handler).toHaveBeenCalledTimes(1);
+    const anonymous = await serve(new Request(url), cache, handler);
+    expect(anonymous.status).toBe(404);
+    expect(await anonymous.text()).toBe("Original event 404");
+    expect(handler).toHaveBeenCalledTimes(3);
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
   it("never stores a non-404, a cookie answer or a non-HTML body", async () => {
     const cache = memoryCache();
     await serve(new Request("https://www.localley.io/nope"), cache, async () => html());

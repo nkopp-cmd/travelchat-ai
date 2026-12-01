@@ -269,6 +269,7 @@ export const APP_TOP_LEVEL_NAMES: ReadonlySet<string> = new Set([
 ]);
 const NOT_FOUND_TTL_SECONDS = 86400;
 const ORIGIN_STATUS = "x-localley-origin-status";
+const ROOT_NOT_FOUND_PATH = "/_localley-not-found";
 
 function isMissingSpotCity(pathname: string): boolean {
   const city = /^\/spots\/(?:city|a-z)\/([a-z0-9][a-z0-9-]{0,63})$/.exec(pathname)?.[1];
@@ -294,6 +295,11 @@ export function isUnknownPagePath(request: Request): boolean {
   return true;
 }
 
+function isPublicHtmlNotFound(response: Response): boolean {
+  return response.status === 404 && !response.headers.has("set-cookie")
+    && (response.headers.get("content-type") ?? "").startsWith("text/html");
+}
+
 async function serveNotFound(request: Request, version: string, cache: EdgeCache, waitUntil: (promise: Promise<unknown>) => void, handler: Handler) {
   const key = new Request(`${new URL(request.url).origin}/__not-found?__edge=${encodeURIComponent(version)}`);
   const hit = await cache.match(key);
@@ -308,14 +314,12 @@ async function serveNotFound(request: Request, version: string, cache: EdgeCache
   // Missing city routes stream the fallback. Render the root 404 document so its links work without JavaScript.
   const url = new URL(request.url);
   const renderRequest = isMissingSpotCity(url.pathname)
-    ? new Request(new URL("/_localley-not-found", url), request)
+    ? new Request(new URL(ROOT_NOT_FOUND_PATH, url), request)
     : request;
   const rendered = await handler(renderRequest);
   // Only the real not-found page: a 404 HTML without cookies. Anything else (a route added without updating the set,
   // an error page) goes to the visitor as is and is never shared.
-  if (rendered.status !== 404 || rendered.headers.has("set-cookie") || !(rendered.headers.get("content-type") ?? "").startsWith("text/html")) {
-    return rendered;
-  }
+  if (!isPublicHtmlNotFound(rendered)) return rendered;
   // Stored as 200 with the real status in a header: the Cache API stays out of status-specific rules.
   const stored = new Response(rendered.clone().body, { status: 200, headers: rendered.headers });
   stored.headers.set(ORIGIN_STATUS, "404");
@@ -388,6 +392,20 @@ export async function serveWithEdgeCache(
     return response;
   }
   const { response } = await renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteSpotHtml, now);
+  if (!isPublicHtmlNotFound(response)) return response;
+  const url = new URL(request.url);
+  if (url.hostname === "www.localley.io" && !url.search && VIRAL_EVENT_PATH.test(url.pathname)
+    && !hasCookie(request, SESSION_COOKIE_NAMES)) {
+    // The event lookup must run first. A slug that answers 404 now can become a published event later.
+    const rootRequest = new Request(new URL(ROOT_NOT_FOUND_PATH, url), request);
+    const fallback = await serveNotFound(rootRequest, version, cache, waitUntil, handler).catch(() => response);
+    if (fallback !== response) {
+      const useFallback = isPublicHtmlNotFound(fallback);
+      const discarded = useFallback ? response : fallback;
+      if (discarded.body) waitUntil(discarded.body.cancel().catch(() => undefined));
+      if (useFallback) return fallback;
+    }
+  }
   return response;
 }
 
