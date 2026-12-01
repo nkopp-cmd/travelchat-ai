@@ -147,7 +147,7 @@ export function TemplatePicker({ templates }: TemplatePickerProps) {
             asChild
             className="h-10 shrink-0 rounded-lg bg-primary text-primary-foreground px-3 text-sm"
           >
-            <Link href={getTemplateUrl(selectedTemplate)}>
+            <Link href={getTemplateUrl(selectedTemplate)} prefetch={false}>
               <Sparkles className="mr-1.5 h-4 w-4" />
               Use template
             </Link>
@@ -211,7 +211,7 @@ function TemplateSummary({ template }: { template: ItineraryTemplate }) {
         asChild
         className="h-10 w-full rounded-xl bg-primary text-primary-foreground"
       >
-        <Link href={getTemplateUrl(template)}>
+        <Link href={getTemplateUrl(template)} prefetch={false}>
           <Sparkles className="mr-2 h-4 w-4" />
           Start in {sampleCity}
         </Link>
