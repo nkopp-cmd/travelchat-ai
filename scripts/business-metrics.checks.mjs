@@ -303,9 +303,11 @@ test("booking clicks count by partner + placement; own, old, non-click and legac
     { partner: "getyourguide", tracking_id: "getyourguide-d2-itinerary-day", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T10:00:00.000Z" },
     // Push GC1: blog slugs contain dashes; the placement suffix still wins.
     { partner: "getyourguide", tracking_id: "getyourguide-2026-11-30-seoul-hidden-gems-blog", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T11:00:00.000Z" },
+    // Push GC3: help country guides.
+    { partner: "getyourguide", tracking_id: "getyourguide-help-korea-help", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T11:00:00.000Z" },
     { partner: "viator", tracking_id: "viator-7Q-city-hub", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T12:00:00.000Z" },
   ];
-  assert.equal(bookingClicksNote(rows, new Set(["house"]), now), "7 (getyourguide blog 1, getyourguide itinerary-day 1, viator city-hub 1, viator itinerary 1, viator legacy 1, viator spot 2)");
+  assert.equal(bookingClicksNote(rows, new Set(["house"]), now), "8 (getyourguide blog 1, getyourguide help 1, getyourguide itinerary-day 1, viator city-hub 1, viator itinerary 1, viator legacy 1, viator spot 2)");
   assert.equal(bookingClicksNote([], new Set(), now), "0");
   assert.equal(bookingClicksNote(null, new Set(), now), "unknown: affiliate_clicks unreadable");
 });

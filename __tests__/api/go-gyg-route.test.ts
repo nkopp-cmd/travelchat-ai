@@ -19,6 +19,15 @@ describe("/go/gyg (Push GC1)", () => {
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
+  it("tags a help guide click with its own campaign; an unknown source counts as blog (Push GC3)", () => {
+    vi.stubEnv("GETYOURGUIDE_PARTNER_ID", "AB12CDE");
+    const help = new URL(GET(req("?city=South+Korea&src=help")).headers.get("location")!);
+    expect(help.searchParams.get("q")).toBe("South Korea");
+    expect(help.searchParams.get("cmp")).toBe("localley-help");
+    const other = new URL(GET(req("?city=Seoul&src=evil")).headers.get("location")!);
+    expect(other.searchParams.get("cmp")).toBe("localley-blog");
+  });
+
   it("answers 404 for a bad city or a missing partner id", () => {
     vi.stubEnv("GETYOURGUIDE_PARTNER_ID", "AB12CDE");
     expect(GET(req("?city=https://evil.example")).status).toBe(404);

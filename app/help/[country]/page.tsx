@@ -10,6 +10,7 @@ import { ArrowLeft, Languages } from "@/components/ui/icons";
 import { HELP_COUNTRIES, helpCountry, helpPhrases, type HelpCountry } from "@/lib/help/phrases";
 import { helpCountryPosts } from "@/lib/blog/posts";
 import { HelpJournalLinks } from "@/components/help/journal-links";
+import { PostToursLink } from "@/components/blog/post-tours-link";
 
 // Static per country: the cards open with CSS :target only (no client JS), so they keep working without signal.
 export const dynamic = "force-static";
@@ -96,6 +97,8 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
           </ul>
         </section>
       ))}
+      {/* Push GC3: one GetYourGuide country search; /go/gyg adds the partner id at click time. */}
+      <PostToursLink city={country.name} slug={`help-${country.slug}`} placement="help" />
       {/* Push EI2: the country guide is indexable; the /pay tool that linked these posts is noindex. */}
       <HelpJournalLinks posts={helpCountryPosts(country.slug)} id="help-journal" />
       <HelpPlanLink countrySlug={country.slug} />
