@@ -28,12 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await findEvent((await params).slug);
   if (!data) return { title: "Viral spots", robots: { index: false } };
   const { event, spots } = data;
-  const title = `${event.label}: every spot`;
-  const description = `${spots.length} ${spots.length === 1 ? "place" : "places"} from ${event.articleCount} news ${event.articleCount === 1 ? "report" : "reports"}, on a map you can add to your trip.`;
+  const description = `See ${spots.length} ${spots.length === 1 ? "place" : "places"} from ${event.articleCount} news ${event.articleCount === 1 ? "report" : "reports"}, read the sources, and add places to your trip.`;
   // Reuse a stored photo or the city hub photo to keep share crawlers off the Places photo route.
   const photo = spots.map(({ spot }) => spot.ownPhoto).find((src) => src && isOwnSpotPhotoPath(src));
   const image = shareImage([photo, getCityBySlug(event.citySlug)?.heroImage]);
-  return pageMeta({ title, description, path: `/trending/${event.slug}`, image });
+  return pageMeta({ title: event.label, description, path: `/trending/${event.slug}`, image });
 }
 
 export default async function ViralEventPage({ params }: Props) {
