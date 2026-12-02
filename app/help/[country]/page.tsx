@@ -98,7 +98,7 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
         </section>
       ))}
       {/* Push GC3: one GetYourGuide country search; /go/gyg adds the partner id at click time. */}
-      <PostToursLink city={country.name} slug={`help-${country.slug}`} placement="help" />
+      <PostToursLink city={country.name} placement="help" />
       {/* Push EI2: the country guide is indexable; the /pay tool that linked these posts is noindex. */}
       <HelpJournalLinks posts={helpCountryPosts(country.slug)} id="help-journal" />
       <HelpPlanLink countrySlug={country.slug} />

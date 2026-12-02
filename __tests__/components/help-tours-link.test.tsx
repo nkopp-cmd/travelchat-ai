@@ -9,17 +9,24 @@ describe("help guide tours link (Push GC3)", () => {
     for (const c of HELP_COUNTRIES) expect(gygCityToursUrl(c.name, "AB12CDE", "help"), c.slug).not.toBeNull();
   });
 
-  it("renders one sponsored link and tracks the click as help", () => {
+  it("renders one sponsored link as plain server HTML; the click sends no beacon (Push PJ1: /go/gyg is counted)", () => {
     const fetchMock = vi.fn(() => Promise.resolve(new Response(null)));
     vi.stubGlobal("fetch", fetchMock);
-    render(<PostToursLink city="South Korea" slug="help-korea" placement="help" />);
+    render(<PostToursLink city="South Korea" placement="help" />);
     const link = screen.getByTestId("post-gyg-link");
     expect(link.getAttribute("href")).toBe("/go/gyg?city=South+Korea&src=help");
     expect(link.getAttribute("rel")).toContain("sponsored");
     expect(screen.getByRole("heading", { name: "Book a tour in South Korea" })).toBeTruthy();
+    link.addEventListener("click", (e) => e.preventDefault());
     link.click();
-    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(body.trackingId).toBe("getyourguide-help-korea-help");
+    expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it("is a server component: no client directive, no click beacon import", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("components/blog/post-tours-link.tsx", "utf8");
+    expect(src).not.toMatch(/^["']use client["']/m);
+    expect(src).not.toContain("trackClick");
   });
 });

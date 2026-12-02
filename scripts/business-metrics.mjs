@@ -112,6 +112,33 @@ export function plannerErrorsNote(events) {
 }
 
 /**
+ * Pure (push PJ1): Worker log events of GET /go/gyg -> "real N (blog a, help b), own checks c, verified bots d excluded".
+ * /go/gyg is never cached (no-store), so the Worker log sees every partner redirect, also when the browser never ran
+ * the click beacon (JS off, click before hydration). Only localley.io hosts and 302 answers count. null = log unreadable.
+ */
+export function gygGoClicksNote(events) {
+  if (!Array.isArray(events)) return "unknown: Worker log unreadable";
+  let real = 0, own = 0, bots = 0;
+  const bySrc = new Map();
+  for (const e of events) {
+    const request = e?.$workers?.event?.request;
+    if (!request?.cf || request.method !== "GET") continue;
+    let url;
+    try { url = new URL(request.url); } catch { continue; }
+    if (url.hostname !== "localley.io" && !url.hostname.endsWith(".localley.io")) continue;
+    if (!/^\/go\/gyg\/?$/.test(url.pathname) || Number(e.$workers.event.response?.status) !== 302) continue;
+    if (ownCall(request.cf)) { own += 1; continue; }
+    if (request.cf.verifiedBotCategory) { bots += 1; continue; }
+    real += 1;
+    const src = url.searchParams.get("src") === "help" ? "help" : "blog";
+    bySrc.set(src, (bySrc.get(src) ?? 0) + 1);
+  }
+  const parts = [...bySrc].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => `${k} ${n}`).join(", ");
+  const capped = events.length >= LOG_LIMIT ? " (log capped, at least)" : "";
+  return `${real}${parts ? ` (${parts})` : ""}, own checks ${own}, verified bots ${bots} excluded${capped}`;
+}
+
+/**
  * Pure (push CN1): Worker log events of POST /api/auth/sign-up|sign-in -> "real N (sign-up email a, sign-in email b,
  * social c; non-2xx d), own checks e excluded". Only localley.io hosts count (the preview Worker logs the same paths).
  * On 2026-11-22 the auth pages were the top landings (26 page loads 7 d) with 0 real auth POSTs, so this tells
@@ -230,7 +257,7 @@ export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), 
   return `${total}${total ? ` (${Object.keys(counts).sort().map((k) => `${k} ${counts[k]}`).join(", ")})` : ""}`;
 }
 
-export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined }, now = Date.now()) {
+export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined }, now = Date.now()) {
   const from30 = now - 30 * DAY;
   const internal = new Set(users.filter((u) => isInternal(u.email)).map((u) => u.id));
   for (const l of links) if (internal.has(l.authUserId)) internal.add(l.ownerId); // legacy rows carry the owner id
@@ -314,6 +341,8 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (authLead === undefined ? "" : `planner loads from home, Journal posts and the auth-page lead 7d (CF RUM refererPath): ${authLeadNote(authLead)}; `)
       // Booking plan B8: which booking placement earns clicks (bookings themselves live in partner reports).
       + (clicks === undefined ? "" : `booking clicks 30d by partner + placement (D1 affiliate_clicks): ${bookingClicksNote(clicks, internal, now)}; `)
+      // Push PJ1: GetYourGuide redirects from the static blog/help links, counted server-side (no browser JS needed).
+      + (gygLog === undefined ? "" : `gyg go clicks 7d (Worker log, GET /go/gyg 302): ${gygGoClicksNote(gygLog)}; `)
       + `revenue/prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
       + `proprietary = ${events ? `${events.length} viral events + ${places} resolved places` : "viral archive missing"} + ${ranked} weekly rankings; `
       + `ugc = questions/answers/reviews/tips/social submissions; owned_audience = ${audience
@@ -403,7 +432,7 @@ async function rumArrivals(auth, now = Date.now()) {
 async function main() {
   const auth = token();
   const lastDay = (table) => select(AUTH_DB, `SELECT max(day) AS day FROM ${table}`, auth).then((r) => r[0]?.day ?? null, () => null);
-  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks] = await Promise.all([
+  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog] = await Promise.all([
     select(AUTH_DB, "SELECT id, email, createdAt FROM user", auth),
     select(AUTH_DB, "SELECT userId, updatedAt FROM session WHERE updatedAt >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth),
     select(AUTH_DB, "SELECT day, step, source, count FROM funnel_events_daily WHERE step IN ('checkout_paid', 'checkout_start', 'plan_requested', 'planner_start', 'trip_generated')", auth),
@@ -416,11 +445,12 @@ async function main() {
     select(APP_DB, "SELECT email, status, source, created_at FROM newsletter_subscribers", auth).catch(() => null),
     lastDay("funnel_events_daily"), lastDay("spot_card_events_daily"), generateEvents(auth), rumArrivals(auth), authEvents(auth), rumAuthLead(auth),
     select(APP_DB, "SELECT partner, tracking_id, event_type, clerk_user_id, created_at FROM affiliate_clicks WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth).catch(() => null),
+    logEvents(auth, "/go/gyg", Date.now()),
   ]);
   const viral = existsSync(VIRAL_STATE) ? JSON.parse(readFileSync(VIRAL_STATE, "utf8")) : null;
   let indexStatus = null;
   try { indexStatus = JSON.parse(readFileSync(INDEX_STATE, "utf8")); } catch { /* no run yet: the note says unknown */ }
-  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks }))}\n`);
+  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog }))}\n`);
 }
 
 // realpath: the probe also runs through symlinked checkouts, where argv[1] is not the resolved module path.

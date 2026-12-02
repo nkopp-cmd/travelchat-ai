@@ -123,7 +123,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </Link>
         </section>
       )}
-      <PostToursLink city={post.plannerCity} slug={post.slug} />
+      <PostToursLink city={post.plannerCity} />
       {related.length > 0 && (
         <nav aria-labelledby="more-journal" className="mt-10">
           <h2 id="more-journal" className="text-xl font-semibold text-foreground">More from the Journal</h2>
