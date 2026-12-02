@@ -115,11 +115,14 @@ export function plannerErrorsNote(events) {
  * Pure (push PJ1): Worker log events of GET /go/gyg -> "real N (blog a, help b), own checks c, verified bots d excluded".
  * /go/gyg is never cached (no-store), so the Worker log sees every partner redirect, also when the browser never ran
  * the click beacon (JS off, click before hydration). Only localley.io hosts and 302 answers count. null = log unreadable.
+ * Push GC6: real clicks also by city ("; cities Tokyo 2, Japan 1"; top 8, case-folded like /go/gyg), so GC4/GD4 can
+ * drop links that earn nothing per city.
  */
 export function gygGoClicksNote(events) {
   if (!Array.isArray(events)) return "unknown: Worker log unreadable";
   let real = 0, own = 0, bots = 0;
   const bySrc = new Map();
+  const byCity = new Map();
   for (const e of events) {
     const request = e?.$workers?.event?.request;
     if (!request?.cf || request.method !== "GET") continue;
@@ -132,10 +135,16 @@ export function gygGoClicksNote(events) {
     real += 1;
     const src = url.searchParams.get("src") === "help" ? "help" : "blog";
     bySrc.set(src, (bySrc.get(src) ?? 0) + 1);
+    const city = (url.searchParams.get("city") ?? "").trim().toLowerCase().split(/\s+/)
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ") || "none";
+    byCity.set(city, (byCity.get(city) ?? 0) + 1);
   }
-  const parts = [...bySrc].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => `${k} ${n}`).join(", ");
+  const ranked = (map) => [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const parts = ranked(bySrc).map(([k, n]) => `${k} ${n}`).join(", ");
+  const cityList = ranked(byCity);
+  const cities = cityList.slice(0, 8).map(([k, n]) => `${k} ${n}`).join(", ") + (cityList.length > 8 ? `, +${cityList.length - 8} more` : "");
   const capped = events.length >= LOG_LIMIT ? " (log capped, at least)" : "";
-  return `${real}${parts ? ` (${parts})` : ""}, own checks ${own}, verified bots ${bots} excluded${capped}`;
+  return `${real}${parts ? ` (${parts}; cities ${cities})` : ""}, own checks ${own}, verified bots ${bots} excluded${capped}`;
 }
 
 /**

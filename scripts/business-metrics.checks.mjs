@@ -353,10 +353,18 @@ test("gyg go clicks (Push PJ1): real localley.io 302s by source; own checks, bot
     ev("https://localley-next-preview.nkopp.workers.dev/go/gyg?city=Tokyo"),
     ev("https://www.localley.io/blog/go/gyg?city=Tokyo"),
   ];
-  assert.equal(gygGoClicksNote(events), "4 (blog 3, help 1), own checks 2, verified bots 1 excluded");
+  assert.equal(gygGoClicksNote(events), "4 (blog 3, help 1; cities Japan 2, Seoul 1, Tokyo 1), own checks 2, verified bots 1 excluded");
   assert.equal(gygGoClicksNote([]), "0, own checks 0, verified bots 0 excluded");
   assert.equal(gygGoClicksNote(null), "unknown: Worker log unreadable");
   const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], gygLog: events }, now);
-  assert.match(line.notes, /gyg go clicks 7d \(Worker log, GET \/go\/gyg 302\): 4 \(blog 3, help 1\), /);
+  assert.match(line.notes, /gyg go clicks 7d \(Worker log, GET \/go\/gyg 302\): 4 \(blog 3, help 1; cities Japan 2, Seoul 1, Tokyo 1\), /);
   assert.doesNotMatch(summarize({ users, sessions: [], subscriptions: [], funnel: [] }, now).notes, /gyg go clicks/);
+});
+
+test("gyg go clicks by city (Push GC6): case folded, top 8 then '+N more'", () => {
+  const ev = (q) => ({ $workers: { event: { request: { url: `https://www.localley.io/go/gyg?${q}`, method: "GET", cf: { asn: 7922, requestHeaderNames: [] } }, response: { status: 302 } } } });
+  assert.equal(gygGoClicksNote([ev("city=seoul"), ev("city=SEOUL"), ev("city=%20new%20%20york%20"), ev("src=help")]),
+    "4 (blog 3, help 1; cities Seoul 2, New York 1, none 1), own checks 0, verified bots 0 excluded");
+  const many = "ABCDEFGHIJ".split("").map((c) => ev(`city=${c}`));
+  assert.match(gygGoClicksNote(many), /cities A 1, B 1, C 1, D 1, E 1, F 1, G 1, H 1, \+2 more\)/);
 });
