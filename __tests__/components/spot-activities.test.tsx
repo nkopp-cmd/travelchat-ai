@@ -97,6 +97,17 @@ describe("SpotActivities requests", () => {
     expect(getByText("Day trips from Seoul")).toBeTruthy();
   });
 
+  it("shows a shopping-tour box on a shopping spot, though a shop is a free stop (TG2)", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    const url = "https://www.getyourguide.com/s/?q=Tokyo+shopping+tour&partner_id=AB12CDE&cmp=localley-spot-shopping";
+    const { findByTestId, getByText } = render(<SpotActivities spotId="s5" city="Tokyo" spotName="Kith Tokyo" category="Shopping" gygLink={{ url, kind: "shopping" }} />);
+    expect((await findByTestId("spot-gyg-link")).getAttribute("href")).toBe(url);
+    expect(getByText("Shopping tours in Tokyo")).toBeTruthy();
+    expect(getByText("Shop Tokyo with a local")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("hides the GetYourGuide link on a free place", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const { container } = render(<SpotActivities spotId="s1" city="Seoul" spotName="Seoul Forest" category="Park" gygLink={{ url: "https://www.getyourguide.com/s/?q=x", kind: "spot" }} />);

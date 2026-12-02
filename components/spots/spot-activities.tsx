@@ -56,7 +56,8 @@ export function SpotActivities({ spotId, city, spotName, category, gygLink }: Sp
         return () => controller.abort();
     }, [city, spotName, category, free, isLoaded, isSignedIn]);
 
-    if (free) return null;
+    // Push TG2: a shop is a free stop, but its city shopping-tour link is the one bookable step.
+    if (free && gygLink?.kind !== "shopping") return null;
     if (!item || !isSignedIn) {
         return gygLink ? <GygSpotLink spotId={spotId} spotName={spotName} city={city} url={gygLink.url} kind={gygLink.kind} /> : null;
     }
@@ -83,6 +84,13 @@ export function gygSpotLinkCopy(kind: GygSpotLinkKind, spotName?: string, city?:
             heading: `Get out of ${city || "the city"}`,
             title: `Day trips from ${city || "the city"}`,
             detail: "Hikes, islands and countryside trips with transport included, compared on GetYourGuide",
+        };
+    }
+    if (kind === "shopping") {
+        return {
+            heading: `Shop ${city || "the city"} with a local`,
+            title: `Shopping tours${city ? ` in ${city}` : ""}`,
+            detail: "Market walks, fashion streets and design shops with a local guide, compared on GetYourGuide",
         };
     }
     if (kind === "food") {
