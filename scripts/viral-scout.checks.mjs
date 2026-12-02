@@ -5,7 +5,7 @@ import {
   NAVER_SCOUT_DAILY, NAVER_SHARED_STOP, articleId, buildExtractPrompt, buildSpotRows, cleanText, eventLabel, eventSlug, ewkbPoint, insertStatements,
   isAreaName, isRecentMonth, loadWatchlist, mergeEvents, normalizeNaverNews, parseCopy, parseExtraction, parseGoogleNewsRss, pickNaverMatch, planQueries, publicEvents, weeklyReport,
   SOCIAL_RUN_USD, normalizeSocialPosts, pickSocialEvent, socialBudget, socialHashtags, socialOnlyWeak, virality, LEADS_PER_RUN, leadKind, leadPlaces, leadVenueKo,
-  ASIA_CITIES, NEWS_REGIONS, isKorean, matchCitySpot,
+  ASIA_CITIES, NEWS_REGIONS, isKorean, matchCitySpot, asiaAddressEn, asiaVenue, ASIA_CREATE_PER_RUN, ASIA_DETAILS_DAILY,
 } from "./viral-scout.mjs";
 
 const naverNews = { items: [
@@ -357,4 +357,41 @@ test("VR1: own-spot match by English or local name, no loose partial matches", (
   assert.equal(matchCitySpot(rows, { nameEn: "Jojo", nameKo: "" }), null); // too short for a partial match
   assert.equal(matchCitySpot(rows, { nameEn: "Jojoen Roppongi", nameKo: "" }), "s2");
   assert.equal(matchCitySpot(rows, { nameEn: "", nameKo: "" }), null);
+});
+
+const kith = { displayName: { text: "KITH Tokyo" }, formattedAddress: "6-chōme-16-16 Jingūmae, Shibuya, Tokyo 150-0001, Japan",
+  location: { latitude: 35.6655, longitude: 139.7052 }, types: ["clothing_store", "store"], businessStatus: "OPERATIONAL", primaryTypeDisplayName: { text: "Clothing Store" } };
+
+test("Push VR2: Asia address in the app's stored form, postcodes removed", () => {
+  assert.equal(asiaAddressEn(kith.formattedAddress, "tokyo"), "6-chōme-16-16 Jingūmae, Shibuya, Tokyo, Japan");
+  assert.equal(asiaAddressEn("98 Soi Sukhaphiban 5/1, Thawi Watthana, Bangkok 10170, Thailand", "bangkok"), "98 Soi Sukhaphiban 5/1, Thawi Watthana, Bangkok, Thailand");
+  assert.equal(asiaAddressEn("2 Orchard Turn, Singapore 238801", "singapore"), "2 Orchard Turn, Singapore");
+  assert.equal(asiaAddressEn("Shibuya, Tokyo, Japan", "tokyo"), "", "no street number -> no spot");
+  assert.equal(asiaAddressEn(kith.formattedAddress, "seoul"), "", "Korean cities keep the Naver flow");
+});
+
+test("Push VR2: Asia venue passes the same checks as the Korean match", () => {
+  const ok = asiaVenue(kith, { district: "Shibuya" }, "tokyo");
+  assert.deepEqual(ok.venue, { title: "KITH Tokyo", roadAddress: kith.formattedAddress, category: "Clothing Store", lat: 35.6655, lng: 139.7052, confidence: "high" });
+  assert.equal(asiaVenue(kith, { district: "Tokyo" }, "tokyo").venue?.title, "KITH Tokyo", "district = city is no extra check");
+  assert.equal(asiaVenue(kith, { district: "Ginza" }, "tokyo").reason, "district_not_confirmed");
+  assert.equal(asiaVenue(kith, { district: "" }, "bangkok").reason, "district_not_confirmed", "wrong city");
+  assert.equal(asiaVenue({ ...kith, businessStatus: "CLOSED_PERMANENTLY" }, { district: "Shibuya" }, "tokyo").reason, "closed");
+  assert.equal(asiaVenue({ ...kith, types: ["lodging"] }, { district: "Shibuya" }, "tokyo").reason, "hotel");
+  assert.equal(asiaVenue({ ...kith, location: null }, { district: "Shibuya" }, "tokyo").reason, "no_google_listing");
+  assert.equal(asiaVenue(null, { district: "" }, "tokyo").reason, "no_google_listing");
+  assert.ok(ASIA_CREATE_PER_RUN <= 3 && ASIA_DETAILS_DAILY <= 10, "paid Place Details stay capped");
+});
+
+test("Push VR2: Asia spot rows use the Google address and an English-only name", () => {
+  const venue = asiaVenue(kith, { district: "Shibuya" }, "tokyo").venue;
+  const c = { key: "lindor:kith", city: "tokyo", naver: venue, kind: "shop", personEn: "Francisco Lindor", note: "visited the shop" };
+  const copy = parseCopy(JSON.stringify({ spots: [{ key: "lindor:kith", nameEn: "KITH Tokyo", descriptionEn: "A streetwear store.", category: "Shopping",
+    addressEn: "made up, Tokyo, South Korea", subcategories: ["streetwear"], tipsEn: ["Go early"], bestTimesEn: "Afternoon", localPercentage: 50 }] }), [c]).get("lindor:kith");
+  assert.equal(copy.addressEn, "6-chōme-16-16 Jingūmae, Shibuya, Tokyo, Japan", "model address ignored outside Korea");
+  const rows = buildSpotRows({ id: "x", candidate: c, copy, placeId: "ChIJS8rj", sourceUrls: ["https://a.example/1"], now: "2026-12-02T00:00:00.000Z" });
+  assert.deepEqual(rows.spot.name, { en: "KITH Tokyo" });
+  assert.deepEqual(rows.spot.address_json, { en: "6-chōme-16-16 Jingūmae, Shibuya, Tokyo, Japan", local: kith.formattedAddress });
+  assert.equal(rows.spot.city, "Tokyo");
+  assert.equal(rows.spot.google_place_id, "ChIJS8rj");
 });
