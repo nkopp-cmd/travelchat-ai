@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, authLeadNote, externalArrivalsNote, isDevHost, landingGroup, generateCallsNote, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, authLeadNote, externalArrivalsNote, isDevHost, landingGroup, generateCallsNote, gygGoClicksNote, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -333,4 +333,30 @@ test("browser funnel steps count only from the own-check filter day; Stripe paym
   const later = summarize({ users, sessions: [], subscriptions: [], funnel: [{ day: "2026-12-20", step: "planner_start", source: "home", count: 4 }] }, Date.parse("2026-12-30T00:00:00Z"));
   assert.match(later.notes, /browser funnel steps counted from 2026-11-30 /);
   assert.match(later.notes, /planner_start funnel events 30d: 4 \(home 4\);/);
+});
+
+test("gyg go clicks (Push PJ1): real localley.io 302s by source; own checks, bots and other hosts left out", () => {
+  const ev = (url, { method = "GET", asn = 7922, status = 302, headers = [], cf = true, bot } = {}) => ({
+    $workers: { event: { request: { url, method, ...(cf ? { cf: { asn, requestHeaderNames: headers, ...(bot ? { verifiedBotCategory: bot } : {}) } } : {}) }, response: { status } } },
+  });
+  const events = [
+    ev("https://www.localley.io/go/gyg?city=Tokyo"),
+    ev("https://www.localley.io/go/gyg?city=Seoul&src=blog"),
+    ev("https://www.localley.io/go/gyg?city=Japan&src=help"),
+    ev("https://localley.io/go/gyg?city=Japan&src=other"),
+    ev("https://www.localley.io/go/gyg?city=Japan&src=help", { asn: 24940 }),
+    ev("https://www.localley.io/go/gyg?city=Tokyo", { headers: ["x-localley-check"] }),
+    ev("https://www.localley.io/go/gyg?city=Tokyo", { bot: "Search Engine Crawler" }),
+    ev("https://www.localley.io/go/gyg?city=Atlantis", { status: 404 }),
+    ev("https://www.localley.io/go/gyg?city=Tokyo", { cf: false }),
+    ev("https://www.localley.io/go/gyg?city=Tokyo", { method: "HEAD" }),
+    ev("https://localley-next-preview.nkopp.workers.dev/go/gyg?city=Tokyo"),
+    ev("https://www.localley.io/blog/go/gyg?city=Tokyo"),
+  ];
+  assert.equal(gygGoClicksNote(events), "4 (blog 3, help 1), own checks 2, verified bots 1 excluded");
+  assert.equal(gygGoClicksNote([]), "0, own checks 0, verified bots 0 excluded");
+  assert.equal(gygGoClicksNote(null), "unknown: Worker log unreadable");
+  const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], gygLog: events }, now);
+  assert.match(line.notes, /gyg go clicks 7d \(Worker log, GET \/go\/gyg 302\): 4 \(blog 3, help 1\), /);
+  assert.doesNotMatch(summarize({ users, sessions: [], subscriptions: [], funnel: [] }, now).notes, /gyg go clicks/);
 });

@@ -1,13 +1,12 @@
-"use client";
-
 import { gygCityGoHref, type GygGoSource } from "@/lib/booking/gyg";
-import { trackClick } from "@/lib/booking/track-click";
 
 /**
  * Push GC1: blog readers had no booking link at all. One GetYourGuide city search (tours, food tours, day trips),
  * plain link in the static HTML; the click goes through /go/gyg, which adds our partner id.
+ * Push PJ1: a server component (no client chunk, no hydration). The probe counts the /go/gyg 302s from the Worker log
+ * by src, so clicks before hydration or with JS blocked are counted too.
  */
-export function PostToursLink({ city, slug, placement = "blog" }: { city?: string; slug: string; placement?: GygGoSource }) {
+export function PostToursLink({ city, placement = "blog" }: { city?: string; placement?: GygGoSource }) {
   if (!city) return null;
   const title = `Tours and day trips in ${city}`;
   return (
@@ -18,7 +17,6 @@ export function PostToursLink({ city, slug, placement = "blog" }: { city?: strin
         target="_blank"
         rel="sponsored nofollow noopener noreferrer"
         data-testid="post-gyg-link"
-        onClick={() => trackClick({ partner: "getyourguide", productCode: slug, title }, placement)}
         className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-raised p-4 text-foreground transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span className="min-w-0">
