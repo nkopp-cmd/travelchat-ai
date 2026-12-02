@@ -132,13 +132,24 @@ export function gygDayLink(
 /** A planner city name as blog posts carry it ("Seoul", "Chiang Mai"): letters and single spaces, max 40 chars. */
 const CITY_NAME = /^[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*){0,3}$/;
 
+/** Push GC5: "seoul", "SEOUL", " new  york " -> "Seoul", "New York"; a hand-typed or lowercased link still books. */
+function titleCaseCity(city: string | null | undefined): string {
+    const raw = (city ?? "").trim();
+    // ASCII only: "ı".toUpperCase() is "I", so a non-ASCII letter could pass CITY_NAME after casing.
+    if (/[^\x20-\x7e]/.test(raw.replace(/\s/g, " "))) return "";
+    return raw
+        .split(/\s+/)
+        .map((word) => (word ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word))
+        .join(" ");
+}
+
 /**
  * Push GC1: one GetYourGuide city search for a blog post's city (tours, food tours, day trips).
  * Blog pages are static HTML built without the Worker secret, so the page links to /go/gyg and this
  * runs there at click time. Null for an unknown city shape or without a partner id.
  */
 export function gygCityToursUrl(city: string | null | undefined, partnerId: string | null, source: GygGoSource = "blog"): string | null {
-    const name = (city ?? "").trim();
+    const name = titleCaseCity(city);
     if (!partnerId || name.length > 40 || !CITY_NAME.test(name)) return null;
     const params = new URLSearchParams({ q: name, partner_id: partnerId, cmp: `localley-${source}` });
     return `https://www.getyourguide.com/s/?${params.toString()}`;
