@@ -1,7 +1,11 @@
 {
-  "note": "People and trigger terms for scripts/viral-scout.mjs. Add a person with ko (Korean news name) and en. Trigger terms run every scout run; people rotate 6 per run.",
+  "note": "People and trigger terms for scripts/viral-scout.mjs. Add a person with ko (Korean news name) and en. Trigger terms run every scout run; people rotate 6 per run. triggersAsia: local-language Google News terms for Tokyo, Bangkok, Singapore (lang ja, th or en).",
   "triggersKo": ["내한 맛집", "다녀간 맛집", "성지순례 맛집", "포착 맛집 서울"],
   "triggersEn": ["celebrity spotted in Seoul restaurant", "visited Seoul cafe star"],
+  "triggersAsia": [
+    { "q": "芸能人 来店 東京", "lang": "ja" }, { "q": "来日 訪れた 店 東京", "lang": "ja" },
+    { "q": "ดารา เยือน ร้าน กรุงเทพ", "lang": "th" }, { "q": "celebrity spotted Singapore restaurant", "lang": "en" }
+  ],
   "people": [
     { "en": "Justin Bieber", "ko": "저스틴 비버" },
     { "en": "Taylor Swift", "ko": "테일러 스위프트" },
