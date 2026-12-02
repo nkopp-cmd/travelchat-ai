@@ -57,5 +57,7 @@ describe("newsletter form placement", () => {
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="trending-event"')]);
     expect(page).toContain("city={event.citySlug || undefined}");
     expect(cleanSource("trending-event")).toBe("trending-event");
+    // Push TG1: the same page carries one GetYourGuide city box tagged src=trending.
+    expect(page.match(/<PostToursLink\b[^>]*>/g)).toEqual([expect.stringContaining('placement="trending"')]);
   });
 });

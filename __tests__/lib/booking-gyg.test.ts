@@ -114,6 +114,7 @@ describe("gygCityToursUrl (Push GC1)", () => {
     expect(gygCityGoHref("Chiang Mai")).toBe("/go/gyg?city=Chiang+Mai");
     // Push GC3: help guides add their source; blog hrefs stay unchanged.
     expect(gygCityGoHref("South Korea", "help")).toBe("/go/gyg?city=South+Korea&src=help");
+    expect(gygCityGoHref("Tokyo", "trending")).toBe("/go/gyg?city=Tokyo&src=trending");
     expect(new URL(gygCityToursUrl("South Korea", "AB12CDE", "help")!).searchParams.get("cmp")).toBe("localley-help");
   });
 

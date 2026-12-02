@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
+import { PostToursLink } from "@/components/blog/post-tours-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { SpotCard } from "@/components/spots/spot-card";
@@ -81,6 +82,8 @@ export default async function ViralEventPage({ params }: Props) {
           ))}
         </ul>
       </section>
+      {/* Push TG1: one GetYourGuide city search; /go/gyg adds the partner id at click time. */}
+      <div className="max-w-3xl"><PostToursLink city={event.city || undefined} placement="trending" /></div>
       <LocalleySignup source="trending-event" city={event.citySlug || undefined}
         heading={`More ${event.city} picks by email`} className="mt-10 max-w-3xl" />
     </div>
