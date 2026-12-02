@@ -119,8 +119,14 @@ describe("gygCityToursUrl (Push GC1)", () => {
 
   it("gives no link without a partner id or for a value that is not a city name", () => {
     expect(gygCityToursUrl("Seoul", null)).toBeNull();
-    for (const bad of [null, undefined, "", "seoul", "Seoul<script>", "https://evil.example", "A".repeat(41), "Seoul  Tokyo"]) {
+    for (const bad of [null, undefined, "", "Seoul<script>", "https://evil.example", "A".repeat(41), "ıstanbul", "Seoul1", "a b c d e"]) {
       expect(gygCityToursUrl(bad, "AB12CDE")).toBeNull();
+    }
+  });
+
+  it("accepts any letter case and extra spaces, and searches the title-cased name (Push GC5)", () => {
+    for (const [input, name] of [["seoul", "Seoul"], ["SEOUL", "Seoul"], ["sEoUl", "Seoul"], ["new york", "New York"], ["  chiang   mai ", "Chiang Mai"], ["Seoul", "Seoul"]]) {
+      expect(new URL(gygCityToursUrl(input, "AB12CDE")!).searchParams.get("q")).toBe(name);
     }
   });
 
@@ -129,7 +135,7 @@ describe("gygCityToursUrl (Push GC1)", () => {
       const url = gygCityToursUrl(city, "AB12CDE");
       if (url === null) return true;
       const u = new URL(url);
-      return u.hostname === "www.getyourguide.com" && u.searchParams.get("partner_id") === "AB12CDE" && u.searchParams.get("q") === city.trim();
+      return u.hostname === "www.getyourguide.com" && u.searchParams.get("partner_id") === "AB12CDE" && u.searchParams.get("q")!.toLowerCase() === city.trim().split(/\s+/).join(" ").toLowerCase();
     }));
   });
 });
