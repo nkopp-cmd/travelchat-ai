@@ -40,8 +40,9 @@ export const CITIES = {
   seoul: { name: "Seoul", ko: "서울" }, busan: { name: "Busan", ko: "부산" },
   jeju: { name: "Jeju", ko: "제주" }, gyeongju: { name: "Gyeongju", ko: "경주", addr: ["경상북도 경주", "경북 경주"] }, // addresses start with the province
   // Push VR1: Ring 1 cities outside Korea. No Naver: Google Text Search IDs + a name match against our own D1 spots.
-  tokyo: { name: "Tokyo", ko: "도쿄", lang: "ja", region: "JP" }, bangkok: { name: "Bangkok", ko: "방콕", lang: "th", region: "TH" },
-  singapore: { name: "Singapore", ko: "싱가포르", lang: "en", region: "SG" },
+  tokyo: { name: "Tokyo", ko: "도쿄", lang: "ja", region: "JP", country: "Japan" },
+  bangkok: { name: "Bangkok", ko: "방콕", lang: "th", region: "TH", country: "Thailand" },
+  singapore: { name: "Singapore", ko: "싱가포르", lang: "en", region: "SG", country: "Singapore" },
 };
 export const isKorean = (city) => !CITIES[city]?.region;
 export const ASIA_CITIES = Object.keys(CITIES).filter((c) => !isKorean(c));
@@ -436,6 +437,39 @@ export const COPY_SCHEMA = {
     } } } },
 };
 
+/** Push VR2: new Asia spots per run and per day (Place Details is a paid SKU inside Google's free monthly cap). */
+export const ASIA_CREATE_PER_RUN = 3;
+export const ASIA_DETAILS_DAILY = 6;
+
+/** "6-chōme-16-16 Jingūmae, Shibuya, Tokyo 150-0001, Japan" -> "..., Shibuya, Tokyo, Japan" (the app's stored form). */
+export function asiaAddressEn(formatted, cityKey) {
+  const city = CITIES[cityKey];
+  if (!city?.country) return "";
+  const parts = cleanText(formatted, 200).split(",").map((p) => p.trim().replace(/\s*\b\d{3}-\d{4}\b|\s+\d{5,6}$/g, "").trim()).filter(Boolean);
+  while (parts.length && [city.name, city.country].includes(parts[parts.length - 1])) parts.pop();
+  if (!parts.length || !/\d/.test(parts.join(" "))) return "";
+  return city.name === city.country ? `${parts.join(", ")}, ${city.name}` : `${parts.join(", ")}, ${city.name}, ${city.country}`;
+}
+
+/**
+ * Push VR2: a Google place for a news place outside Korea, checked like the Korean Naver match: open, in the city,
+ * in the named district, not a hotel. Returns the Naver-shaped venue or a review reason.
+ */
+export function asiaVenue(details, place, cityKey) {
+  const city = CITIES[cityKey];
+  const address = cleanText(details?.formattedAddress, 200);
+  const lat = Number(details?.location?.latitude), lng = Number(details?.location?.longitude);
+  const title = cleanText(details?.displayName?.text, 80);
+  if (!title || !address || !Number.isFinite(lat) || !Number.isFinite(lng)) return { reason: "no_google_listing" };
+  if (details.businessStatus && details.businessStatus !== "OPERATIONAL") return { reason: "closed" };
+  if ((details.types || []).includes("lodging")) return { reason: "hotel" };
+  const low = address.toLowerCase();
+  if (!low.includes(city.name.toLowerCase())) return { reason: "district_not_confirmed" };
+  const district = compact(place.district);
+  if (district && district !== compact(city.name) && !compact(address).includes(district)) return { reason: "district_not_confirmed" };
+  return { venue: { title, roadAddress: address, category: cleanText(details.primaryTypeDisplayName?.text, 60), lat, lng, confidence: "high" } };
+}
+
 export function buildCopyPrompt(candidates) {
   const lines = candidates.map((c) => JSON.stringify({ key: c.key, nameKo: c.naver.title, naverCategory: c.naver.category, roadAddress: c.naver.roadAddress,
     city: CITIES[c.city].name, why: c.why ?? `${c.personEn}: ${c.note}`, kind: c.kind }));
@@ -446,7 +480,7 @@ words: what the place is and what to order or see. You may mention that a celebr
 category: one of ${CATEGORIES.join(", ")}. subcategories: 2-3 short tags. tipsEn: 2-3 practical tips, each at most
 12 words, no invented facts (no prices, hours or menu items you do not know). bestTimesEn: e.g. "Lunch" or "Evening".
 addressEn: the road address romanized, from most to least specific, exactly like
-"8-7 Dosan-daero 45-gil, Gangnam-gu, <City>, South Korea". localPercentage: 30-80, your estimate of local guests.
+"8-7 Dosan-daero 45-gil, Gangnam-gu, <City>, South Korea" (outside Korea: copy roadAddress as it is). localPercentage: 30-80, your estimate of local guests.
 
 Spots (${candidates.length}):
 ${lines.join("\n")}`;
@@ -461,9 +495,11 @@ export function parseCopy(raw, candidates) {
     const c = byKey.get(s?.key);
     if (!c || out.has(s.key) || !CATEGORIES.includes(s.category)) continue;
     const city = CITIES[c.city].name;
-    const addressEn = cleanText(s.addressEn, 200);
+    // Push VR2: outside Korea the English Google address is the source; no model-written address.
+    const addressEn = isKorean(c.city) ? cleanText(s.addressEn, 200) : asiaAddressEn(c.naver.roadAddress, c.city);
     // The address must name the city and be specific (number + 3 parts): the app's city and location rules read it.
-    if (!addressEn.endsWith(`, ${city}, South Korea`) || !/\d/.test(addressEn) || addressEn.split(",").length < 4) continue;
+    if (isKorean(c.city) && (!addressEn.endsWith(`, ${city}, South Korea`) || !/\d/.test(addressEn) || addressEn.split(",").length < 4)) continue;
+    if (!isKorean(c.city) && !addressEn) continue;
     const nameEn = cleanText(s.nameEn, 80), descriptionEn = cleanText(s.descriptionEn, 400);
     if (!nameEn || !descriptionEn) continue;
     out.set(s.key, { nameEn, descriptionEn, category: s.category, addressEn,
@@ -478,8 +514,9 @@ export function parseCopy(raw, candidates) {
 /** The three D1 rows of a new spot, with the derived columns the app's write hook would compute. */
 export function buildSpotRows({ id = randomUUID(), candidate, copy, placeId, sourceUrls, now = new Date().toISOString() }) {
   const { naver } = candidate;
-  const name = { en: copy.nameEn, ko: naver.title };
-  const address = { en: copy.addressEn, ko: naver.roadAddress };
+  const korean = isKorean(candidate.city);
+  const name = korean ? { en: copy.nameEn, ko: naver.title } : { en: copy.nameEn };
+  const address = korean ? { en: copy.addressEn, ko: naver.roadAddress } : { en: copy.addressEn, local: naver.roadAddress };
   const trending = Math.min(1, Math.round((0.6 + 0.05 * sourceUrls.length) * 100) / 100);
   const common = { category: copy.category, localley_score: 3, local_percentage: copy.localPercentage, subcategories: copy.subcategories,
     best_times: { en: copy.bestTimesEn }, tips: { en: copy.tipsEn }, photos: [], trending_score: trending,
@@ -605,6 +642,20 @@ async function googlePlaceId(textQuery, languageCode = "ko", regionCode = "KR") 
   return typeof id === "string" && /^[A-Za-z0-9_-]{1,256}$/.test(id) ? id : null;
 }
 
+/** Push VR2: one Place Details call (English address, location, status) under a stored daily cap. */
+async function googlePlaceDetails(state, placeId) {
+  const day = today();
+  if (state.placeDetails?.day !== day) state.placeDetails = { day, calls: 0 };
+  if (state.placeDetails.calls >= ASIA_DETAILS_DAILY) return null;
+  state.placeDetails.calls += 1;
+  const response = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=en`, {
+    signal: AbortSignal.timeout(15000),
+    headers: { "X-Goog-Api-Key": process.env.GOOGLE_PLACES_API_KEY, "X-Goog-FieldMask": "displayName,formattedAddress,location,types,businessStatus,primaryTypeDisplayName" },
+  });
+  if (!response.ok) throw new Error(`Place details HTTP ${response.status}`);
+  return response.json();
+}
+
 function codex(schema, prompt) {
   const dir = mkdtempSync(join(tmpdir(), "viral-scout-"));
   try {
@@ -636,7 +687,7 @@ async function existingSpot(naver, placeId, kind) {
   return null;
 }
 
-/** Push VR1: Tokyo, Bangkok, Singapore. Google IDs + our own spots only; an unmatched place stays in review (no new spot). */
+/** Push VR1: Tokyo, Bangkok, Singapore. Google IDs + our own spots; an unmatched place with a Google ID goes to the VR2 create step. */
 async function resolveAsiaPlace(event, place, cityRows) {
   const city = CITIES[event.city];
   const placeId = await googlePlaceId(`${place.nameEn || place.nameKo} ${place.district} ${city.name}`.replace(/\s+/g, " "), city.lang, city.region);
@@ -656,10 +707,25 @@ async function resolvePlaces(state, events, { dryRun, log }) {
   const cityRows = {};
   for (const event of Object.values(events)) {
     for (const [key, place] of Object.entries(event.places)) {
-      if (place.status !== "pending") continue;
+      // Push VR2: Asia places that waited in review for a missing spot get one create attempt.
+      const asiaRetry = !isKorean(event.city) && place.status === "review" && place.reason === "no_spot_match" && place.placeId && !place.createTried;
+      if (place.status !== "pending" && !asiaRetry) continue;
       if (place.kind === "area" || isAreaName(place.nameKo, place.district)) { Object.assign(place, { status: "review", reason: "area_not_venue" }); continue; }
       if (socialOnlyWeak(event, place)) { Object.assign(place, { status: "review", reason: "social_single" }); continue; }
-      if (!isKorean(event.city)) { await resolveAsiaPlace(event, place, cityRows); continue; }
+      if (!isKorean(event.city)) {
+        if (!asiaRetry) await resolveAsiaPlace(event, place, cityRows);
+        if (place.reason !== "no_spot_match" || !place.placeId || place.createTried) continue;
+        if (place.kind === "hotel") { Object.assign(place, { reason: "hotel" }); continue; }
+        if (candidates.filter((c) => !isKorean(c.city)).length >= ASIA_CREATE_PER_RUN) continue;
+        const details = await googlePlaceDetails(state, place.placeId);
+        if (!details) { log.push(`place details cap used, ${place.nameEn} waits`); continue; }
+        place.createTried = new Date().toISOString();
+        const { venue, reason } = asiaVenue(details, place, event.city);
+        if (!venue) { Object.assign(place, { status: "review", reason }); continue; }
+        place.naver = venue;
+        candidates.push({ key: `${event.slug}:${key}`, event, place, placeId: place.placeId, naver: venue, city: event.city, personEn: event.personEn, note: place.note, kind: place.kind });
+        continue;
+      }
       const raw = await naverGet(state, "local", { query: `${CITIES[event.city].ko} ${place.district} ${place.nameKo}`.replace(/\s+/g, " "), display: "5", sort: "random" });
       if (!raw) { log.push(`naver budget used, ${place.nameKo} waits`); return candidates; }
       const naver = pickNaverMatch(raw.items, place, event.city);
