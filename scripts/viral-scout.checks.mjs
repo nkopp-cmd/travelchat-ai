@@ -5,6 +5,7 @@ import {
   NAVER_SCOUT_DAILY, NAVER_SHARED_STOP, articleId, buildExtractPrompt, buildSpotRows, cleanText, eventLabel, eventSlug, ewkbPoint, insertStatements,
   isAreaName, isRecentMonth, loadWatchlist, mergeEvents, normalizeNaverNews, parseCopy, parseExtraction, parseGoogleNewsRss, pickNaverMatch, planQueries, publicEvents, weeklyReport,
   SOCIAL_RUN_USD, normalizeSocialPosts, pickSocialEvent, socialBudget, socialHashtags, socialOnlyWeak, virality, LEADS_PER_RUN, leadKind, leadPlaces, leadVenueKo,
+  ASIA_CITIES, NEWS_REGIONS, isKorean, matchCitySpot,
 } from "./viral-scout.mjs";
 
 const naverNews = { items: [
@@ -62,7 +63,7 @@ const extraction = JSON.stringify({ events: [
       { nameKo: "", nameEn: "", district: "종로구", kind: "restaurant", note: "ate", confidence: "described", searchHintKo: "저스틴 비버 안국동 삼계탕", articleIds: ["a1"] },
       { nameKo: "가짜", nameEn: "", district: "", kind: "cafe", note: "", confidence: "named", searchHintKo: "", articleIds: ["zz"] },
     ] },
-  { personEn: "Nobody", personKo: "", city: "tokyo", month: "2026-10", summaryEn: "", articleIds: ["a1"], places: [] },
+  { personEn: "Nobody", personKo: "", city: "osaka", month: "2026-10", summaryEn: "", articleIds: ["a1"], places: [] },
   { personEn: "No evidence", personKo: "", city: "seoul", month: "2026-10", summaryEn: "", articleIds: ["zz"], places: [] },
 ] });
 
@@ -315,4 +316,45 @@ test("Naver match: Gyeongju addresses start with the province", () => {
   const item = { title: "<b>황룡사지</b>", category: "여행,명소>유적지,사적지", roadAddress: "경상북도 경주시", address: "경상북도 경주시 구황동 772", mapx: "1292345678", mapy: "358345678" };
   assert.equal(pickNaverMatch([item], { nameKo: "황룡사지", district: "" }, "gyeongju")?.confidence, "high");
   assert.equal(pickNaverMatch([{ ...item, roadAddress: "", address: "서울특별시 종로구" }], { nameKo: "황룡사지", district: "" }, "gyeongju"), null);
+});
+
+test("VR1: Tokyo, Bangkok and Singapore get news queries, local editions and no Naver", () => {
+  assert.deepEqual(ASIA_CITIES, ["tokyo", "bangkok", "singapore"]);
+  for (const c of ["seoul", "busan", "jeju", "gyeongju"]) assert.ok(isKorean(c), c);
+  for (const c of ASIA_CITIES) assert.ok(!isKorean(c), c);
+  const watchlist = loadWatchlist();
+  const plan = planQueries(watchlist, 0);
+  assert.ok(plan.google.some((g) => g.lang === "en" && g.q === '"Justin Bieber" Tokyo OR Bangkok OR Singapore visited'));
+  for (const lang of ["ja", "th"]) assert.ok(plan.google.some((g) => g.lang === lang), lang);
+  for (const g of plan.google) assert.ok(NEWS_REGIONS[g.lang], g.lang);
+  assert.match(NEWS_REGIONS.ja, /gl=JP/);
+  assert.match(NEWS_REGIONS.th, /gl=TH/);
+  // Naver queries stay Korean-only: the Asia cities add no Naver calls.
+  assert.equal(plan.naver.length, planQueries({ ...watchlist, triggersAsia: [] }, 0).naver.length);
+  assert.match(buildExtractPrompt([]), /tokyo, bangkok, singapore \(outside Korea\)/);
+});
+
+test("VR1: a Tokyo event keeps its named place without a Korean name", () => {
+  const raw = JSON.stringify({ events: [{ personEn: "Taylor Swift", personKo: "", city: "tokyo", month: "2026-12", summaryEn: "She ate in Tokyo.", articleIds: ["a2"],
+    places: [{ nameKo: "叙々苑", nameEn: "Jojoen", district: "Roppongi", kind: "restaurant", note: "ate yakiniku", confidence: "named", searchHintKo: "", articleIds: ["a2"] }] }] });
+  const [e] = parseExtraction(raw, articles);
+  assert.equal(e.city, "tokyo");
+  assert.equal(e.places[0].confidence, "named");
+  const merged = mergeEvents({}, [e], articles, "2026-12-02T00:00:00.000Z");
+  assert.equal(Object.values(merged["taylor-swift-tokyo-2026-12"].places)[0].status, "pending");
+});
+
+test("VR1: own-spot match by English or local name, no loose partial matches", () => {
+  const rows = [
+    { id: "s1", name: JSON.stringify({ en: "Ginza Kabuki-za Theater", ja: "銀座歌舞伎座" }) },
+    { id: "s2", name: JSON.stringify({ en: "Jojoen Roppongi", ja: "叙々苑 六本木店" }) },
+    { id: "s3", name: JSON.stringify({ en: "Jay Fai", th: "เจ๊ไฝ" }) },
+    { id: "bad", name: "{not json" },
+  ];
+  assert.equal(matchCitySpot(rows, { nameEn: "Jay Fai", nameKo: "" }), "s3");
+  assert.equal(matchCitySpot(rows, { nameEn: "", nameKo: "เจ๊ไฝ" }), "s3");
+  assert.equal(matchCitySpot(rows, { nameEn: "Kabuki-za", nameKo: "" }), "s1"); // 8 characters inside a longer name
+  assert.equal(matchCitySpot(rows, { nameEn: "Jojo", nameKo: "" }), null); // too short for a partial match
+  assert.equal(matchCitySpot(rows, { nameEn: "Jojoen Roppongi", nameKo: "" }), "s2");
+  assert.equal(matchCitySpot(rows, { nameEn: "", nameKo: "" }), null);
 });
