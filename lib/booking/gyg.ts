@@ -155,11 +155,11 @@ export function gygCityToursUrl(city: string | null | undefined, partnerId: stri
     return `https://www.getyourguide.com/s/?${params.toString()}`;
 }
 
-/** Which static page sent the click (Push GC3: help country guides); sets the GetYourGuide campaign. */
-export type GygGoSource = "blog" | "help";
+/** Which page sent the click (Push GC3: help country guides; TG1: viral event pages); sets the GetYourGuide campaign. */
+export type GygGoSource = "blog" | "help" | "trending";
 
 export function gygGoSource(value: string | null | undefined): GygGoSource {
-    return value === "help" ? "help" : "blog";
+    return value === "help" || value === "trending" ? value : "blog";
 }
 
 /** The same-origin link a static page renders; /go/gyg turns it into the partner URL. */

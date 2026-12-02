@@ -24,6 +24,8 @@ describe("/go/gyg (Push GC1)", () => {
     const help = new URL(GET(req("?city=South+Korea&src=help")).headers.get("location")!);
     expect(help.searchParams.get("q")).toBe("South Korea");
     expect(help.searchParams.get("cmp")).toBe("localley-help");
+    const trending = new URL(GET(req("?city=Tokyo&src=trending")).headers.get("location")!);
+    expect(trending.searchParams.get("cmp")).toBe("localley-trending");
     const other = new URL(GET(req("?city=Seoul&src=evil")).headers.get("location")!);
     expect(other.searchParams.get("cmp")).toBe("localley-blog");
   });

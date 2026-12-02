@@ -133,7 +133,8 @@ export function gygGoClicksNote(events) {
     if (ownCall(request.cf)) { own += 1; continue; }
     if (request.cf.verifiedBotCategory) { bots += 1; continue; }
     real += 1;
-    const src = url.searchParams.get("src") === "help" ? "help" : "blog";
+    const rawSrc = url.searchParams.get("src");
+    const src = rawSrc === "help" || rawSrc === "trending" ? rawSrc : "blog";
     bySrc.set(src, (bySrc.get(src) ?? 0) + 1);
     const city = (url.searchParams.get("city") ?? "").trim().toLowerCase().split(/\s+/)
       .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ") || "none";

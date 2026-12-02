@@ -363,6 +363,8 @@ test("gyg go clicks (Push PJ1): real localley.io 302s by source; own checks, bot
 
 test("gyg go clicks by city (Push GC6): case folded, top 8 then '+N more'", () => {
   const ev = (q) => ({ $workers: { event: { request: { url: `https://www.localley.io/go/gyg?${q}`, method: "GET", cf: { asn: 7922, requestHeaderNames: [] } }, response: { status: 302 } } } });
+  assert.equal(gygGoClicksNote([ev("city=Tokyo&src=trending"), ev("city=Tokyo&src=trending"), ev("city=Seoul")]),
+    "3 (trending 2, blog 1; cities Tokyo 2, Seoul 1), own checks 0, verified bots 0 excluded");
   assert.equal(gygGoClicksNote([ev("city=seoul"), ev("city=SEOUL"), ev("city=%20new%20%20york%20"), ev("src=help")]),
     "4 (blog 3, help 1; cities Seoul 2, New York 1, none 1), own checks 0, verified bots 0 excluded");
   const many = "ABCDEFGHIJ".split("").map((c) => ev(`city=${c}`));
