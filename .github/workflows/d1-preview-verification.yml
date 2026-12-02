@@ -407,6 +407,7 @@ on:
       - '__tests__/lib/booking-match.test.ts'
       - '__tests__/lib/booking-gyg.test.ts'
       - '__tests__/api/go-gyg-route.test.ts'
+      - '__tests__/api/go-gyg-route.property.test.ts'
       - '__tests__/components/help-tours-link.test.tsx'
       - '__tests__/components/day-route-section.test.tsx'
       - '__tests__/lib/booking-checklist.test.ts'
