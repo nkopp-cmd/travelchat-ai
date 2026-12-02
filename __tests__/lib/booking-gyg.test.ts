@@ -173,8 +173,26 @@ describe("gygCitySearchUrl / gygSpotLink (Push GD1-GD3)", () => {
     }
   });
 
+  it("gives shopping spots the city shopping-tour search, though a shop is a free stop (TG2)", () => {
+    for (const category of ["Shopping", "shop", "Boutique", "Fashion", "Mall", "Department Store"]) {
+      const link = gygSpotLink({ name: "Kith Tokyo", category, city: "Tokyo" }, "AB12CDE");
+      expect(link?.kind).toBe("shopping");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe("Tokyo shopping tour");
+      expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+      expect(url.searchParams.get("cmp")).toBe("localley-spot-shopping");
+      expect(url.searchParams.get("q")).not.toContain("Kith");
+    }
+    // A market keeps the named search (DR1); a coffee shop or barber shop is not a shopping spot.
+    expect(gygSpotLink({ name: "Gwangjang Market", category: "Market", city: "Seoul" }, "AB12CDE")?.kind).toBe("spot");
+    expect(gygCitySearchUrl("shopping", { name: "Cafe", category: "Coffee Shop", city: "Seoul" }, "AB12CDE")).toBeNull();
+    expect(gygCitySearchUrl("shopping", { name: "Cut", category: "Barber shop", city: "Seoul" }, "AB12CDE")).toBeNull();
+    expect(gygCitySearchUrl("shopping", { name: "Kith", category: "Shopping", city: "Tokyo" }, null)).toBeNull();
+    expect(gygCitySearchUrl("shopping", { name: "Kith", category: "Shopping", city: " " }, "AB12CDE")).toBeNull();
+  });
+
   it("returns null for free places, without a partner id or without a city", () => {
-    for (const category of ["Park", "Shopping", "Viewpoint", "Street"]) {
+    for (const category of ["Park", "Viewpoint", "Street"]) {
       expect(gygSpotLink({ name: "Free Place", category, city: "Seoul" }, "AB12CDE")).toBeNull();
     }
     expect(gygCitySearchUrl("night", { name: "Some Bar", category: "Bar", city: "Seoul" }, null)).toBeNull();
@@ -186,15 +204,16 @@ describe("gygCitySearchUrl / gygSpotLink (Push GD1-GD3)", () => {
     fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 40 }),
-        fc.constantFrom(["Nightlife", "night"], ["Bar", "night"], ["Outdoor", "outdoor"], ["Nature", "outdoor"]),
+        fc.constantFrom(["Nightlife", "night"], ["Bar", "night"], ["Outdoor", "outdoor"], ["Nature", "outdoor"], ["Shopping", "shopping"], ["Boutique", "shopping"]),
         fc.constantFrom("Seoul", "Tokyo", "Bangkok", "Singapore"),
         (name, [category, kind], city) => {
-          const url = gygCitySearchUrl(kind as "night" | "outdoor", { name, category, city }, "AB12CDE");
+          const url = gygCitySearchUrl(kind as "night" | "outdoor" | "shopping", { name, category, city }, "AB12CDE");
           if (!url) return;
           const params = new URL(url).searchParams;
+          const query = { night: `${city} nightlife tour`, outdoor: `${city} day trip`, shopping: `${city} shopping tour` }[kind as "night" | "outdoor" | "shopping"];
           expect(params.get("partner_id")).toBe("AB12CDE");
-          expect(params.get("cmp")).toBe(kind === "night" ? "localley-spot-night" : "localley-spot-outdoor");
-          expect(params.get("q")).toBe(kind === "night" ? `${city} nightlife tour` : `${city} day trip`);
+          expect(params.get("cmp")).toBe(`localley-spot-${kind}`);
+          expect(params.get("q")).toBe(query);
         },
       ),
     );
