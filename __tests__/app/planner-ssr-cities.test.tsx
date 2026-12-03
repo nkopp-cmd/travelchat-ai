@@ -40,8 +40,8 @@ describe("planner city list rendered with the page", () => {
       ? Response.json({ success: true, cities: [city("bangkok", 317, "recommended"), city("hanoi", 2, "beta")], total: 2 })
       : new Response("{}", { status: 404 }));
     vi.stubGlobal("fetch", fetcher);
-    render(<PlannerCitiesContext.Provider value={null}><WizardProvider><StepDestination /></WizardProvider></PlannerCitiesContext.Provider>);
-    expect(await screen.findByText("Bangkok")).toBeTruthy();
+    render(<PlannerCitiesContext.Provider value={null}><WizardProvider initialData={{ city: "BANGKOK" }}><StepDestination /></WizardProvider></PlannerCitiesContext.Provider>);
+    expect((await screen.findByRole("button", { name: /Bangkok/, pressed: true })).textContent).toContain("Bangkok");
     // The API answers every city with a spot; the picker drops the ones that cannot fill a trip.
     expect(screen.queryByText("Hanoi")).toBeNull();
     expect(fetcher.mock.calls.map(([url]) => String(url))).toContain("/api/cities?minSpots=1");
@@ -57,6 +57,7 @@ describe("planner city list rendered with the page", () => {
     render(<PlannerCitiesContext.Provider value={list}><WizardProvider initialData={{ city: "tokyo" }}><StepDestination /></WizardProvider></PlannerCitiesContext.Provider>);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByTestId("planner-unplannable-city")).toBeNull();
+    expect(screen.getByRole("button", { name: /Tokyo/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("offers a one-tap swap to the nearest planner city for an unplannable ?city= (Push DD3)", async () => {

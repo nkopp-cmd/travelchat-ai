@@ -6,7 +6,7 @@ import { useWizard } from "./wizard-context";
 import { MapPin, Check, RefreshCw, Route } from "@/components/ui/icons";
 import { MAX_CORRIDOR_DESTINATIONS } from "@/lib/trips/wizard-corridor";
 import { selectableSlugs, type CorridorNetwork } from "@/lib/trips/corridor-select";
-import { PLANNER_CITIES_URL, isPlannerCity } from "@/lib/trips/planner-cities";
+import { PLANNER_CITIES_URL, isPlannerCity, plannerCityName } from "@/lib/trips/planner-cities";
 import { PlannerCitiesContext } from "./planner-cities-context";
 import { useAuth } from "@/lib/auth/client";
 import { useHandoffSpotName } from "@/lib/trips/spot-handoff";
@@ -105,8 +105,11 @@ export function StepDestination() {
   useEffect(() => {
     const list = citiesData?.success ? citiesData.cities : null;
     if (!list?.length || !data.city) return;
-    const wanted = data.city.trim().toLowerCase();
-    if (list.some((city) => city.name.toLowerCase() === wanted || city.slug.toLowerCase() === wanted)) return;
+    const name = plannerCityName(list, data.city);
+    if (name) {
+      if (name !== data.city) setData({ city: name });
+      return;
+    }
     const missing = data.city.trim();
     setUnplannableCity(missing);
     setData({ city: "" });

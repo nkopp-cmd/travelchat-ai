@@ -13,3 +13,8 @@ export const PLANNER_MIN_SPOTS = 30;
 export function isPlannerCity(city: { spotCount: number }): boolean {
   return city.spotCount >= PLANNER_MIN_SPOTS;
 }
+
+export function plannerCityName(cities: readonly { name: string; slug: string }[], value: string): string | undefined {
+  const key = value.trim().toLowerCase();
+  return cities.find(({ name, slug }) => name.toLowerCase() === key || slug.toLowerCase() === key)?.name;
+}
