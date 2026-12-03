@@ -211,6 +211,7 @@ VITEST_FILES=(
   __tests__/lib/usage-tracking-atomic.test.ts
   __tests__/lib/quota-math.property.test.ts
   __tests__/internal-links.test.ts
+  __tests__/lib/auth-return.property.test.ts
   __tests__/lib/image-gate.property.test.ts
   __tests__/lib/stripe-tier.property.test.ts
   __tests__/lib/payout-calculate-input.property.test.ts
@@ -763,6 +764,7 @@ ESLINT_FILES=(
   __tests__/lib/usage-tracking-atomic.test.ts
   __tests__/lib/quota-math.property.test.ts
   __tests__/internal-links.test.ts
+  __tests__/lib/auth-return.property.test.ts
   __tests__/lib/image-gate.property.test.ts
   __tests__/lib/stripe-tier.property.test.ts
   __tests__/lib/payout-calculate-input.property.test.ts

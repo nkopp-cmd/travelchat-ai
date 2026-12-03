@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { isAdminUser } from "@/lib/admin-auth";
+import { signUpGateHref } from "@/lib/auth/gate-href";
 
 /**
  * Community stays admin-only until moderation (report review, AI pre-filter, notifications) is live:
@@ -21,7 +22,7 @@ export function canUseCommunity(userId: string | null): boolean {
  */
 export async function requireCommunityPage(userId: string | null, path: string | (() => Promise<string>)): Promise<string> {
   if (!userId && communityPublic()) {
-    redirect(`/sign-up?redirect_url=${encodeURIComponent(typeof path === "string" ? path : await path())}`);
+    redirect(signUpGateHref(typeof path === "string" ? path : await path()));
   }
   if (!userId || !canUseCommunity(userId)) notFound();
   return userId;
