@@ -343,6 +343,7 @@ VITEST_FILES=(
   __tests__/api/backfill-photo-coordinate-guard.test.ts
   __tests__/api/push-subscription-candidate-route.test.ts
   __tests__/api/affiliate-click-candidate-route.test.ts
+  __tests__/api/affiliate-track-route.property.test.ts
   __tests__/lib/affiliates.test.ts
   __tests__/api/notification-preferences-unavailable.test.ts
   __tests__/api/notification-preferences-candidate-route.test.ts
@@ -941,6 +942,7 @@ ESLINT_FILES=(
   lib/affiliate-click.ts
   lib/app-data/preview-affiliate-clicks.ts
   __tests__/api/affiliate-click-candidate-route.test.ts
+  __tests__/api/affiliate-track-route.property.test.ts
   app/api/notifications/push/subscribe/route.ts
   lib/app-data/preview-push-subscriptions.ts
   __tests__/api/push-subscription-candidate-route.test.ts
