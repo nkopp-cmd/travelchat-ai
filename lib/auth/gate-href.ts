@@ -1,3 +1,5 @@
+import { safeRedirect } from "@/lib/auth/redirect";
+
 /**
  * Where a signed-out tap on an account-only action goes (Push AG1).
  * New visitors get the form that creates an account; the sign-up page links to sign-in with the same
@@ -5,9 +7,13 @@
  */
 const AUTH_PAGE = /^\/(?:sign-in|sign-up)(?:[/?#]|$)/;
 
-/** Same-origin path to return to after auth; anything else (absolute, protocol-relative, auth pages) -> "/". */
+/**
+ * Same-origin path to return to after auth; anything else (absolute, protocol-relative, auth pages) -> "/".
+ * Push TJ3: same character rule as safeRedirect (no backslash/CR/LF/tab anywhere), so the auth form never
+ * drops the target to its /dashboard fallback.
+ */
 export function returnPath(path: string | null | undefined): string {
-  if (!path || !path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\") || AUTH_PAGE.test(path)) return "/";
+  if (!path || safeRedirect(path, "") !== path || AUTH_PAGE.test(path)) return "/";
   return path;
 }
 
