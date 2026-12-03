@@ -156,14 +156,14 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
 
     if (!profile) {
         return {
-            title: "User Not Found | Localley",
+            title: "User Not Found",
         };
     }
 
     const displayName = profile.name || profile.username || "Traveler";
 
     return {
-        title: `${displayName}'s Profile | Localley`,
+        title: `${displayName}'s Profile`,
         description: `View ${displayName}'s travel itineraries and discoveries on Localley. ${profile.bio || ""}`.trim(),
     };
 }

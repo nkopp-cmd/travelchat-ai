@@ -5,7 +5,7 @@ import { AppBackground } from "@/components/layout/app-background";
 import { SpotQualityWorkbench } from "@/components/admin/spot-quality-workbench";
 
 export const metadata: Metadata = {
-    title: "Spot Quality Queue | Localley Admin",
+    title: "Spot Quality Queue - Admin",
     description: "Admin queue for Localley spot image, location, and place identity enrichment.",
 };
 

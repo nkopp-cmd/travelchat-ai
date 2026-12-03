@@ -231,6 +231,7 @@ VITEST_FILES=(
   __tests__/lib/checkout-source.property.test.ts
   __tests__/lib/affiliate-click.property.test.ts
   __tests__/lib/track-click.property.test.ts
+  __tests__/lib/title-brand-once.test.ts
   __tests__/lib/checkout-trial-days.property.test.ts
   __tests__/lib/app-data-preview-chat-history-page.test.ts
   __tests__/pages/chat-history-candidate.test.tsx
@@ -793,6 +794,7 @@ ESLINT_FILES=(
   __tests__/lib/checkout-source.property.test.ts
   __tests__/lib/affiliate-click.property.test.ts
   __tests__/lib/track-click.property.test.ts
+  __tests__/lib/title-brand-once.test.ts
   __tests__/lib/checkout-trial-days.property.test.ts
   components/spots/preview-save-spot-button.tsx
   lib/app-data/preview-saved-spot-actor.ts

@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 // Mail links land here. The page only shows a button: the change happens on POST, so link scanners in mail
 // systems cannot confirm an address by opening the link. Private: the URL holds a personal token.
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Newsletter | Localley", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Newsletter", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export default async function NewsletterConfirmPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   const { token } = await searchParams;

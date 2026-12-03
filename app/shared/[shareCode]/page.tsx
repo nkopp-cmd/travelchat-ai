@@ -42,7 +42,7 @@ export async function generateMetadata(
 
     if (!itinerary) {
         return {
-            title: "Itinerary Not Found | Localley",
+            title: "Itinerary Not Found",
         };
     }
 
@@ -58,7 +58,8 @@ export async function generateMetadata(
     const cardUrl = `${baseUrl}/og/shared/${shareCode}`;
 
     return {
-        title,
+        // The root template adds " | Localley"; social cards keep the brand themselves (Push TH3).
+        title: itinerary.title,
         description,
         ...(candidate ? { robots: { index: false, follow: false } } : {}),
         openGraph: {
