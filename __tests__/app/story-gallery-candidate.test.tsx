@@ -26,7 +26,7 @@ describe("story gallery candidate page and metadata",()=>{
     const html=renderToStaticMarkup(await Page(props()));
     expect(html).toContain("Owned gallery");expect(html).toContain('data-candidate="true"');
     const metadata=await generateMetadata(props());
-    expect(metadata).toEqual({title:"Stored Story Slides | Localley",robots:{index:false,follow:false}});
+    expect(metadata).toEqual({title:"Stored Story Slides",robots:{index:false,follow:false}});
     expect(mocks.gallery).toHaveBeenCalledWith(id,"a");expect(mocks.source).not.toHaveBeenCalled();
   });
   it("shows an empty or expired state with a candidate trip return link",async()=>{
@@ -38,7 +38,7 @@ describe("story gallery candidate page and metadata",()=>{
   it("refuses missing or unavailable candidate records and hides their metadata",async()=>{
     mocks.gallery.mockResolvedValue(null);
     await expect(Page(props())).rejects.toThrow("not found");
-    expect(await generateMetadata(props())).toEqual({title:"Stories Not Found | Localley"});
+    expect(await generateMetadata(props())).toEqual({title:"Stories Not Found"});
     mocks.gallery.mockRejectedValue(new Error("private raw SQL"));
     const log=vi.spyOn(console,"error").mockImplementation(()=>{});
     await expect(Page(props())).rejects.toThrow("not found");
@@ -50,7 +50,7 @@ describe("story gallery candidate page and metadata",()=>{
       mocks.headers.mockResolvedValue(new Headers({host}));
       const p={params:Promise.resolve({id}),searchParams:Promise.resolve({data_candidate:flag})};
       expect(renderToStaticMarkup(await Page(p))).toContain("Source gallery");
-      expect((await generateMetadata(p)).title).toBe("Seoul Story Slides | Localley");
+      expect((await generateMetadata(p)).title).toBe("Seoul Story Slides");
     }
     expect(mocks.gallery).not.toHaveBeenCalled();
   });
@@ -64,10 +64,10 @@ describe("normal Source private gallery access",()=>{
   });
   it("allows the owner but keeps private media out of public metadata",async()=>{
     expect(renderToStaticMarkup(await Page(props()))).toContain("Private source story");
-    expect(await generateMetadata(props())).toEqual({title:"Stored Story Slides | Localley",robots:{index:false,follow:false}});
+    expect(await generateMetadata(props())).toEqual({title:"Stored Story Slides",robots:{index:false,follow:false}});
   });
   it.each([null,"b"])("hides private content and metadata from other readers",async userId=>{
     mocks.auth.mockResolvedValue({userId});await expect(Page(props())).rejects.toThrow("not found");
-    expect(await generateMetadata(props())).toEqual({title:"Stories Not Found | Localley"});
+    expect(await generateMetadata(props())).toEqual({title:"Stories Not Found"});
   });
 });

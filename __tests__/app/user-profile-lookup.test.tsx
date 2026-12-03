@@ -49,14 +49,14 @@ describe("public profile lookup", () => {
 
   it("rejects PostgREST filter syntax before any query", async () => {
     for (const segment of ["x,email.eq.mina@example.com", "a)", "mina.eq", "name.ilike.*", "", "a".repeat(65)]) {
-      expect((await generateMetadata({ params: Promise.resolve({ username: segment }) })).title).toBe("User Not Found | Localley");
+      expect((await generateMetadata({ params: Promise.resolve({ username: segment }) })).title).toBe("User Not Found");
     }
     expect(calls).toEqual([]);
   });
 
   it("fails closed when a username is not unique", async () => {
     users.push({ id: "3", clerk_id: "user_ghi", username: "mina", name: "Other", created_at: "2026-01-01" });
-    expect((await generateMetadata({ params: Promise.resolve({ username: "mina" }) })).title).toBe("User Not Found | Localley");
+    expect((await generateMetadata({ params: Promise.resolve({ username: "mina" }) })).title).toBe("User Not Found");
   });
 
   it("never builds a filter string from the URL", () => {
