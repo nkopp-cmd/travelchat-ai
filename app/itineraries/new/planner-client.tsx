@@ -43,9 +43,15 @@ export function NewItineraryClient({ initialCities }: { initialCities: PlannerCi
   const templatePending = Boolean(templateId) && !findTemplate;
   const { resume, restored, initialData, initialStep } = useMemo(() => {
     const start = plannerStartFromQuery(search, rawDraft, Date.now(), findTemplate ?? undefined);
-    // Links that also specify days or interests can skip the city picker.
-    if (initialCities && start.initialData.city) {
-      start.initialData.city = plannerCityName(initialCities, start.initialData.city) ?? start.initialData.city;
+    const city = start.initialData.city;
+    const name = initialCities && city ? plannerCityName(initialCities, city) : undefined;
+    if (name) {
+      start.initialData.city = name;
+    } else if (start.initialData.tripMode !== "multi") {
+      // A new single-city plan must pass through the picker if its city is missing or cannot
+      // be confirmed. Keep the requested city so the picker can show its existing recovery.
+      const resumeWithoutCatalog = !initialCities && start.restored && !new URLSearchParams(search).has("city");
+      if (!resumeWithoutCatalog) start.initialStep = 0;
     }
     return start;
   }, [search, rawDraft, findTemplate, initialCities]);

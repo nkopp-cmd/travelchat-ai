@@ -40,10 +40,22 @@ describe("explicit planner resume", () => {
     expect(props()).toEqual({ initialData: { city: "Seoul", selectedSpotId: saved.selectedSpotId }, initialStep: 0, initialCities: null });
   });
   it("resolves a city slug before a deep link skips the city picker", () => {
-    window.history.replaceState(null, "", "/itineraries/new?city=ho-chi-minh-city&days=2");
-    const initialCities = [{ slug: "ho-chi-minh-city", name: "Ho Chi Minh City", emoji: "*", spotCount: 51, status: "available" as const }];
+    window.history.replaceState(null, "", "/itineraries/new?city=ho-chi-minh&days=2");
+    const initialCities = [{ slug: "ho-chi-minh", name: "Ho Chi Minh City", emoji: "*", spotCount: 51, status: "available" as const }];
     render(<NewItineraryClient initialCities={initialCities} />);
     expect(props()).toMatchObject({ initialData: { city: "Ho Chi Minh City", days: 2 }, initialStep: 2 });
+  });
+  it.each(["days=2", "city=NoSuchCity&days=2"])("keeps the picker first for %s", (query) => {
+    window.history.replaceState(null, "", `/itineraries/new?${query}`);
+    const initialCities = [{ slug: "seoul", name: "Seoul", emoji: "*", spotCount: 100, status: "available" as const }];
+    render(<NewItineraryClient initialCities={initialCities} />);
+    expect(props()).toMatchObject({ initialData: { days: 2 }, initialStep: 0 });
+    expect(props().initialData.city).toBe(query.startsWith("city=") ? "NoSuchCity" : undefined);
+  });
+  it("uses the picker to verify a new city when the server catalog is unavailable", () => {
+    state.query = "city=Seoul&days=2";
+    render(<NewItineraryPage />);
+    expect(props()).toMatchObject({ initialData: { city: "Seoul", days: 2 }, initialStep: 0 });
   });
   it("ignores a malformed spot reference without importing it into inputs", () => {
     state.query = "city=Seoul&spot=..%2Fprivate";
