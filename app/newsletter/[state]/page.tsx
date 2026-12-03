@@ -10,7 +10,7 @@ import { NEWSLETTER_STATES, type NewsletterState } from "@/lib/newsletter/states
 export const dynamic = "force-static";
 export const dynamicParams = false;
 export const generateStaticParams = () => Object.keys(NEWSLETTER_STATES).map((state) => ({ state }));
-export const metadata: Metadata = { title: "Newsletter | Localley", robots: { index: false, follow: true } };
+export const metadata: Metadata = { title: "Newsletter", robots: { index: false, follow: true } };
 
 const RETRY_FORM: ReadonlySet<NewsletterState> = new Set(["unsubscribed", "invalid", "check-email", "retry"]);
 

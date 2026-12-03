@@ -92,12 +92,12 @@ export async function generateMetadata(
     const itinerary = await getItinerary(id, candidate);
 
     if (!itinerary) {
-        return { title: "Stories Not Found | Localley" };
+        return { title: "Stories Not Found" };
     }
 
-    if (candidate) return { title: "Stored Story Slides | Localley", robots: { index: false, follow: false } };
+    if (candidate) return { title: "Stored Story Slides", robots: { index: false, follow: false } };
     if (itinerary.shared !== true) {
-        return { title: "Stored Story Slides | Localley", robots: { index: false, follow: false } };
+        return { title: "Stored Story Slides", robots: { index: false, follow: false } };
     }
     const title = `${itinerary.city} Story Slides | Localley`;
     const description = `Download ${itinerary.days}-day ${itinerary.city} travel story slides — ready to share on Instagram & TikTok.`;
@@ -106,7 +106,7 @@ export async function generateMetadata(
     const coverUrl = storySlides?.cover;
 
     return {
-        title,
+        title: `${itinerary.city} Story Slides`,
         description,
         openGraph: {
             title,
