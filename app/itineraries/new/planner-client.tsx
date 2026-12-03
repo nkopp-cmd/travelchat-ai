@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ComponentType } from "react";
 import { ItineraryWizard } from "@/components/itineraries/wizard";
 import type { PlannerCity } from "@/lib/cities-catalog";
+import { plannerCityName } from "@/lib/trips/planner-cities";
 import { plannerDraftSnapshot, plannerDraftServerSnapshot, subscribePlannerDraft } from "@/lib/trips/planner-draft";
 import { plannerStartFromQuery, plannerTemplateId, type TemplateLookup } from "@/lib/trips/planner-query";
 
@@ -40,8 +41,14 @@ export function NewItineraryClient({ initialCities }: { initialCities: PlannerCi
     return () => { live = false; };
   }, [paymentReturn, PaidReturn]);
   const templatePending = Boolean(templateId) && !findTemplate;
-  const { resume, restored, initialData, initialStep } = useMemo(
-    () => plannerStartFromQuery(search, rawDraft, Date.now(), findTemplate ?? undefined), [search, rawDraft, findTemplate]);
+  const { resume, restored, initialData, initialStep } = useMemo(() => {
+    const start = plannerStartFromQuery(search, rawDraft, Date.now(), findTemplate ?? undefined);
+    // Links that also specify days or interests can skip the city picker.
+    if (initialCities && start.initialData.city) {
+      start.initialData.city = plannerCityName(initialCities, start.initialData.city) ?? start.initialData.city;
+    }
+    return start;
+  }, [search, rawDraft, findTemplate, initialCities]);
 
   return <>
     {PaidReturn && <PaidReturn />}
