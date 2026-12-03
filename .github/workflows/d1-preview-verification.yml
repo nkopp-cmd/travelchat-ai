@@ -380,6 +380,7 @@ on:
       - '__tests__/lib/affiliates.test.ts'
       - 'lib/app-data/preview-affiliate-clicks.ts'
       - '__tests__/api/affiliate-click-candidate-route.test.ts'
+      - '__tests__/api/affiliate-track-route.property.test.ts'
       - 'components/navigation/intent-link.tsx'
       - '__tests__/components/intent-link.test.tsx'
       - '__tests__/app/itinerary-detail-cache.test.ts'
