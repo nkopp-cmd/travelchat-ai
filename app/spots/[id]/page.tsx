@@ -785,7 +785,7 @@ export default async function SpotPage({
             <div className="flex items-end justify-between gap-3">
               <h2 className="text-xl font-bold text-foreground">Nearby</h2>
               {cityHub ? (
-                <Link href={cityHub} className="text-sm font-semibold text-foreground hover:underline">
+                <Link href={cityHub} prefetch={false} className="text-sm font-semibold text-foreground hover:underline">
                   More in {city}
                 </Link>
               ) : null}
@@ -796,7 +796,7 @@ export default async function SpotPage({
                   <VenueCardPhoto spotId={related.id} name={related.name} directPhotos={related.directPhotos} photoCredits={related.photoCredits} frameClassName="aspect-[4/3] w-full" category={related.category} />
                   <div className="space-y-1 p-3">
                     <h3 className="line-clamp-1 font-semibold text-foreground">
-                      <Link href={`/spots/${related.id}`} className="after:absolute after:inset-0 after:z-[1] focus-visible:outline focus-visible:outline-2">{related.name}</Link>
+                      <Link href={`/spots/${related.id}`} prefetch={false} className="after:absolute after:inset-0 after:z-[1] focus-visible:outline focus-visible:outline-2">{related.name}</Link>
                     </h3>
                     <p className="line-clamp-1 text-xs text-muted-foreground">
                       {related.category} · {related.distanceLabel}
