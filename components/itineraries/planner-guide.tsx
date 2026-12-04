@@ -13,11 +13,7 @@ export const PLANNER_MAX_DAYS = 7;
 const FREE = TIER_CONFIGS.free.limits;
 const PRO = TIER_CONFIGS.pro;
 
-function cityList(cities: PlannerCity[] | null): string {
-  const names = (cities ?? []).slice(0, 8).map((c) => c.name);
-  if (!names.length) return "Seoul, Tokyo, Osaka, Bangkok, Singapore and more cities in Asia";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
+const CITY_LIST = new Intl.ListFormat("en", { type: "conjunction" });
 
 export type PlannerFaq = { question: string; answer: string };
 
@@ -30,7 +26,9 @@ export function plannerFaq(cities: PlannerCity[] | null): PlannerFaq[] {
     },
     {
       question: "Which cities can I plan?",
-      answer: `${cityList(cities)}. Each city in the list has enough rated spots to fill a full day plan.`,
+      answer: cities?.length
+        ? `You can plan trips in ${CITY_LIST.format(cities.map((city) => city.name))}.`
+        : "Check the destination picker above for the cities you can plan.",
     },
     {
       question: "Where do the spots in my plan come from?",
@@ -60,8 +58,11 @@ export function PlannerGuide({ cities }: { cities: PlannerCity[] | null }) {
       <FAQJsonLd items={faq} />
       <h2 id="planner-guide-title" className="text-2xl font-semibold leading-tight sm:text-3xl">Free trip planner for Asia</h2>
       <p className="mt-3 text-base leading-7 text-muted-foreground">
-        Tell Localley where you go and what you like. You get a day-by-day plan built only from spots locals rate in{" "}
-        {cityList(cities)}. Your first plan is free and needs no sign-up.
+        Tell Localley where you go and what you like. You get a day-by-day plan built only from spots locals rate.
+        {cities?.length ? (
+          <> Choose a destination such as {CITY_LIST.format(cities.slice(0, 3).map((city) => city.name))}.</>
+        ) : null}
+        {" "}Your first plan is free and needs no sign-up.
       </p>
 
       <h3 className="mt-8 text-lg font-semibold">How it works</h3>
