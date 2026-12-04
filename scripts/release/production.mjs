@@ -33,9 +33,9 @@ const stage = process.argv[2];
 const shaFlag = process.argv.indexOf("--sha");
 const sha = (shaFlag > 0 ? process.argv[shaFlag + 1] : process.env.GRAVITY_RELEASE_SHA) ?? "";
 
-function fail(message) {
+function fail(message, exitCode = 1) {
   console.error(`[release] ${message}`);
-  process.exit(1);
+  process.exit(exitCode);
 }
 
 // The previous live release's /_next/static (keep-static.mjs). Release checkouts are removed after each run, so the
@@ -109,7 +109,8 @@ if (stage === "build") {
     XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid()}`,
     DBUS_SESSION_BUS_ADDRESS: process.env.DBUS_SESSION_BUS_ADDRESS ?? `unix:path=/run/user/${process.getuid()}/bus`,
     ...Object.fromEntries(PUBLIC_BUILD_ENV.map((name) => [name, process.env[name]])), BUILD_SHA: sha, NEXT_TELEMETRY_DISABLED: "1" };
-  for (let attempt = 1; attempt <= 30; attempt++) {
+  const maxAttempts = 30;
+  for (let attempt = 1; ; attempt++) {
     const result = run(existsSync(RUN_HEAVY) ? [RUN_HEAVY, "npm", "run", "cf:build"] : ["npm", "run", "cf:build"], { env });
     if (result.status === 0) {
       // Keep this build's own chunks for the archive (written after a confirmed promote), then add the live release's.
@@ -128,10 +129,10 @@ if (stage === "build") {
       process.exit(0);
     }
     if (result.status !== 75) fail(`build failed (exit ${result.status})`);
-    console.log(`[release] host busy (run-heavy 75), retry ${attempt}/30 in 30 s`);
+    if (attempt === maxAttempts) fail(`host capacity unavailable after ${maxAttempts} build attempts (run-heavy 75)`, 75);
+    console.log(`[release] host busy (run-heavy 75), retry ${attempt}/${maxAttempts - 1} in 30 s`);
     await new Promise((resolve) => setTimeout(resolve, 30_000));
   }
-  fail("host stayed busy");
 }
 
 if (stage === "deploy") {
