@@ -77,6 +77,26 @@ describe("empty city hub (Push FI1)", () => {
     }
   });
 
+  it.each([
+    ["beach", "?category=Market&search=beach&view=list"],
+    ["", "?category=Market&view=list"],
+  ])("switches views with pending search %j and resets pagination", (search, query) => {
+    vi.useFakeTimers();
+    try {
+      searchParams.mockImplementation(() => new URLSearchParams("category=Market&search=night&page=3"));
+      render(explorer(48, filters({ category: "Market", search: "night", page: 3 }), "Penang"));
+      act(() => vi.advanceTimersByTime(0));
+      fireEvent.change(screen.getByRole("textbox", { name: "Search spots" }), { target: { value: search } });
+      fireEvent.click(screen.getByRole("button", { name: "List view" }));
+      act(() => vi.advanceTimersByTime(500));
+
+      expect(push).toHaveBeenCalledExactlyOnceWith(`/spots/city/penang${query}`, { scroll: false });
+    } finally {
+      vi.useRealTimers();
+      searchParams.mockReset();
+    }
+  });
+
   it("keeps the city, filters and view when returning from a page past the results", () => {
     searchParams.mockReturnValueOnce(new URLSearchParams("category=Cafe&sort=local&view=list&page=100"));
     render(explorer(31, filters({ category: "Cafe", sortBy: "local", page: 100 }), "Penang", 0));
