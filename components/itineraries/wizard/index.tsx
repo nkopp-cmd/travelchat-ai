@@ -245,7 +245,7 @@ function WizardContent({
       return;
     }
 
-    stepScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    stepScrollRef.current?.scrollIntoView({ block: "start" });
   };
 
   const primaryActionLabel =
