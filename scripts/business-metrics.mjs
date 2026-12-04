@@ -3,11 +3,12 @@
 // Prints ONE JSON line. Read-only SELECTs on production D1 (localley-app + localley-auth) via the D1 HTTP API.
 // Unknown = null, never a guess. No email, id or secret in the output; our own accounts are left out of the counts.
 // Moat fields (shared/plans/moats.md): counts only; the archives they count stay private.
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { indexNote } from "./seo/index-status-lib.mjs";
 
 const ACCOUNT = "664f242340bcec2f32daaeee15f58bde";
@@ -267,7 +268,15 @@ export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), 
   return `${total}${total ? ` (${Object.keys(counts).sort().map((k) => `${k} ${counts[k]}`).join(", ")})` : ""}`;
 }
 
-export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined }, now = Date.now()) {
+/** Push UA2: spot pages without a booking step, per category, so a new category without a link shows here. */
+export function bookingGapsNote(result) {
+  if (!result || !Number.isFinite(result.total) || typeof result.gaps !== "object") return "unknown: spots or booking rules unreadable";
+  const entries = Object.entries(result.gaps).filter(([, n]) => Number(n) > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const missing = entries.reduce((a, [, n]) => a + Number(n), 0);
+  return `${missing} of ${result.total}${missing ? ` (${entries.map(([k, n]) => `${k} ${n}`).join(", ")})` : ""}`;
+}
+
+export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined }, now = Date.now()) {
   const from30 = now - 30 * DAY;
   const internal = new Set(users.filter((u) => isInternal(u.email)).map((u) => u.id));
   for (const l of links) if (internal.has(l.authUserId)) internal.add(l.ownerId); // legacy rows carry the owner id
@@ -353,6 +362,8 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (clicks === undefined ? "" : `booking clicks 30d by partner + placement (D1 affiliate_clicks): ${bookingClicksNote(clicks, internal, now)}; `)
       // Push PJ1: GetYourGuide redirects from the static blog/help links, counted server-side (no browser JS needed).
       + (gygLog === undefined ? "" : `gyg go clicks 7d (Worker log, GET /go/gyg 302): ${gygGoClicksNote(gygLog)}; `)
+      // Push UA2: lib/booking/gyg rules over the visible D1 spots (stations, stops and piers stay without one).
+      + (bookingGaps === undefined ? "" : `spot pages without a booking step (D1 visible spots, lib/booking/gyg rules): ${bookingGapsNote(bookingGaps)}; `)
       + `revenue/prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
       + `proprietary = ${events ? `${events.length} viral events + ${places} resolved places` : "viral archive missing"} + ${ranked} weekly rankings; `
       + `ugc = questions/answers/reviews/tips/social submissions; owned_audience = ${audience
@@ -439,10 +450,23 @@ async function rumArrivals(auth, now = Date.now()) {
   }
 }
 
+/** Push UA2: run lib/booking/gaps over the visible spots through tsx (same rules as the page). null when it fails. */
+async function bookingGapCounts(auth) {
+  try {
+    const spots = await select(APP_DB, "SELECT json_extract(name, '$.en') AS name, category FROM spots WHERE visible = 1", auth);
+    const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+    const run = spawnSync(join(app, "node_modules/.bin/tsx"), [join(app, "scripts/booking-gaps.ts")],
+      { cwd: app, input: JSON.stringify(spots), encoding: "utf8", timeout: 60_000 });
+    return run.status === 0 ? JSON.parse(run.stdout) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   const auth = token();
   const lastDay = (table) => select(AUTH_DB, `SELECT max(day) AS day FROM ${table}`, auth).then((r) => r[0]?.day ?? null, () => null);
-  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog] = await Promise.all([
+  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps] = await Promise.all([
     select(AUTH_DB, "SELECT id, email, createdAt FROM user", auth),
     select(AUTH_DB, "SELECT userId, updatedAt FROM session WHERE updatedAt >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth),
     select(AUTH_DB, "SELECT day, step, source, count FROM funnel_events_daily WHERE step IN ('checkout_paid', 'checkout_start', 'plan_requested', 'planner_start', 'trip_generated')", auth),
@@ -456,11 +480,12 @@ async function main() {
     lastDay("funnel_events_daily"), lastDay("spot_card_events_daily"), generateEvents(auth), rumArrivals(auth), authEvents(auth), rumAuthLead(auth),
     select(APP_DB, "SELECT partner, tracking_id, event_type, clerk_user_id, created_at FROM affiliate_clicks WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth).catch(() => null),
     logEvents(auth, "/go/gyg", Date.now()),
+    bookingGapCounts(auth),
   ]);
   const viral = existsSync(VIRAL_STATE) ? JSON.parse(readFileSync(VIRAL_STATE, "utf8")) : null;
   let indexStatus = null;
   try { indexStatus = JSON.parse(readFileSync(INDEX_STATE, "utf8")); } catch { /* no run yet: the note says unknown */ }
-  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog }))}\n`);
+  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps }))}\n`);
 }
 
 // realpath: the probe also runs through symlinked checkouts, where argv[1] is not the resolved module path.

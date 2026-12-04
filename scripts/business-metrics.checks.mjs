@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, authLeadNote, externalArrivalsNote, isDevHost, landingGroup, generateCallsNote, gygGoClicksNote, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, landingGroup, generateCallsNote, gygGoClicksNote, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -369,4 +369,14 @@ test("gyg go clicks by city (Push GC6): case folded, top 8 then '+N more'", () =
     "4 (blog 3, help 1; cities Seoul 2, New York 1, none 1), own checks 0, verified bots 0 excluded");
   const many = "ABCDEFGHIJ".split("").map((c) => ev(`city=${c}`));
   assert.match(gygGoClicksNote(many), /cities A 1, B 1, C 1, D 1, E 1, F 1, G 1, H 1, \+2 more\)/);
+});
+
+test("Push UA2: spot pages without a booking step, per category, most first; unknown when unreadable", () => {
+  assert.equal(bookingGapsNote({ total: 3576, gaps: { beach: 1, transportation: 12, museum: 0 } }), "13 of 3576 (transportation 12, beach 1)");
+  assert.equal(bookingGapsNote({ total: 10, gaps: {} }), "0 of 10");
+  assert.equal(bookingGapsNote({ total: 5, gaps: { b: 2, a: 2 } }), "4 of 5 (a 2, b 2)");
+  for (const bad of [null, undefined, {}, { total: "x", gaps: {} }]) assert.match(bookingGapsNote(bad), /^unknown/);
+  const out = summarize({ users: [], sessions: [], subscriptions: [], funnel: [], bookingGaps: { total: 9, gaps: { transportation: 3 } } });
+  assert.match(out.notes, /spot pages without a booking step \(D1 visible spots, lib\/booking\/gyg rules\): 3 of 9 \(transportation 3\);/);
+  assert.doesNotMatch(summarize({ users: [], sessions: [], subscriptions: [], funnel: [] }).notes, /without a booking step/);
 });
