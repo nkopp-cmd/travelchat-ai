@@ -149,6 +149,7 @@ function WizardContent({
   const [isGenerating, setIsGenerating] = useState(false);
   const [progressMessage, setProgressMessage] = useState("");
   const stepScrollRef = useRef<HTMLDivElement | null>(null);
+  const previousStep = useRef(currentStep);
   const isLastStep = currentStep === totalSteps - 1;
   const templateApplied = Boolean(data.templateName);
   const compactTemplateFooter = templateApplied && currentStep === 0;
@@ -182,7 +183,10 @@ function WizardContent({
   }, [isGenerating]);
 
   useEffect(() => {
-    stepScrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
+    // The footer is fixed, so the visitor can change steps while scrolled below the wizard.
+    if (previousStep.current === currentStep) return;
+    previousStep.current = currentStep;
+    stepScrollRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [currentStep]);
 
   const runGenerate = async (input: WizardData) => {
