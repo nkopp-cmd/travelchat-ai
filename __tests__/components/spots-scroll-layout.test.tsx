@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import SpotsLayout from "@/app/spots/layout";
 import { MainContentShell } from "@/components/layout/main-content-shell";
 import { SpotsExplorer } from "@/components/spots/spots-explorer";
@@ -73,6 +73,8 @@ const currentFilters: SpotsFilterState = {
 };
 
 describe("spots scroll layout", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it("keeps one main landmark and lets the document scroll", () => {
     render(
       <MainContentShell>
@@ -96,7 +98,13 @@ describe("spots scroll layout", () => {
     );
   });
 
-  it("scrolls pagination against the results header's actual host", () => {
+  it.each([
+    { reducedMotion: false, behavior: "smooth" },
+    { reducedMotion: true, behavior: "instant" },
+  ])("scrolls pagination on the results header's actual host with $behavior motion", ({ reducedMotion, behavior }) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)" && reducedMotion,
+    }));
     const host = document.createElement("main");
     const container = document.createElement("div");
     const scrollTo = vi.fn();
@@ -133,7 +141,7 @@ describe("spots scroll layout", () => {
     expect(scrollTo).not.toHaveBeenCalled();
 
     rerender(explorer(2));
-    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 334, behavior: "smooth" });
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 334, behavior });
 
     rerender(explorer(1));
     expect(scrollTo).toHaveBeenCalledTimes(1);
