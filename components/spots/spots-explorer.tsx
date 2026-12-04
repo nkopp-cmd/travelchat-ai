@@ -187,9 +187,15 @@ export function SpotsExplorer({
     const handleFilterChange = useCallback(
         (key: keyof SpotsFilterState, value: string | number | null) => {
             if (key === "search" && value === null) resetSearch();
-            updateFilters({ [key]: value });
+            const updates: Partial<SpotsFilterState> = { [key]: value };
+            if (debouncedSearch.isPending()) {
+                // Submit the typed search with the filter before either navigation can replace the other.
+                debouncedSearch.cancel();
+                updates.search = searchValue || null;
+            }
+            updateFilters(updates);
         },
-        [resetSearch, updateFilters]
+        [debouncedSearch, resetSearch, searchValue, updateFilters]
     );
 
     /**
