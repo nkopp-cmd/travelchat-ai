@@ -190,7 +190,7 @@ export function StepDestination() {
         <h1 className="mb-1 text-xl font-bold text-foreground sm:mb-2 sm:text-2xl">Where to?</h1>
         <p className="text-sm text-muted-foreground sm:text-base">
           {data.templateName
-            ? "Confirm the suggested city or switch it before generating"
+            ? "Choose a city for this template"
             : multiMode
               ? "Pick 2 or more cities — we optimize the route for you"
               : "Pick a city to explore like a local"}
