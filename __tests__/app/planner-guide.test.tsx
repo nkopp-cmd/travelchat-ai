@@ -15,7 +15,7 @@ describe("PG1 planner guide (server-rendered under the wizard)", () => {
     const { container } = render(<PlannerGuide cities={cities} />);
     expect(container.querySelectorAll("h1")).toHaveLength(0);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Free trip planner for Asia");
-    expect(container.textContent).toContain("Tokyo, Seoul and Bangkok");
+    expect(container.textContent).toContain("Tokyo, Seoul, and Bangkok");
   });
 
   it("shows 5 FAQ items and the FAQPage schema carries the same text", () => {
@@ -39,8 +39,24 @@ describe("PG1 planner guide (server-rendered under the wizard)", () => {
     expect(text).toContain(`1 to ${PLANNER_MAX_DAYS} days`);
   });
 
-  it("falls back to a fixed city line when the catalog is missing", () => {
-    const { container } = render(<PlannerGuide cities={null} />);
-    expect(container.textContent).toContain("Seoul, Tokyo, Osaka, Bangkok, Singapore");
+  it("lists every destination in the FAQ when the catalog grows past eight cities", () => {
+    const catalog = [
+      ...cities,
+      ...["Singapore", "Taipei", "Hong Kong", "Osaka", "Kyoto", "Busan"].map((name) => ({
+        slug: name.toLowerCase().replaceAll(" ", "-"),
+        name,
+        emoji: "*",
+        spotCount: 80,
+        status: "available" as const,
+      })),
+    ];
+    const { container } = render(<PlannerGuide cities={catalog} />);
+    const answer = container.querySelectorAll("dd")[1]?.textContent;
+    for (const { name } of catalog) expect(answer).toContain(name);
+  });
+
+  it("points to the picker when the catalog is missing", () => {
+    render(<PlannerGuide cities={null} />);
+    expect(screen.getByText("Check the destination picker above for the cities you can plan.")).toBeTruthy();
   });
 });
