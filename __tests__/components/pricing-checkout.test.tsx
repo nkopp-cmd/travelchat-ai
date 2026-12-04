@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import fc from "fast-check";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ signedIn: false, authLoaded: true, subLoading: false, tier: "free", openCheckout: vi.fn(), toast: vi.fn(), track: vi.fn() }));
 vi.mock("@/lib/funnel-analytics", () => ({ trackFunnelStep: mocks.track }));
@@ -100,6 +100,21 @@ describe("pricing checkout intent", () => {
 });
 
 describe("/pricing subscribe flow", () => {
+  it("keeps billing controls disabled until the pricing UI is ready", () => {
+    const initial = document.createElement("div");
+    document.body.append(initial);
+    initial.innerHTML = renderToString(<PricingPage />);
+
+    expect(initial.querySelector<HTMLFieldSetElement>('fieldset[aria-label="Billing cycle"]')?.disabled).toBe(true);
+    expect(initial.querySelector('[data-testid="pricing-subscribe-pro"]')?.getAttribute("href"))
+      .toBe(checkoutSignUpUrl("pro", "monthly"));
+
+    render(<PricingPage />, { container: initial, hydrate: true });
+    expect((screen.getByRole("group", { name: "Billing cycle" }) as HTMLFieldSetElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
+    expect(screen.getByTestId("pricing-subscribe-pro").getAttribute("href")).toBe(checkoutSignUpUrl("pro", "yearly"));
+  });
+
   it("puts both planner upgrade links in the initial HTML, before React runs", async () => {
     mocks.authLoaded = false;
     mocks.subLoading = true;
