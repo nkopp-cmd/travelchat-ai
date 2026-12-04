@@ -582,6 +582,7 @@ export default async function SpotPage({
   const city = getSpotContextCity(spot);
   const citySlug = inferSpotCitySlug(spot);
   const knownCity = citySlug ? city : null; // address fallback is not a planner city
+  const cityHub = citySlug ? `/spots/city/${encodeURIComponent(citySlug)}` : null;
   const primaryArea = getPrimaryArea(spot.location.address, city);
   // SEO refresh FAQ: one visible answer per Search Console query (shared/seo/ARTICLE.md); never on a candidate preview.
   const faq = candidate ? undefined : spotSearchSnippet(spot.id)?.faq;
@@ -660,19 +661,19 @@ export default async function SpotPage({
         items={[
           { name: "Home", url: "/" },
           { name: "Spots", url: "/spots" },
-          ...(knownCity && citySlug ? [{ name: knownCity, url: `/spots/city/${citySlug}` }] : []),
+          ...(knownCity && cityHub ? [{ name: knownCity, url: cityHub }] : []),
           { name: spot.name, url: `/spots/${id}` },
         ]}
       />
 
       <div className="mx-auto max-w-5xl space-y-5 pb-4 animate-in fade-in duration-500 md:space-y-6">
         <Link
-          href="/spots"
+          href={cityHub ?? "/spots"}
           prefetch={false}
           className="inline-flex min-h-10 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to spots
+          <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+          {knownCity ? `Browse ${knownCity} spots` : "Browse all spots"}
         </Link>
 
         <VenueHeroPhoto name={spot.name} category={spot.category} />
@@ -783,8 +784,8 @@ export default async function SpotPage({
           <section className="space-y-3" aria-label="Nearby">
             <div className="flex items-end justify-between gap-3">
               <h2 className="text-xl font-bold text-foreground">Nearby</h2>
-              {citySlug ? (
-                <Link href={`/spots/city/${encodeURIComponent(citySlug)}`} className="text-sm font-semibold text-foreground hover:underline">
+              {cityHub ? (
+                <Link href={cityHub} className="text-sm font-semibold text-foreground hover:underline">
                   More in {city}
                 </Link>
               ) : null}
