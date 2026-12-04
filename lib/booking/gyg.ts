@@ -28,6 +28,17 @@ export function isGygSpotCategory(category?: string | null): boolean {
     return GYG_CATEGORY_WORDS.some((word) => text.includes(word));
 }
 
+/** Push UA1: a transport spot that is itself a ride people buy a ticket for (Peak Tram, Star Ferry). Whole words only. */
+const RIDE_NAME = /\b(tram|trams|tramway|tramways|ferry|cable car|ropeway|funicular|scenic railway|river cruise)\b/;
+/** A station, stop, terminal or pier is where a ride starts, not the ride; a public escalator or road link has no ticket. */
+const NOT_RIDE_NAME = /\b(station|stop|terminal|pier|link|escalator)\b/;
+
+export function isBookableRide(spot: { name?: string | null; category?: string | null }): boolean {
+    if (!(spot.category ?? "").toLowerCase().includes("transport")) return false;
+    const name = (spot.name ?? "").toLowerCase();
+    return RIDE_NAME.test(name) && !NOT_RIDE_NAME.test(name);
+}
+
 /** Search URL for one spot, or null when the spot is free, not a landmark type, or no partner id exists. */
 export function gygSpotSearchUrl(
     spot: { name?: string | null; category?: string | null; city?: string | null },
@@ -36,7 +47,7 @@ export function gygSpotSearchUrl(
     const name = spot.name?.trim();
     const city = spot.city?.trim();
     if (!partnerId || !name || !city) return null;
-    if (!isGygSpotCategory(spot.category)) return null;
+    if (!isGygSpotCategory(spot.category) && !isBookableRide(spot)) return null;
     if (isFreeStop({ name, category: spot.category?.toLowerCase() })) return null;
     const params = new URLSearchParams({ q: `${name} ${city}`, partner_id: partnerId, cmp: "localley-spot" });
     return `https://www.getyourguide.com/s/?${params.toString()}`;
@@ -67,7 +78,7 @@ export function gygFoodTourUrl(
 
 /** Spot category words for nightlife places (Push GD2) and outdoor places (Push GD3). */
 const NIGHT_CATEGORY_WORDS = ["nightlife", "bar", "pub", "club"];
-const OUTDOOR_CATEGORY_WORDS = ["outdoor", "nature", "hiking", "mountain", "island"];
+const OUTDOOR_CATEGORY_WORDS = ["outdoor", "nature", "hiking", "mountain", "island", "beach"];
 
 /** Push TG2: shops are free to enter, so the city shopping-tour search is the bookable step. Whole words only. */
 const SHOPPING_CATEGORY = /\b(shopping|shop|shops|boutique|fashion|mall|department store)\b/;
@@ -80,7 +91,8 @@ type GygCitySearchKind = "night" | "outdoor" | "shopping";
 /** City-wide search per spot kind: a nightlife spot or a trail has no ticket, so the city tour search fits it. */
 const CITY_SEARCH: Record<GygCitySearchKind, { matches: (category: string) => boolean; query: (city: string) => string; cmp: string; freeStopOk?: boolean }> = {
     night: { matches: (text) => NIGHT_CATEGORY_WORDS.some((word) => text.includes(word)), query: (city) => `${city} nightlife tour`, cmp: "localley-spot-night" },
-    outdoor: { matches: (text) => OUTDOOR_CATEGORY_WORDS.some((word) => text.includes(word)), query: (city) => `${city} day trip`, cmp: "localley-spot-outdoor" },
+    // Push UA1: a beach is a free stop, but the city day trip that goes there is a paid, bookable product.
+    outdoor: { matches: (text) => OUTDOOR_CATEGORY_WORDS.some((word) => text.includes(word)), query: (city) => `${city} day trip`, cmp: "localley-spot-outdoor", freeStopOk: true },
     // A shop is a free stop by design; the city shopping tour is still a paid, bookable product.
     shopping: { matches: (text) => SHOPPING_CATEGORY.test(text) && !NOT_SHOPPING_CATEGORY.test(text), query: (city) => `${city} shopping tour`, cmp: "localley-spot-shopping", freeStopOk: true },
 };

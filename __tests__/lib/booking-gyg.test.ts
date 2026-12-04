@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
+import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isBookableRide, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
 
 describe("gygPartnerId (booking plan B7)", () => {
   it("returns the real id and never the placeholder", () => {
@@ -219,3 +219,51 @@ describe("gygCitySearchUrl / gygSpotLink (Push GD1-GD3)", () => {
     );
   });
 });
+
+describe("isBookableRide / gygSpotLink (Push UA1)", () => {
+  it("gives a ride people buy a ticket for the named search", () => {
+    for (const [name, city] of [["Peak Tram", "Hong Kong"], ["Star Ferry", "Hong Kong"], ["Hong Kong Tramways", "Hong Kong"], ["Sagano Scenic Railway", "Kyoto"]]) {
+      const link = gygSpotLink({ name, category: "Transportation", city }, "AB12CDE");
+      expect(link?.kind).toBe("spot");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe(`${name} ${city}`);
+      expect(url.searchParams.get("cmp")).toBe("localley-spot");
+    }
+  });
+
+  it("gives stations, stops, terminals, piers, escalators and commuter lines no link", () => {
+    for (const name of ["Nankai Namba Station", "Sumiyoshi Taisha Tram Stop", "Changi Point Ferry Terminal", "Saphan Taksin Pier",
+      "Tuas Second Link", "Central–Mid-Levels Escalator", "Hankyu Railway", "Keihan Railway", "Taipei Main Station"]) {
+      expect(isBookableRide({ name, category: "Transportation" })).toBe(false);
+      expect(gygSpotLink({ name, category: "Transportation", city: "Osaka" }, "AB12CDE")).toBeNull();
+    }
+    // The ride words count only for a transport spot, never for a cafe named after a tram.
+    expect(isBookableRide({ name: "Tram Cafe", category: "Cafe" })).toBe(false);
+  });
+
+  it("gives a beach the city day-trip search, though a beach is a free stop", () => {
+    const link = gygSpotLink({ name: "Bangameori Beach", category: "Beach", city: "Seoul" }, "AB12CDE");
+    expect(link?.kind).toBe("outdoor");
+    const url = new URL(link!.url);
+    expect(url.searchParams.get("q")).toBe("Seoul day trip");
+    expect(url.searchParams.get("cmp")).toBe("localley-spot-outdoor");
+    expect(url.searchParams.get("q")).not.toContain("Bangameori");
+  });
+
+  it("property: a transport name with a station word never gets a link; with a ride word and no station word it does", () => {
+    fc.assert(
+      fc.property(
+        fc.stringMatching(/^[A-Z][a-z]{2,10}$/).filter((word) => !/^(station|stop|terminal|pier|link|escalator)$/i.test(word)),
+        fc.constantFrom("Tram", "Ferry", "Cable Car", "Ropeway", "Funicular", "Tramways"),
+        fc.constantFrom("Station", "Stop", "Terminal", "Pier", "Link", "Escalator"),
+        (place, ride, stopWord) => {
+          expect(gygSpotLink({ name: `${place} ${ride} ${stopWord}`, category: "Transportation", city: "Tokyo" }, "AB12CDE")).toBeNull();
+          const link = gygSpotLink({ name: `${place} ${ride}`, category: "Transportation", city: "Tokyo" }, "AB12CDE");
+          expect(link?.kind).toBe("spot");
+          expect(new URL(link!.url).searchParams.get("partner_id")).toBe("AB12CDE");
+        },
+      ),
+    );
+  });
+});
+
