@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -24,6 +24,10 @@ interface TemplatePickerProps {
 }
 
 type PaceFilter = "all" | ItineraryTemplate["pace"];
+
+const subscribeToClient = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 const paceLabels: Record<PaceFilter, string> = {
   all: "All",
@@ -53,6 +57,7 @@ export function TemplatePicker({ templates }: TemplatePickerProps) {
     templates[0];
   const [selectedId, setSelectedId] = useState(defaultTemplate?.id || "");
   const [paceFilter, setPaceFilter] = useState<PaceFilter>("all");
+  const paceControlsReady = useSyncExternalStore(subscribeToClient, getClientSnapshot, getServerSnapshot);
 
   const selectedTemplate =
     templates.find((template) => template.id === selectedId) || defaultTemplate;
@@ -95,10 +100,11 @@ export function TemplatePicker({ templates }: TemplatePickerProps) {
             <button
               key={pace}
               type="button"
+              disabled={!paceControlsReady}
               aria-pressed={paceFilter === pace}
               onClick={() => handlePaceFilterChange(pace)}
               className={cn(
-                "h-8 shrink-0 rounded-full px-3 text-xs font-semibold transition",
+                "h-8 shrink-0 rounded-full px-3 text-xs font-semibold transition disabled:opacity-70",
                 paceFilter === pace
                   ? " bg-primary text-primary-foreground"
                   : " bg-raised text-foreground hover:bg-raised",
