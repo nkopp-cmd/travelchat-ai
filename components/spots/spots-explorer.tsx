@@ -120,6 +120,7 @@ export function SpotsExplorer({
         const target = resultsTopRef.current;
         if (!target) return;
 
+        const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
         const scrollHost = target.closest<HTMLElement>("[data-main-scroll-host]");
         if (scrollHost instanceof HTMLElement) {
             const targetTop =
@@ -129,12 +130,12 @@ export function SpotsExplorer({
 
             scrollHost.scrollTo({
                 top: Math.max(targetTop - 16, 0),
-                behavior: "smooth",
+                behavior,
             });
             return;
         }
 
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.scrollIntoView({ behavior, block: "start" });
     }, [currentPage]);
 
     /**
