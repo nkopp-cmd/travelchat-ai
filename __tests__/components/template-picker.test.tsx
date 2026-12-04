@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { TemplatePicker, getTemplateUrl } from "@/components/templates/template-picker";
@@ -57,6 +58,26 @@ describe("getTemplateUrl", () => {
 });
 
 describe("TemplatePicker", () => {
+  it("disables the pace controls until hydration and keeps the planner links available", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(<TemplatePicker templates={templates} />);
+
+    const controls = within(within(container).getByRole("group", { name: "Travel pace" }));
+    expect(controls.getAllByRole("button").every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    expect(within(container).getByRole("link", { name: /Active Weekend/ }).getAttribute("href"))
+      .toBe(getTemplateUrl(templates[2]));
+
+    render(<TemplatePicker templates={templates} />, { container, hydrate: true });
+    const active = controls.getByRole<HTMLButtonElement>("button", { name: "Active" });
+    expect(active.disabled).toBe(false);
+    fireEvent.click(active);
+
+    expect(active.getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByTestId("template-mobile-cta")).getByRole("link").getAttribute("href"))
+      .toBe(getTemplateUrl(templates[2]));
+  });
+
   it("announces the selected pace when the filter changes", () => {
     render(<TemplatePicker templates={templates} />);
 
