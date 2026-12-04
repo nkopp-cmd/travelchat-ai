@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/client";
 import { Check, Crown, Loader2, Sparkles, Zap } from "@/components/ui/icons";
@@ -19,6 +19,9 @@ import { currentPagePath, signInGateHref } from "@/lib/auth/gate-href";
 const paidTiers = ["pro", "premium"] as const;
 type PaidTier = (typeof paidTiers)[number];
 const yearlySaving = maxYearlySavingPercent(paidTiers.map((tier) => TIER_CONFIGS[tier]));
+const subscribeToClient = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 const PLAN_COPY = {
     pro: {
@@ -56,6 +59,7 @@ const PLAN_COPY = {
 
 
 export function PricingPlans({ hero, initialPlannerLimit = null }: { hero: ReactNode; initialPlannerLimit?: PlannerLimitNotice | null }) {
+    const billingControlsReady = useSyncExternalStore(subscribeToClient, getClientSnapshot, getServerSnapshot);
     const [isYearly, setIsYearly] = useState(false);
     const [loadingTier, setLoadingTier] = useState<string | null>(null);
     const { isSignedIn } = useAuth();
@@ -188,7 +192,7 @@ export function PricingPlans({ hero, initialPlannerLimit = null }: { hero: React
                                     <p className="text-sm text-muted-foreground">Annual billing lowers the monthly equivalent.</p>
                                 </div>
                             </div>
-                            <div className="flex items-center justify-between rounded-lg bg-black/25 p-3">
+                            <fieldset aria-label="Billing cycle" disabled={!billingControlsReady} className="flex min-w-0 items-center justify-between rounded-lg bg-black/25 p-3 disabled:opacity-70">
                                 {/* Push BU3: each word sets its own cycle (a label for the switch only toggled it). */}
                                 <button
                                     type="button"
@@ -221,7 +225,7 @@ export function PricingPlans({ hero, initialPlannerLimit = null }: { hero: React
                                 >
                                     Yearly
                                 </button>
-                            </div>
+                            </fieldset>
                             {yearlySaving > 0 && (
                                 <p className="mt-3 text-sm text-foreground">Yearly plans save up to {yearlySaving}%.</p>
                             )}
