@@ -24,11 +24,14 @@ export function NewItineraryClient({ initialCities }: { initialCities: PlannerCi
   const rawDraft = useSyncExternalStore(subscribePlannerDraft, plannerDraftSnapshot, plannerDraftServerSnapshot);
   // Template data loads only for ?template= links (push CH1: ~3 KB gzip off the first screen).
   const templateId = plannerTemplateId(search);
-  const [findTemplate, setFindTemplate] = useState<TemplateLookup | null>(null);
+  const [findTemplate, setFindTemplate] = useState<TemplateLookup | null>();
   useEffect(() => {
-    if (!templateId || findTemplate) return;
+    if (!templateId || findTemplate !== undefined) return;
     let live = true;
-    import("@/lib/templates").then((m) => { if (live) setFindTemplate(() => m.getTemplateById); });
+    import("@/lib/templates").then(
+      (module) => { if (live) setFindTemplate(() => module.getTemplateById); },
+      () => { if (live) setFindTemplate(null); },
+    );
     return () => { live = false; };
   }, [templateId, findTemplate]);
   // The Stripe return notice loads only for ?payment=success (push CH1). Latched: it drops the param itself.
@@ -40,8 +43,9 @@ export function NewItineraryClient({ initialCities }: { initialCities: PlannerCi
     import("@/components/itineraries/planner-paid-return").then((m) => { if (live) setPaidReturn(() => m.PlannerPaidReturn); });
     return () => { live = false; };
   }, [paymentReturn, PaidReturn]);
-  const templatePending = Boolean(templateId) && !findTemplate;
+  const templatePending = Boolean(templateId) && findTemplate === undefined;
   const { resume, restored, initialData, initialStep } = useMemo(() => {
+    if (templatePending) return plannerStartFromQuery("", null);
     const start = plannerStartFromQuery(search, rawDraft, Date.now(), findTemplate ?? undefined);
     const city = start.initialData.city;
     const name = initialCities && city ? plannerCityName(initialCities, city) : undefined;
@@ -54,13 +58,17 @@ export function NewItineraryClient({ initialCities }: { initialCities: PlannerCi
       if (!resumeWithoutCatalog) start.initialStep = 0;
     }
     return start;
-  }, [search, rawDraft, findTemplate, initialCities]);
+  }, [search, rawDraft, findTemplate, initialCities, templatePending]);
 
   return <>
     {PaidReturn && <PaidReturn />}
     {resume && <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
       {restored ? "Your trip inputs are restored. Review them before continuing." : "No current saved inputs. Start a new plan."}
     </p>}
-    {templatePending ? <div className="min-h-[60vh]" aria-busy="true" /> : <ItineraryWizard key={`${restored?.savedAt ?? "new"}${wizardKey}`} initialData={initialData} initialStep={initialStep} initialCities={initialCities} />}
+    <div aria-busy={templatePending || undefined}>
+      <div inert={templatePending || undefined}>
+        <ItineraryWizard key={templatePending ? "new" : `${restored?.savedAt ?? "new"}${wizardKey}`} initialData={initialData} initialStep={initialStep} initialCities={initialCities} />
+      </div>
+    </div>
   </>;
 }
