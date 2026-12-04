@@ -57,6 +57,9 @@ jobs:
         run: |
           /home/dev/projects/CyberLink/shared/scripts/run-heavy.sh bash -lc '
             set -e
+            npm_cache_dir=$(mktemp -d "$RUNNER_TEMP/localley-npm.XXXXXX")
+            trap "rm -rf -- \"$npm_cache_dir\"" EXIT
+            export npm_config_cache="$npm_cache_dir"
             npm ci --ignore-scripts
             node scripts/check-borderless.mjs
             node --test scripts/check-embedded-borders.checks.mjs

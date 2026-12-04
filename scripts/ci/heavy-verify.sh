@@ -1303,6 +1303,11 @@ rm -rf "$log_dir" && mkdir -p "$log_dir"
 
 started=$(date +%s)
 if [[ "${HEAVY_VERIFY_SKIP_INSTALL:-}" != "1" ]]; then
+  if [[ -n "${RUNNER_TEMP:-}" ]]; then
+    npm_cache_dir=$(mktemp -d "$RUNNER_TEMP/localley-npm.XXXXXX") || exit $?
+    trap 'rm -rf -- "$npm_cache_dir"' EXIT
+    export npm_config_cache="$npm_cache_dir"
+  fi
   npm ci --prefer-offline --no-audit --no-fund || exit $?
 fi
 echo "install: $(( $(date +%s) - started )) s"
