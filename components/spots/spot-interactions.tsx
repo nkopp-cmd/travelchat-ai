@@ -77,17 +77,17 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
                     url: shareUrl,
                 });
 
-                // Award XP for sharing
-                await fetch("/api/gamification/award", {
+                const reward = isSignedIn ? await fetch("/api/gamification/award", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ action: "share", spotId }),
-                });
+                }).then((response) => response.ok ? response.json() : null).catch(() => null) : null;
 
-                toast({
-                    title: "Shared successfully!",
-                    description: "+10 XP earned for sharing",
-                });
+                if (typeof reward?.xpAwarded === "number" && reward.xpAwarded > 0) {
+                    toast({ title: "Shared successfully!", description: `+${reward.xpAwarded} XP earned for sharing` });
+                } else {
+                    toast({ title: "Shared successfully!" });
+                }
             } else {
                 // Fallback: copy to clipboard
                 await navigator.clipboard.writeText(shareUrl);

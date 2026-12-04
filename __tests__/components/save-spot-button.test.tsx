@@ -24,6 +24,7 @@ vi.mock("@/hooks/use-toast", () => ({
 
 describe("SpotInteractions sharing", () => {
   beforeEach(() => {
+    mockToast.mockClear();
     mockUseUser.mockReturnValue({ isLoaded: true, isSignedIn: false });
   });
 
@@ -51,6 +52,34 @@ describe("SpotInteractions sharing", () => {
         url: "https://www.localley.io/spots/spot-ladrio",
       });
       await waitFor(() => expect(screen.getByLabelText("Share LADRIO").getAttribute("aria-busy")).toBe("false"));
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockToast).toHaveBeenCalledExactlyOnceWith({ title: "Shared successfully!" });
+    } finally {
+      Reflect.deleteProperty(navigator, "share");
+      fetchMock.mockRestore();
+    }
+  });
+
+  it.each([
+    { status: 200, body: { xpAwarded: 7 }, description: "+7 XP earned for sharing" },
+    { status: 503, body: {}, description: undefined },
+    { status: null, body: {}, description: undefined },
+  ])("reports native share success when the award response status is $status", async ({ status, body, description }) => {
+    mockUseUser.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    Object.defineProperty(navigator, "share", { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
+    const fetchMock = vi.spyOn(global, "fetch").mockImplementation(async (url) => {
+      if (url !== "/api/gamification/award") return Response.json({ saved: false });
+      if (status === null) throw new TypeError("Network failure");
+      return Response.json(body, { status });
+    });
+    try {
+      render(<SpotInteractions spotId="spot-ladrio" spotName="LADRIO" />);
+      fireEvent.click(screen.getByLabelText("Share LADRIO"));
+
+      await waitFor(() => expect(mockToast).toHaveBeenCalledExactlyOnceWith(
+        description ? { title: "Shared successfully!", description } : { title: "Shared successfully!" },
+      ));
+      expect(fetchMock).toHaveBeenCalledWith("/api/gamification/award", expect.objectContaining({ method: "POST" }));
     } finally {
       Reflect.deleteProperty(navigator, "share");
       fetchMock.mockRestore();
