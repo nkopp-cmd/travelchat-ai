@@ -13,17 +13,17 @@ import type { PlannerCity } from "@/lib/cities-catalog";
 import { WizardProgress } from "./wizard-progress";
 import { StepDestination } from "./step-destination";
 
-// Push CH1: the first screen is step 0 (city list). Steps 1-3 (Radix Slider, date range, preference
-// lists) and the wait screen load as their own chunks, fetched when the browser is idle after the
-// first paint, so a ?city= link that opens at step 1 and the Next click find them ready.
-const loadDuration = () => import("./step-duration").then((m) => m.StepDuration);
-const loadInterests = () => import("./step-interests").then((m) => m.StepInterests);
-const loadPreferences = () => import("./step-preferences").then((m) => m.StepPreferences);
-const loadGenerating = () => import("./generating-screen").then((m) => m.GeneratingScreen);
-const StepDuration = dynamic(loadDuration);
-const StepInterests = dynamic(loadInterests);
-const StepPreferences = dynamic(loadPreferences);
-const GeneratingScreen = dynamic(loadGenerating);
+// The city picker is the first screen. Load the later steps and the wait screen when displayed.
+function LoadingTripOptions() {
+  return <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Loading trip options…</p>;
+}
+
+const StepDuration = dynamic(() => import("./step-duration").then((m) => m.StepDuration), { loading: LoadingTripOptions });
+const StepInterests = dynamic(() => import("./step-interests").then((m) => m.StepInterests), { loading: LoadingTripOptions });
+const StepPreferences = dynamic(() => import("./step-preferences").then((m) => m.StepPreferences), { loading: LoadingTripOptions });
+const GeneratingScreen = dynamic(() => import("./generating-screen").then((m) => m.GeneratingScreen), {
+  loading: () => <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Preparing your trip…</p>,
+});
 
 // Push CH1: the footer used <Button> (cn -> tailwind-merge, ~8 KB gzip + Radix Slot) on the planner first screen.
 // These are the twMerge results of buttonVariants + the old className overrides, written out without conflicts.
@@ -31,9 +31,6 @@ const FOOTER_BASE =
   "items-center justify-center gap-2 whitespace-normal rounded-md font-medium transition-all disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] min-h-11 py-2 has-[>svg]:px-3";
 const FOOTER_OUTLINE = `${FOOTER_BASE} h-10 sm:h-11 disabled:opacity-50 bg-secondary text-foreground hover:bg-raised hover:text-accent-foreground`;
 
-export function preloadLaterSteps() {
-  return Promise.all([loadDuration(), loadInterests(), loadPreferences(), loadGenerating()]);
-}
 import { getErrorMessage } from "@/lib/error-utils";
 import { PLANNER_RESUME_PATH, savePlannerDraft } from "@/lib/trips/planner-draft";
 
@@ -420,10 +417,6 @@ export function resetPlannerStartForTest() { plannerStartTracked = false; }
 export function ItineraryWizard({ initialData, initialStep, initialCities = null }: ItineraryWizardProps) {
   const router = useRouter();
   const { toast } = useToast();
-  useEffect(() => {
-    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1));
-    idle(() => { void preloadLaterSteps().catch(() => undefined); });
-  }, []);
 
   // Failures throw to the wizard footer, which shows the toast with a Try again action.
   const handleGenerate = async (data: WizardData) => {
