@@ -86,16 +86,6 @@ export function SpotsExplorer({
     const pendingResultsPage = useRef<number | null>(null);
     const requestedView = searchParams.get("view");
     const viewMode = requestedView === "map" || requestedView === "list" ? requestedView : "grid";
-    const setViewMode = (view: SpotsView) => {
-        pendingResultsPage.current = null;
-        storeView(view);
-        const params = new URLSearchParams(searchParams.toString());
-        if (view === "grid") params.delete("view");
-        else params.set("view", view);
-        startTransition(() => {
-            router.push(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
-        });
-    };
     // A bare /spots opens in the last chosen view; an explicit ?view= always wins (and is remembered).
     useEffect(() => {
         if (requestedView) {
@@ -179,6 +169,31 @@ export function SpotsExplorer({
     const debouncedSearch = useDebouncedCallback((value: string) => {
         updateFilters({ search: value || null });
     }, 300);
+    // Send pending text with a navigation so the two URL updates cannot replace each other.
+    const takePendingSearch = useCallback(() => {
+        if (!debouncedSearch.isPending()) return undefined;
+        debouncedSearch.cancel();
+        return searchValue || null;
+    }, [debouncedSearch, searchValue]);
+
+    const setViewMode = (view: SpotsView) => {
+        pendingResultsPage.current = null;
+        storeView(view);
+        const params = new URLSearchParams(searchParams.toString());
+        if (view === "grid") params.delete("view");
+        else params.set("view", view);
+
+        const search = takePendingSearch();
+        if (search !== undefined) {
+            if (search === null) params.delete("search");
+            else params.set("search", search);
+            params.delete("page");
+        }
+
+        startTransition(() => {
+            router.push(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
+        });
+    };
     const resetSearch = useCallback(() => {
         debouncedSearch.cancel();
         setSearchValue("");
@@ -188,14 +203,11 @@ export function SpotsExplorer({
         (key: keyof SpotsFilterState, value: string | number | null) => {
             if (key === "search" && value === null) resetSearch();
             const updates: Partial<SpotsFilterState> = { [key]: value };
-            if (debouncedSearch.isPending()) {
-                // Submit the typed search with the filter before either navigation can replace the other.
-                debouncedSearch.cancel();
-                updates.search = searchValue || null;
-            }
+            const search = takePendingSearch();
+            if (search !== undefined) updates.search = search;
             updateFilters(updates);
         },
-        [debouncedSearch, resetSearch, searchValue, updateFilters]
+        [resetSearch, takePendingSearch, updateFilters]
     );
 
     /**
