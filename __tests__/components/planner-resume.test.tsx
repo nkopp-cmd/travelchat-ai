@@ -1,14 +1,18 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { savePlannerDraft, PLANNER_DRAFT_TTL } from "@/lib/trips/planner-draft";
 import type { WizardData } from "@/components/itineraries/wizard/wizard-context";
 
-const state = vi.hoisted(() => ({ query: "" }));
+const state = vi.hoisted(() => ({ query: "", releaseTemplates: undefined as (() => void) | undefined }));
 vi.mock("@/lib/funnel-analytics", () => ({ trackFunnelStep: vi.fn(), funnelSource: () => "direct", clientNavLanding: () => "" }));
 vi.mock("@/components/itineraries/wizard", () => ({
   ItineraryWizard: (props: unknown) => <pre data-testid="wizard-inputs">{JSON.stringify(props)}</pre>,
 }));
+vi.mock("@/lib/templates", async (importOriginal) => {
+  await new Promise<void>((resolve) => { state.releaseTemplates = resolve; });
+  return importOriginal();
+});
 import { NewItineraryClient } from "@/app/itineraries/new/planner-client";
 
 // The planner reads its query from the browser URL (server HTML is the plain planner).
@@ -56,6 +60,23 @@ describe("explicit planner resume", () => {
     state.query = "city=Seoul&days=2";
     render(<NewItineraryPage />);
     expect(props()).toMatchObject({ initialData: { city: "Seoul", days: 2 }, initialStep: 0 });
+  });
+  it("keeps the picker in place while loading template defaults", async () => {
+    state.query = "template=weekend-getaway&city=Kyoto";
+    render(<NewItineraryPage />);
+    const picker = screen.getByTestId("wizard-inputs");
+    expect(props()).toMatchObject({ initialData: {}, initialStep: 0 });
+    expect(picker.closest("[inert]")).not.toBeNull();
+    expect(picker.closest('[aria-busy="true"]')).not.toBeNull();
+
+    await waitFor(() => expect(state.releaseTemplates).toBeDefined());
+    state.releaseTemplates?.();
+
+    await waitFor(() => expect(props()).toMatchObject({
+      initialData: { city: "Kyoto", days: 2, pace: "relaxed", templateName: "Weekend Getaway" },
+      initialStep: 0,
+    }));
+    expect(screen.getByTestId("wizard-inputs").closest("[inert], [aria-busy]")).toBeNull();
   });
   it("ignores a malformed spot reference without importing it into inputs", () => {
     state.query = "city=Seoul&spot=..%2Fprivate";
