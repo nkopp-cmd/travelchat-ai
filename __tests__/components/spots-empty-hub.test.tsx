@@ -41,6 +41,7 @@ describe("empty city hub (Push FI1)", () => {
     render(explorer(0, filters(), "Penang"));
     expect(screen.getByRole("heading", { level: 2, name: "Plan your days in Penang" })).toBeTruthy();
     expect(screen.queryByText("No spots found")).toBeNull();
+    expect(screen.queryByTestId("spots-mobile-clear-filters")).toBeNull();
     expect(screen.queryByText(/adjusting your filters/)).toBeNull();
     expect(screen.getByRole("link", { name: "Plan a free trip" }).getAttribute("href")).toBe("/itineraries/new");
     expect(screen.getByRole("link", { name: "Browse all spots" }).getAttribute("href")).toBe("/spots");
@@ -72,6 +73,7 @@ describe("empty city hub (Push FI1)", () => {
   it.each([
     ["Clear all filters", undefined, "/spots?view=list"],
     ["Clear Penang filters", "Penang", "/spots/city/penang?view=list"],
+    ["Clear filters", "Penang", "/spots/city/penang?view=list"],
     ["Remove search filter", "Penang", "/spots/city/penang?view=list"],
   ] as const)("cancels a pending search when using %s", (label, city, destination) => {
     vi.useFakeTimers();

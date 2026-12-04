@@ -207,10 +207,14 @@ export function SpotsExplorer({
      */
     const clearFilters = useCallback(() => {
         resetSearch();
+        if (hubCityName) {
+            updateFilters({ category: null, score: null, search: null, sortBy: "score" });
+            return;
+        }
         startTransition(() => {
             router.push(viewMode === "grid" ? "/spots" : `/spots?view=${viewMode}`, { scroll: false });
         });
-    }, [resetSearch, router, viewMode]);
+    }, [hubCityName, resetSearch, router, updateFilters, viewMode]);
 
     const hasActiveFilters =
         currentFilters.city ||
@@ -236,6 +240,7 @@ export function SpotsExplorer({
                 className={cn(mapOverlay && "max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:top-[var(--ll-topbar-height)] max-lg:z-[41] max-lg:px-3 max-lg:pt-2 max-lg:[&_button]:pointer-events-auto max-lg:[&_input]:pointer-events-auto max-lg:[&_select]:pointer-events-auto max-lg:[&_[role=group]]:pointer-events-auto max-lg:[&>*]:mb-2")}>
                 <SpotsFilterBar
                     overMap={mapOverlay}
+                    cityIsScope={Boolean(hubCityName)}
                     filterOptions={filterOptions}
                     currentFilters={currentFilters}
                     searchValue={searchValue}
@@ -405,14 +410,7 @@ export function SpotsExplorer({
                                 </p>
                                 <Button
                                     variant="outline"
-                                    onClick={() => {
-                                        if (hubCityName) {
-                                            resetSearch();
-                                            updateFilters({ category: null, score: null, search: null, sortBy: "score" });
-                                        } else {
-                                            clearFilters();
-                                        }
-                                    }}
+                                    onClick={clearFilters}
                                 >
                                     {hubCityName ? `Clear ${hubCityName} filters` : "Clear all filters"}
                                 </Button>

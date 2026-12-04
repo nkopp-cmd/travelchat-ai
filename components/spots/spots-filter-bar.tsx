@@ -102,6 +102,7 @@ interface SpotsFilterBarProps {
   ) => void;
   onClearFilters: () => void;
   isPending: boolean;
+  cityIsScope?: boolean;
   /** The bar floats over the phone/tablet map: start collapsed and keep the toggle up to lg, so the map stays visible. */
   overMap?: boolean;
 }
@@ -114,6 +115,7 @@ export function SpotsFilterBar({
   onFilterChange,
   onClearFilters,
   isPending,
+  cityIsScope = false,
   overMap = false,
 }: SpotsFilterBarProps) {
   const [showMobileFilters, setShowMobileFilters] = useState(
@@ -153,12 +155,14 @@ export function SpotsFilterBar({
     [currentFilters, onFilterChange],
   );
 
-  const hasActiveFilters =
-    currentFilters.city ||
-    currentFilters.category ||
-    currentFilters.score ||
-    currentFilters.search ||
-    currentFilters.sortBy !== "score";
+  const hasFiltersToClear = Boolean(
+    (!cityIsScope && currentFilters.city) ||
+      currentFilters.category ||
+      currentFilters.score ||
+      currentFilters.search ||
+      currentFilters.sortBy !== "score",
+  );
+  const hasActiveFilters = Boolean(currentFilters.city) || hasFiltersToClear;
 
   const advancedFilterCount = [
     currentFilters.city,
@@ -300,7 +304,7 @@ export function SpotsFilterBar({
         className={cn(
           "grid min-w-0 items-center gap-2",
           "md:hidden",
-          hasActiveFilters
+          hasFiltersToClear
             ? "grid-cols-[minmax(0,1fr)_2.25rem]"
             : "grid-cols-1",
         )}
@@ -328,7 +332,7 @@ export function SpotsFilterBar({
             </span>
           )}
         </Button>
-        {hasActiveFilters && (
+        {hasFiltersToClear && (
           <Button
             type="button"
             variant="ghost"
@@ -398,7 +402,7 @@ export function SpotsFilterBar({
         />
 
         {/* Clear Filters */}
-        {hasActiveFilters && (
+        {hasFiltersToClear && (
           <Button
             variant="ghost"
             size="sm"
