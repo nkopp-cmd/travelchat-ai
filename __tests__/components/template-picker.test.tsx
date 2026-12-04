@@ -109,6 +109,12 @@ describe("TemplatePicker", () => {
       "bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]",
     );
     expect(screen.getByTestId("template-mobile-cta").className).toContain(
+      "md:bottom-0",
+    );
+    expect(screen.getByTestId("template-mobile-cta").className).toContain(
+      "md:pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]",
+    );
+    expect(screen.getByTestId("template-mobile-cta").className).toContain(
       "lg:hidden",
     );
   });

@@ -131,7 +131,7 @@ export function TemplatePicker({ templates }: TemplatePickerProps) {
       </div>
 
       <div
-        className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-40 bg-surface px-3 py-2 shadow-[0_-16px_34px_rgba(0,0,0,0.34)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-40 bg-surface px-3 py-2 shadow-[0_-16px_34px_rgba(0,0,0,0.34)] backdrop-blur-xl md:bottom-0 md:pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] lg:hidden"
         data-testid="template-mobile-cta"
       >
         <div className="mx-auto flex max-w-2xl items-center gap-2">
