@@ -34,6 +34,27 @@ describe("one-tap free plan (push N, 2026-11-15)", () => {
   beforeEach(() => { localStorage.clear(); nav.push.mockReset(); Element.prototype.scrollTo = () => {}; });
   afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 
+  it("brings the wizard step into view on Customize and Back", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      render(<ItineraryWizard initialCities={cities} />);
+      expect(scroll).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: /Tokyo/ }));
+      expect(scroll).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+      await screen.findByRole("heading", { name: "Trip details" });
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "start", behavior: "instant" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByRole("heading", { name: "Where to?" })).not.toBeNull();
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
   it("posts generate once with the tapped city and 3 days, then opens the preview; a double tap posts once", async () => {
     const generateCalls = stubGenerate();
     render(<ItineraryWizard initialCities={cities} />);
