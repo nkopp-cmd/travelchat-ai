@@ -97,8 +97,6 @@ describe("spots scroll layout", () => {
   });
 
   it("scrolls pagination against the results header's actual host", () => {
-    vi.useFakeTimers();
-
     const host = document.createElement("main");
     const container = document.createElement("div");
     const scrollTo = vi.fn();
@@ -110,18 +108,19 @@ describe("spots scroll layout", () => {
     host.appendChild(container);
     document.body.appendChild(host);
 
-    render(
+    const explorer = (page: number) => (
       <SpotsExplorer
         initialSpots={[{ id: "spot-1" } as Spot]}
         totalCount={48}
-        currentPage={1}
+        currentPage={page}
         pageSize={24}
         hasMore
         filterOptions={filterOptions}
-        currentFilters={currentFilters}
-      />,
-      { container },
+        currentFilters={{ ...currentFilters, page }}
+        cards={null}
+      />
     );
+    const { rerender } = render(explorer(1), { container });
 
     // Card titles are h3: the result count is the h2 above them (Push AI4, axe heading-order).
     expect(screen.getByRole("heading", { level: 2, name: "48 spots" })).toBeTruthy();
@@ -130,12 +129,15 @@ describe("spots scroll layout", () => {
       ({ top: 300, right: 500, bottom: 340, left: 0, width: 500, height: 40, x: 0, y: 300, toJSON: () => ({}) });
 
     fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
-    vi.advanceTimersByTime(80);
-
     expect(routerPush).toHaveBeenCalledWith("/spots?page=2", { scroll: false });
-    expect(scrollTo).toHaveBeenCalledWith({ top: 334, behavior: "smooth" });
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    rerender(explorer(2));
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 334, behavior: "smooth" });
+
+    rerender(explorer(1));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
 
     host.remove();
-    vi.useRealTimers();
   });
 });

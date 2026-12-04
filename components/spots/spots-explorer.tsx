@@ -83,9 +83,11 @@ export function SpotsExplorer({
         return () => window.clearTimeout(timeoutId);
     }, [currentFilters.search]);
 
+    const pendingResultsPage = useRef<number | null>(null);
     const requestedView = searchParams.get("view");
     const viewMode = requestedView === "map" || requestedView === "list" ? requestedView : "grid";
     const setViewMode = (view: SpotsView) => {
+        pendingResultsPage.current = null;
         storeView(view);
         const params = new URLSearchParams(searchParams.toString());
         if (view === "grid") params.delete("view");
@@ -112,7 +114,9 @@ export function SpotsExplorer({
     const resultsTopRef = useRef<HTMLDivElement | null>(null);
     const filtersRef = useRef<HTMLDivElement | null>(null);
 
-    const scrollResultsIntoView = useCallback(() => {
+    useEffect(() => {
+        if (pendingResultsPage.current !== currentPage) return;
+        pendingResultsPage.current = null;
         const target = resultsTopRef.current;
         if (!target) return;
 
@@ -131,7 +135,7 @@ export function SpotsExplorer({
         }
 
         target.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, []);
+    }, [currentPage]);
 
     /**
      * Update URL with new filter values
@@ -139,6 +143,7 @@ export function SpotsExplorer({
      */
     const updateFilters = useCallback(
         (updates: Partial<SpotsFilterState>) => {
+            pendingResultsPage.current = updates.page ?? null;
             // Push FF1: the city of a hub lives in the path; a city change moves to that hub path (or back to /spots).
             const params = listingParams(pathname, searchParams.toString());
 
@@ -192,9 +197,8 @@ export function SpotsExplorer({
     const handlePageChange = useCallback(
         (page: number) => {
             updateFilters({ page });
-            window.setTimeout(scrollResultsIntoView, 80);
         },
-        [scrollResultsIntoView, updateFilters]
+        [updateFilters]
     );
 
     const pageHref = useCallback(
@@ -207,6 +211,7 @@ export function SpotsExplorer({
      */
     const clearFilters = useCallback(() => {
         resetSearch();
+        pendingResultsPage.current = null;
         if (hubCityName) {
             updateFilters({ category: null, score: null, search: null, sortBy: "score" });
             return;
