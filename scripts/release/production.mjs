@@ -24,6 +24,7 @@ const CACHE_FRONT = "localley-cache-front";
 const RUN_HEAVY = "/home/dev/projects/CyberLink/shared/scripts/run-heavy.sh";
 const STATE = path.resolve(".release");
 const ASSETS = path.resolve(".open-next/assets");
+const VERSION_ASSET = path.join(ASSETS, "api/version");
 const STATIC = path.join(ASSETS, "_next/static");
 const OWN_STATIC = path.join(STATE, "static-own");
 const PROBE = path.join(STATE, "carried-probe.txt");
@@ -91,6 +92,7 @@ async function deployCacheFront(originVersion) {
 }
 
 if (!/^[0-9a-f]{40}$/.test(sha)) fail("release sha missing or invalid");
+const versionJson = JSON.stringify({ sha });
 
 // Public build-time values (inlined into the browser bundle). The lane passes them from
 // ~/secrets/keys.env (names in shared/config/gravity-releases.json); none are committed.
@@ -113,6 +115,9 @@ if (stage === "build") {
   for (let attempt = 1; ; attempt++) {
     const result = run(existsSync(RUN_HEAVY) ? [RUN_HEAVY, "npm", "run", "cf:build"] : ["npm", "run", "cf:build"], { env });
     if (result.status === 0) {
+      // The public probe travels with the Worker version and does not have to start an isolate.
+      mkdirSync(path.dirname(VERSION_ASSET), { recursive: true });
+      writeFileSync(VERSION_ASSET, versionJson);
       // Keep this build's own chunks for the archive (written after a confirmed promote), then add the live release's.
       try {
         rmSync(OWN_STATIC, { recursive: true, force: true });
@@ -136,6 +141,9 @@ if (stage === "build") {
 }
 
 if (stage === "deploy") {
+  if (!existsSync(VERSION_ASSET) || readFileSync(VERSION_ASSET, "utf8") !== versionJson) {
+    fail("version asset does not match release sha. Run the build stage for this commit first");
+  }
   mkdirSync(STATE, { recursive: true });
   const before = await activeVersions();
   if (before.length !== 1 || before[0].percentage !== 100) fail("production is not on one version at 100 %; refusing");
@@ -194,7 +202,7 @@ if (stage === "deploy") {
   const liveSha = await waitForLiveSha(`${SITE}/api/version`, sha);
   (liveSha.live ? console.log : console.warn)(`[release] live sha ${JSON.stringify(liveSha)}`);
   // Warm the new version's isolates before the lane's smoke + perf check (cold start 1-1.6 s; b0c5c51). Warning only.
-  const warm = await warmUp([`${SITE}/api/version`], { expectedSha: sha });
+  const warm = await warmUp([`${SITE}/_localley/runtime-version`], { expectedSha: sha });
   (warm.warm ? console.log : console.warn)(`[release] warm-up ${JSON.stringify(warm)}`);
   // Push BF4: tell IndexNow about new / changed sitemap URLs (max 1 POST). Warning only, 60 s cap: never fails a release.
   const indexnow = await Promise.race([runIndexNow(),

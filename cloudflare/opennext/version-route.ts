@@ -1,14 +1,12 @@
 /**
- * /api/version answered in the Worker entry, before the OpenNext handler.
- *
- * The Gravity release lane smokes and perf-checks this URL right after promote. Through Next.js it paid routing,
- * middleware and the route module on partly warm isolates (de11d33 lane: warm TTFB 285 ms, budget 200 ms). The
- * sha comes from the BUILD_SHA Worker var that scripts/release/production.mjs sets at upload, the same value the
- * Next route (app/api/version, kept for local dev) reads. Same body and headers as that route.
+ * Production serves /api/version from the selected Worker version's static assets.
+ * The release warms actual isolates through /_localley/runtime-version. For
+ * builds without the static asset, this also answers /api/version.
  */
 export function versionResponse(request: Request, buildSha: string | undefined): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
-  if (new URL(request.url).pathname !== "/api/version") return null;
+  const pathname = new URL(request.url).pathname;
+  if (pathname !== "/api/version" && pathname !== "/_localley/runtime-version") return null;
   const body = request.method === "HEAD" ? null : JSON.stringify({ sha: buildSha ?? null });
   return new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }

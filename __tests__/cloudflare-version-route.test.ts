@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { versionResponse } from "@/cloudflare/opennext/version-route";
 
 describe("versionResponse (Worker entry /api/version)", () => {
-  it("returns the build sha as JSON, never cached", async () => {
-    const out = versionResponse(new Request("https://www.localley.io/api/version"), "de11d33");
+  it.each(["/api/version", "/_localley/runtime-version"])("returns the uncached build sha at %s", async (path) => {
+    const out = versionResponse(new Request(`https://www.localley.io${path}`), "de11d33");
     expect(out?.status).toBe(200);
     expect(out?.headers.get("cache-control")).toBe("no-store");
     expect(out?.headers.get("content-type")).toBe("application/json");
