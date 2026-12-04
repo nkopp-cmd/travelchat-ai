@@ -231,8 +231,8 @@ describe("isBookableRide / gygSpotLink (Push UA1)", () => {
     }
   });
 
-  it("gives stations, stops, terminals, piers, escalators and commuter lines no link", () => {
-    for (const name of ["Nankai Namba Station", "Sumiyoshi Taisha Tram Stop", "Changi Point Ferry Terminal", "Saphan Taksin Pier",
+  it("gives stations, stops, escalators and commuter lines no link", () => {
+    for (const name of ["Nankai Namba Station", "Sumiyoshi Taisha Tram Stop",
       "Tuas Second Link", "Central–Mid-Levels Escalator", "Hankyu Railway", "Keihan Railway", "Taipei Main Station"]) {
       expect(isBookableRide({ name, category: "Transportation" })).toBe(false);
       expect(gygSpotLink({ name, category: "Transportation", city: "Osaka" }, "AB12CDE")).toBeNull();
@@ -250,14 +250,16 @@ describe("isBookableRide / gygSpotLink (Push UA1)", () => {
     expect(url.searchParams.get("q")).not.toContain("Bangameori");
   });
 
-  it("property: a transport name with a station word never gets a link; with a ride word and no station word it does", () => {
+  it("property: a transport name with a station word never gets the named ride search; with a ride word and no station word it does", () => {
     fc.assert(
       fc.property(
         fc.stringMatching(/^[A-Z][a-z]{2,10}$/).filter((word) => !/^(station|stop|terminal|pier|link|escalator)$/i.test(word)),
         fc.constantFrom("Tram", "Ferry", "Cable Car", "Ropeway", "Funicular", "Tramways"),
         fc.constantFrom("Station", "Stop", "Terminal", "Pier", "Link", "Escalator"),
         (place, ride, stopWord) => {
-          expect(gygSpotLink({ name: `${place} ${ride} ${stopWord}`, category: "Transportation", city: "Tokyo" }, "AB12CDE")).toBeNull();
+          // Push UA3: "Ferry Pier" / "Ferry Terminal" get the city boat tour instead; never the named ride search.
+          expect(gygSpotLink({ name: `${place} ${ride} ${stopWord}`, category: "Transportation", city: "Tokyo" }, "AB12CDE")?.kind ?? null).not.toBe("spot");
+          expect(isBookableRide({ name: `${place} ${ride} ${stopWord}`, category: "Transportation" })).toBe(false);
           const link = gygSpotLink({ name: `${place} ${ride}`, category: "Transportation", city: "Tokyo" }, "AB12CDE");
           expect(link?.kind).toBe("spot");
           expect(new URL(link!.url).searchParams.get("partner_id")).toBe("AB12CDE");
@@ -267,3 +269,40 @@ describe("isBookableRide / gygSpotLink (Push UA1)", () => {
   });
 });
 
+
+describe("gygSpotLink boat tour for piers and ferry terminals (Push UA3)", () => {
+  it("gives a pier or ferry terminal the city boat-tour search with its own cmp", () => {
+    for (const [name, city] of [["Saphan Taksin Pier", "Bangkok"], ["Changi Point Ferry Terminal", "Singapore"], ["Tsim Sha Tsui Ferry Pier", "Hong Kong"]]) {
+      const link = gygSpotLink({ name, category: "Transportation", city }, "AB12CDE");
+      expect(link?.kind).toBe("boat");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe(`${city} boat tour`);
+      expect(url.searchParams.get("cmp")).toBe("localley-spot-boat");
+      expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+    }
+  });
+
+  it("keeps stations, bus terminals, road links and non-transport piers off the boat search", () => {
+    for (const name of ["Taipei Main Station", "Tuas Second Link", "Express Bus Terminal", "Sumiyoshi Taisha Tram Stop"]) {
+      expect(gygSpotLink({ name, category: "Transportation", city: "Tokyo" }, "AB12CDE")?.kind ?? null).not.toBe("boat");
+    }
+    expect(gygCitySearchUrl("boat", { name: "Pier 39 Seafood", category: "Restaurant", city: "Busan" }, "AB12CDE")).toBeNull();
+    expect(gygCitySearchUrl("boat", { name: "Saphan Taksin Pier", category: "Transportation", city: "Bangkok" }, null)).toBeNull();
+    expect(gygCitySearchUrl("boat", { name: "Saphan Taksin Pier", category: "Transportation", city: " " }, "AB12CDE")).toBeNull();
+  });
+
+  it("property: a transport spot whose name holds a boat-start word always gets the boat search for its city", () => {
+    fc.assert(
+      fc.property(
+        fc.stringMatching(/^[A-Z][a-z]{2,10}$/).filter((w) => !/^(tram|trams|tramway|tramways|ferry|funicular|ropeway)$/i.test(w)),
+        fc.constantFrom("Pier", "Ferry Terminal", "Ferry Pier", "Wharf", "Jetty"),
+        fc.constantFrom("Bangkok", "Singapore", "Hong Kong", "Busan"),
+        (place, word, city) => {
+          const link = gygSpotLink({ name: `${place} ${word}`, category: "Transportation", city }, "AB12CDE");
+          expect(link?.kind).toBe("boat");
+          expect(new URL(link!.url).searchParams.get("q")).toBe(`${city} boat tour`);
+        },
+      ),
+    );
+  });
+});

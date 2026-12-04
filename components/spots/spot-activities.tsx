@@ -93,6 +93,13 @@ export function gygSpotLinkCopy(kind: GygSpotLinkKind, spotName?: string, city?:
             detail: "Market walks, fashion streets and design shops with a local guide, compared on GetYourGuide",
         };
     }
+    if (kind === "boat") {
+        return {
+            heading: `See ${city || "the city"} from the water`,
+            title: `Boat tours${city ? ` in ${city}` : ""}`,
+            detail: "River cruises, harbour trips and island ferries with a guide, compared on GetYourGuide",
+        };
+    }
     if (kind === "food") {
         const where = city ? ` in ${city}` : "";
         return {

@@ -85,16 +85,21 @@ const SHOPPING_CATEGORY = /\b(shopping|shop|shops|boutique|fashion|mall|departme
 /** A coffee shop, barber shop or repair shop is not a shopping stop. */
 const NOT_SHOPPING_CATEGORY = /\b(coffee|cafe|café|tea|barber|repair|tattoo|workshop|bakery)\b/;
 
-export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping";
-type GygCitySearchKind = "night" | "outdoor" | "shopping";
+/** Push UA3: a pier or ferry terminal is where boat trips start; a station or road link is not. */
+const BOAT_START_NAME = /\b(pier|piers|ferry terminal|ferry pier|wharf|jetty)\b/;
+
+export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping" | "boat";
+type GygCitySearchKind = "night" | "outdoor" | "shopping" | "boat";
 
 /** City-wide search per spot kind: a nightlife spot or a trail has no ticket, so the city tour search fits it. */
-const CITY_SEARCH: Record<GygCitySearchKind, { matches: (category: string) => boolean; query: (city: string) => string; cmp: string; freeStopOk?: boolean }> = {
+const CITY_SEARCH: Record<GygCitySearchKind, { matches: (category: string, name: string) => boolean; query: (city: string) => string; cmp: string; freeStopOk?: boolean }> = {
     night: { matches: (text) => NIGHT_CATEGORY_WORDS.some((word) => text.includes(word)), query: (city) => `${city} nightlife tour`, cmp: "localley-spot-night" },
     // Push UA1: a beach is a free stop, but the city day trip that goes there is a paid, bookable product.
     outdoor: { matches: (text) => OUTDOOR_CATEGORY_WORDS.some((word) => text.includes(word)), query: (city) => `${city} day trip`, cmp: "localley-spot-outdoor", freeStopOk: true },
     // A shop is a free stop by design; the city shopping tour is still a paid, bookable product.
     shopping: { matches: (text) => SHOPPING_CATEGORY.test(text) && !NOT_SHOPPING_CATEGORY.test(text), query: (city) => `${city} shopping tour`, cmp: "localley-spot-shopping", freeStopOk: true },
+    // Push UA3: a pier is free to stand on; the city boat trip that leaves from it is the bookable product.
+    boat: { matches: (text, name) => text.includes("transport") && BOAT_START_NAME.test(name), query: (city) => `${city} boat tour`, cmp: "localley-spot-boat", freeStopOk: true },
 };
 
 /** Push GD2/GD3/TG2: one city nightlife, day-trip or shopping-tour search for that kind of spot. Null otherwise. */
@@ -106,13 +111,13 @@ export function gygCitySearchUrl(
     const city = spot.city?.trim();
     const text = (spot.category ?? "").toLowerCase();
     const rule = CITY_SEARCH[kind];
-    if (!partnerId || !city || !rule.matches(text)) return null;
+    if (!partnerId || !city || !rule.matches(text, (spot.name ?? "").toLowerCase())) return null;
     if (!rule.freeStopOk && isFreeStop({ name: spot.name ?? undefined, category: spot.category?.toLowerCase() })) return null;
     const params = new URLSearchParams({ q: rule.query(city), partner_id: partnerId, cmp: rule.cmp });
     return `https://www.getyourguide.com/s/?${params.toString()}`;
 }
 
-/** The spot page link: the named search first, else the city food tour, nightlife tour, day trip or shopping tour. */
+/** The spot page link: the named search first, else the city food tour, nightlife tour, day trip, shopping or boat tour. */
 export function gygSpotLink(
     spot: { name?: string | null; category?: string | null; city?: string | null },
     partnerId: string | null,
@@ -121,7 +126,7 @@ export function gygSpotLink(
     if (named) return { url: named, kind: "spot" };
     const food = gygFoodTourUrl(spot, partnerId);
     if (food) return { url: food, kind: "food" };
-    for (const kind of ["night", "outdoor", "shopping"] as const) {
+    for (const kind of ["night", "outdoor", "shopping", "boat"] as const) {
         const url = gygCitySearchUrl(kind, spot, partnerId);
         if (url) return { url, kind };
     }

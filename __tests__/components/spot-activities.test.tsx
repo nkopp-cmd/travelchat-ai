@@ -108,6 +108,17 @@ describe("SpotActivities requests", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("shows a boat-tour box on a pier (UA3)", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    const url = "https://www.getyourguide.com/s/?q=Bangkok+boat+tour&partner_id=AB12CDE&cmp=localley-spot-boat";
+    const { findByTestId, getByText } = render(<SpotActivities spotId="s6" city="Bangkok" spotName="Saphan Taksin Pier" category="Transportation" gygLink={{ url, kind: "boat" }} />);
+    expect((await findByTestId("spot-gyg-link")).getAttribute("href")).toBe(url);
+    expect(getByText("Boat tours in Bangkok")).toBeTruthy();
+    expect(getByText("See Bangkok from the water")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("hides the GetYourGuide link on a free place", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const { container } = render(<SpotActivities spotId="s1" city="Seoul" spotName="Seoul Forest" category="Park" gygLink={{ url: "https://www.getyourguide.com/s/?q=x", kind: "spot" }} />);
