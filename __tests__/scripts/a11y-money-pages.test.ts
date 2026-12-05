@@ -53,6 +53,14 @@ describe("a11y-money-pages content pages (Push DX2)", () => {
     expect(contentPages("", "")).toEqual([]);
     expect(contentPages(spotsHtml, "")).toEqual([]);
   });
+  it("ZA3: prefers the first spot of the spot sitemap (indexable) over the /spots link", () => {
+    const indexable = "/spots/0022dc9c-5f13-41fd-9940-38a190795704";
+    const xml = `<urlset><url><loc>https://www.localley.io${indexable}</loc></url><url><loc>https://www.localley.io/spots/002d59ad-ec74-4f6f-9e56-2b1d6f5ce0f1</loc></url></urlset>`;
+    expect(contentPages(withSpots, blogHtml, xml)).toEqual([indexable, "/blog/paying-in-seoul"]);
+    expect(pagesFor(true, withSpots, blogHtml, "", "", xml)).toContain(indexable);
+    expect(pagesFor(true, withSpots, blogHtml, "", "", xml)).not.toContain(spot);
+    expect(contentPages(withSpots, blogHtml, "<urlset></urlset>")).toEqual([spot, "/blog/paying-in-seoul"]);
+  });
 });
 
 // Push EA2: every country help page and every trending detail page, read live, plus the legal pages.

@@ -5,6 +5,7 @@
 // plus the other public browse pages; a page that fails to load now counts as a failure instead of an empty "ok".
 // Push DX2: `--wide` also takes the first spot detail page linked from /spots and the first post linked from /blog
 // (read live, no fixed slug), the content pages that bring the first visitors.
+// Push ZA3: the spot comes from the spot sitemap first (index, follow pages only), the /spots link is the fallback.
 // Usage: node scripts/a11y-money-pages.mjs [--wide] [base-url]   (default https://www.localley.io)
 // Exit 1 on any serious/critical violation or failed page load, exit 2 when the tools are missing.
 import { createRequire } from "node:module";
@@ -18,6 +19,7 @@ export const VIEWPORTS = [["mobile", 390, 844], ["desktop", 1280, 900]];
 const BLOCKING = new Set(["serious", "critical"]);
 const CITY_LINK = /href="(\/spots\/(?:city|a-z)\/[a-z0-9-]+)"/g;
 const SPOT_LINK = /href="(\/spots\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"/;
+const SITEMAP_SPOT = /<loc>https?:\/\/[^<\/]+(\/spots\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})<\/loc>/;
 const POST_LINK = /href="(\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*)"/;
 // Push EA2: the country help pages and the trending detail pages are entry pages from Google; read every one live.
 const HELP_LINK = /href="(\/help\/[a-z]+(?:-[a-z]+)*)"/g;
@@ -29,16 +31,17 @@ export function entryPages(helpHtml = "", trendingHtml = "") {
     return [...all(helpHtml, HELP_LINK), ...all(trendingHtml, TRENDING_LINK)];
 }
 
-/** The first spot detail page and the first blog post the live HTML links, or none. */
-export function contentPages(spotsHtml = "", blogHtml = "") {
-    return [spotsHtml.match(SPOT_LINK)?.[1], blogHtml.match(POST_LINK)?.[1]].filter(Boolean);
+/** The first indexable spot (spot sitemap, else the /spots HTML) and the first blog post, or none. */
+export function contentPages(spotsHtml = "", blogHtml = "", spotSitemapXml = "") {
+    const spot = spotSitemapXml.match(SITEMAP_SPOT)?.[1] ?? spotsHtml.match(SPOT_LINK)?.[1];
+    return [spot, blogHtml.match(POST_LINK)?.[1]].filter(Boolean);
 }
 
 /** The page list: the money walk, plus (wide) the browse pages, every city link in the /spots HTML, one spot and one post. */
-export function pagesFor(wide, spotsHtml = "", blogHtml = "", helpHtml = "", trendingHtml = "") {
+export function pagesFor(wide, spotsHtml = "", blogHtml = "", helpHtml = "", trendingHtml = "", spotSitemapXml = "") {
     if (!wide) return [...PAGES];
     const cities = [...new Set([...spotsHtml.matchAll(CITY_LINK)].map((m) => m[1]))].sort();
-    return [...new Set([...PAGES, ...BROWSE_PAGES, ...cities, ...contentPages(spotsHtml, blogHtml), ...entryPages(helpHtml, trendingHtml)])];
+    return [...new Set([...PAGES, ...BROWSE_PAGES, ...cities, ...contentPages(spotsHtml, blogHtml, spotSitemapXml), ...entryPages(helpHtml, trendingHtml)])];
 }
 
 async function main() {
@@ -60,6 +63,7 @@ async function main() {
     let blogHtml = "";
     let helpHtml = "";
     let trendingHtml = "";
+    let spotSitemapXml = "";
     let spotsStatus = 0;
     if (wide) {
         const response = await fetch(`${base}/spots`, { headers });
@@ -71,13 +75,15 @@ async function main() {
         helpHtml = help.ok ? await help.text() : "";
         const trending = await fetch(`${base}/trending`, { headers });
         trendingHtml = trending.ok ? await trending.text() : "";
+        const sitemap = await fetch(`${base}/sitemaps/spots-1.xml`, { headers });
+        spotSitemapXml = sitemap.ok ? await sitemap.text() : "";
     }
-    const pages = pagesFor(wide, spotsHtml, blogHtml, helpHtml, trendingHtml);
+    const pages = pagesFor(wide, spotsHtml, blogHtml, helpHtml, trendingHtml, spotSitemapXml);
     if (wide && pages.length === pagesFor(true, "").length) {
         console.error(`a11y-money-pages: no city links on ${base}/spots (HTTP ${spotsStatus})`);
         return 1;
     }
-    if (wide && contentPages(spotsHtml, blogHtml).length < 2) {
+    if (wide && contentPages(spotsHtml, blogHtml, spotSitemapXml).length < 2) {
         console.error(`a11y-money-pages: no spot link on ${base}/spots or no post link on ${base}/blog`);
         return 1;
     }
