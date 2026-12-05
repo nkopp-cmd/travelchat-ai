@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { useToast } from "@/hooks/use-toast";
 import { LazyToastAction } from "@/components/ui/toast-action-lazy";
-import { ArrowLeft, ArrowRight, MapPin, Sparkles } from "@/components/ui/icons";
+import { ArrowLeft, ArrowRight, Sparkles } from "@/components/ui/icons";
 import { WizardProvider, useWizard, WizardData } from "./wizard-context";
 import { PlannerCitiesContext } from "./planner-cities-context";
 import type { PlannerCity } from "@/lib/cities-catalog";
@@ -134,7 +134,7 @@ export function getTemplateFooterLayoutClass(compactTemplateFooter: boolean): st
 
 export function getTemplateFooterControlsClass(compactTemplateFooter: boolean): string {
   return compactTemplateFooter
-    ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:contents"
+    ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:contents"
     : "contents";
 }
 
@@ -342,23 +342,14 @@ function WizardContent({
                 Back
               </button>
             )}
-            {canGenerateFromTemplate && (
-              <button
-                type="button"
-                onClick={handleCustomizeTemplate}
-                className={clsx(FOOTER_OUTLINE, "hidden shrink-0 px-2 text-xs sm:inline-flex sm:px-3 sm:text-sm")}
-              >
-                <ArrowRight className="mr-1.5 h-4 w-4" />
-                Customize
-              </button>
-            )}
             <button
               type="button"
               onClick={handleNext}
               disabled={!canProceed}
               className={clsx(
                 FOOTER_BASE,
-                "inline-flex h-10 min-w-0 flex-1 text-sm sm:h-11 bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed",
+                "inline-flex min-w-0 flex-1 text-sm bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed",
+                canGenerateFromTemplate ? "h-auto" : "h-10 sm:h-11",
                 compactTemplateFooter ? "px-3" : "px-4",
                 ((currentStep === 0 && !compactTemplateFooter && !quickStart) || compactTemplateFooter) && "w-full",
                 compactTemplateFooter && "sm:w-auto sm:shrink-0",
@@ -371,8 +362,10 @@ function WizardContent({
             >
               {isLastStep || canGenerateNow ? (
                 <>
-                  <Sparkles className="mr-2 h-4 w-4 shrink-0" />
-                  <span className="min-w-0 truncate">{primaryActionLabel}</span>
+                  <Sparkles className={clsx("mr-2 h-4 w-4 shrink-0", canGenerateFromTemplate && "hidden sm:block")} />
+                  <span className={clsx("min-w-0", canGenerateFromTemplate ? "break-words leading-tight" : "truncate")}>
+                    {primaryActionLabel}
+                  </span>
                 </>
               ) : (
                 <>
@@ -381,13 +374,22 @@ function WizardContent({
                 </>
               )}
             </button>
+            {canGenerateFromTemplate && (
+              <button
+                type="button"
+                onClick={handleCustomizeTemplate}
+                className={clsx(FOOTER_OUTLINE, "inline-flex shrink-0 self-center px-2 text-xs sm:px-3 sm:text-sm")}
+              >
+                <ArrowRight className="mr-1.5 hidden h-4 w-4 sm:block" />
+                Customize
+              </button>
+            )}
             {compactTemplateFooter && data.city && (
               <button
                 type="button"
                 onClick={handleChangeTemplateCity}
-                className={clsx(FOOTER_OUTLINE, "inline-flex shrink-0 px-2 text-xs sm:hidden")}
+                className={clsx(FOOTER_OUTLINE, "inline-flex shrink-0 self-center px-2 text-xs sm:hidden")}
               >
-                <MapPin className="mr-1 h-3.5 w-3.5" />
                 Change
               </button>
             )}
