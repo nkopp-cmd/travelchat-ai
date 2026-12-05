@@ -192,6 +192,7 @@ VITEST_FILES=(
   __tests__/components/trip-booking.test.tsx
   __tests__/lib/booking-match.test.ts
   __tests__/lib/booking-gyg.test.ts
+  __tests__/lib/gyg-go-record.test.ts
   __tests__/lib/booking-gaps.test.ts
   __tests__/api/go-gyg-route.test.ts
   __tests__/api/go-gyg-route.property.test.ts
@@ -558,9 +559,11 @@ ESLINT_FILES=(
   __tests__/components/help-tours-link.test.tsx
   lib/booking/checklist.ts
   lib/booking/gyg.ts
+  lib/booking/gyg-go-record.ts
   lib/booking/gaps.ts
   scripts/booking-gaps.ts
   __tests__/lib/booking-gyg.test.ts
+  __tests__/lib/gyg-go-record.test.ts
   __tests__/lib/booking-gaps.test.ts
   __tests__/components/day-route-section.test.tsx
   __tests__/lib/booking-checklist.test.ts
