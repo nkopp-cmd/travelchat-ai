@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { assertStaticPrerender, CRITICAL_CSS_PAGES, HELP_COUNTRY_SLUGS, inlineCriticalCss, packageStaticPublicHtml, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
+import { assertStaticPrerender, CRITICAL_CSS_PAGES, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
 import { HELP_COUNTRIES } from "../lib/help/phrases";
 import { BLOG_POSTS } from "../lib/blog/posts";
+import { NEWSLETTER_STATES } from "../lib/newsletter/states";
 
 const page = '<!DOCTYPE html><html lang="en"><head><script src="/_next/static/chunks/a.js" async=""></script></head><body>Localley</body></html>';
 const route = (initialRevalidateSeconds: number | false) => ({ initialRevalidateSeconds, srcRoute: "/" });
@@ -32,8 +33,12 @@ describe("static public HTML assets", () => {
   it("covers only the fully static public pages", () => {
     expect(Object.keys(STATIC_PUBLIC_PAGES)).toEqual(["/", "/pricing", "/help", ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}`),
       ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/pay`), ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/open`), ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/menu`),
-      "/blog", ...BLOG_POSTS.map((p) => `/blog/${p.slug}`), "/vs/wanderlog", "/templates"]);
+      "/blog", ...BLOG_POSTS.map((p) => `/blog/${p.slug}`), "/vs/wanderlog", "/templates",
+      "/newsletter", ...NEWSLETTER_STATE_SLUGS.map((s: string) => `/newsletter/${s}`)]);
     expect(STATIC_PUBLIC_PAGES["/templates"]).toBe("templates.html");
+    expect(STATIC_PUBLIC_PAGES["/newsletter"]).toBe("newsletter.html");
+    expect(STATIC_PUBLIC_PAGES["/newsletter/check-email"]).toBe("newsletter/check-email.html");
+    expect([...NEWSLETTER_STATE_SLUGS].sort()).toEqual(Object.keys(NEWSLETTER_STATES).sort());
     expect(STATIC_PUBLIC_PAGES["/blog/paying-in-seoul"]).toBe("blog/paying-in-seoul.html");
     expect(STATIC_PUBLIC_PAGES["/help/korea/open"]).toBe("help/korea/open.html");
     expect(STATIC_PUBLIC_PAGES["/help/korea/menu"]).toBe("help/korea/menu.html");
