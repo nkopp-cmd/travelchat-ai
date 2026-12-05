@@ -55,6 +55,21 @@ describe("one-tap free plan (push N, 2026-11-15)", () => {
     }
   });
 
+  it("opens a template's trip options from its compact footer", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const generateCalls = stubGenerate();
+    render(<ItineraryWizard initialCities={cities} initialData={{ city: "Tokyo", templateName: "Foodie Tour", days: 4 }} />);
+
+    const generate = screen.getByRole("button", { name: "Generate for Tokyo" });
+    const customize = screen.getByRole("button", { name: "Customize" });
+    const change = screen.getByRole("button", { name: "Change" });
+    expect(Array.from(generate.parentElement?.querySelectorAll("button") ?? [])).toEqual([generate, customize, change]);
+    expect(customize.classList.contains("inline-flex")).toBe(true);
+    fireEvent.click(customize);
+    await screen.findByRole("heading", { name: "Trip details" });
+    expect(generateCalls()).toHaveLength(0);
+  });
+
   it("posts generate once with the tapped city and 3 days, then opens the preview; a double tap posts once", async () => {
     const generateCalls = stubGenerate();
     render(<ItineraryWizard initialCities={cities} />);

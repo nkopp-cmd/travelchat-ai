@@ -31,7 +31,7 @@ describe("template wizard footer copy", () => {
     expect(getTemplateFooterLayoutClass(true)).toContain("grid");
     expect(getTemplateFooterLayoutClass(true)).toContain("sm:flex");
     expect(getTemplateFooterControlsClass(true)).toContain(
-      "grid-cols-[minmax(0,1fr)_auto]",
+      "grid-cols-[minmax(0,1fr)_auto_auto]",
     );
     expect(getTemplateFooterControlsClass(true)).toContain("sm:contents");
   });
