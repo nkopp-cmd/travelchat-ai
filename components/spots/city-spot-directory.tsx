@@ -2,6 +2,8 @@ import Link from "next/link";
 import { cityDirectory } from "@/lib/spots/city-directory-store";
 import { groupByInitial, scoreCounts, topPicks, type CityDirectoryEntry } from "@/lib/spots/city-directory";
 import { SCORE_LABELS } from "@/lib/spots/types";
+import { sitemapSpotRows } from "@/lib/seo/sitemap-spots";
+import { hubGuidePicks } from "@/lib/seo/spot-indexable";
 
 /**
  * Every spot of a city hub as an A-Z link list. The paged card grid links only page 1, so without this list most spot
@@ -69,11 +71,28 @@ function ScoreMethod({ entries, cityName }: { entries: CityDirectoryEntry[]; cit
 }
 
 export async function CitySpotDirectory({ citySlug, cityName }: { citySlug: string; cityName: string }) {
-  const entries = await cityDirectory(citySlug);
+  const [entries, sitemapRows] = await Promise.all([cityDirectory(citySlug), sitemapSpotRows().catch(() => [])]);
   if (entries.length === 0) return null;
   const blocks = PICK_BLOCKS.map((block) => ({ ...block, picks: topPicks(entries, block.category, 6) })).filter((block) => block.picks.length >= MIN_PICKS);
+  const guides = hubGuidePicks(sitemapRows, cityName);
   return (
     <>
+    {guides.length > 0 ? (
+      <section aria-labelledby="city-guides" className="mt-10 rounded-2xl bg-surface p-5 shadow-surface md:p-7">
+        <h2 id="city-guides" className="text-xl font-bold text-foreground">Full guides in {cityName}</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          The best-scored places with a full Localley guide: what to do there, when to go, cost, how to get there, and our own photos.
+        </p>
+        <ol className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          {guides.map((row, index) => (
+            <li key={row.id} className="truncate">
+              <span className="mr-2 tabular-nums text-muted-foreground">{index + 1}.</span>
+              <Link href={`/spots/${row.id}`} prefetch={false} className="font-medium text-foreground underline-offset-2 hover:underline">{row.name}</Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ) : null}
     {blocks.length > 0 ? (
       <section aria-label={`Top picks in ${cityName}`} className="mt-10 grid gap-8 rounded-2xl bg-surface p-5 shadow-surface md:grid-cols-2 md:p-7">
         {blocks.map((block) => (

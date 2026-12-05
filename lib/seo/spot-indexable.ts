@@ -72,6 +72,26 @@ export function sitemapSpotSelection<T extends { indexable?: boolean; hub?: stri
   return candidates.filter((row) => !row.hub || keep.has(row));
 }
 
+/** ZA1: guide links a city hub shows; fewer than this and the block is hidden. */
+export const MIN_HUB_GUIDE_LINKS = 3;
+
+/**
+ * ZA1 (2026-12-05): the hub card grid is score-ordered and linked 32 of 32 noindex spot pages on /spots/city/seoul, so
+ * the indexable spots (guide + own photo) were only reachable through the A-Z page. The hub now links the best indexable
+ * rows of its own city: same rows and order as the spot sitemap, never a noindex row, never another hub's row.
+ */
+export function hubGuidePicks<T extends { indexable?: boolean; hub?: string | null; rank?: number; name?: string }>(
+  rows: readonly T[], cityName: string, limit = 8,
+): T[] {
+  const picks = rows
+    .map((row, at) => ({ row, at }))
+    .filter(({ row }) => row.indexable === true && row.hub === cityName && !!row.name?.trim())
+    .sort((a, b) => (a.row.rank ?? a.at) - (b.row.rank ?? b.at) || a.at - b.at)
+    .slice(0, Math.max(0, limit))
+    .map(({ row }) => row);
+  return picks.length >= MIN_HUB_GUIDE_LINKS ? picks : [];
+}
+
 /** The hub that lists a row: the stored city, or for rows without one the first hub name in the address. */
 export function hubOf(row: { city?: string | null; address: string }, hubCities: readonly string[]): string | null {
   if (row.city) return hubCities.includes(row.city) ? row.city : null;

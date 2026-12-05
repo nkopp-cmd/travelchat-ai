@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import {
-  hubIndexable, hubOf, hubSpotCounts, indexableOnly, indexableSitemapRows, isSpotIndexable, MIN_GUIDE_WORDS, MIN_HUB_SPOTS,
+  hubGuidePicks, hubIndexable, hubOf, MIN_HUB_GUIDE_LINKS, hubSpotCounts, indexableOnly, indexableSitemapRows, isSpotIndexable, MIN_GUIDE_WORDS, MIN_HUB_SPOTS,
   onEnabledHub, SITEMAP_SPOTS_PER_HUB, sitemapSpotSelection, spotsHubHeading, wordCount,
 } from "@/lib/seo/spot-indexable";
 import { guideUploadDate } from "@/lib/spots/guide-store";
@@ -234,5 +234,32 @@ describe("spotsHubHeading", () => {
     expect(seoul.title).toBe("Hidden gems in Seoul");
     expect(seoul.title).not.toBe(tokyo.title);
     expect(seoul.intro).toContain("Seoul, South Korea");
+  });
+});
+
+describe("ZA1 hub guide links", () => {
+  const row = fc.record({
+    id: fc.uuid(), lastmod: fc.constant(null), hub: fc.constantFrom("Seoul", "Tokyo", null),
+    name: fc.constantFrom("A", "B", " ", ""), indexable: fc.boolean(), rank: fc.option(fc.nat(500), { nil: undefined }),
+  });
+  it("never links a noindex row, another hub's row or a nameless row; at most `limit`; none or >= the minimum", () => {
+    fc.assert(fc.property(fc.array(row, { maxLength: 60 }), fc.nat(12), (rows, limit) => {
+      const picks = hubGuidePicks(rows, "Seoul", limit);
+      expect(picks.length).toBeLessThanOrEqual(limit);
+      expect(picks.length === 0 || picks.length >= MIN_HUB_GUIDE_LINKS).toBe(true);
+      for (const p of picks) {
+        expect(p.indexable).toBe(true);
+        expect(p.hub).toBe("Seoul");
+        expect(p.name?.trim()).toBeTruthy();
+      }
+      expect(new Set(picks).size).toBe(picks.length);
+    }));
+  });
+  it("keeps the best ranks first and every eligible row when there are few", () => {
+    const rows = [5, 1, 3, 2].map((rank) => ({ id: `s${rank}`, lastmod: null, hub: "Seoul", name: `S${rank}`, indexable: true, rank }));
+    expect(hubGuidePicks(rows, "Seoul", 3).map((r) => r.id)).toEqual(["s1", "s2", "s3"]);
+    expect(hubGuidePicks(rows, "Seoul").map((r) => r.id)).toEqual(["s1", "s2", "s3", "s5"]);
+    expect(hubGuidePicks(rows.slice(0, 2), "Seoul")).toEqual([]);
+    expect(hubGuidePicks(rows, "Tokyo")).toEqual([]);
   });
 });
