@@ -268,6 +268,35 @@ export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), 
   return `${total}${total ? ` (${Object.keys(counts).sort().map((k) => `${k} ${counts[k]}`).join(", ")})` : ""}`;
 }
 
+/**
+ * Pure (Push YA2): D1 affiliate_clicks rows written by /go/gyg (Push YA1: tracking_id gyg-go-<city>-<src>, own checks,
+ * verified bots and automated clients never stored) -> "N (blog a, help b, trending c); cities seoul 2, tokyo 1".
+ * 30 days, so GC4/GD4 judge each link source on more than the 7-day Worker log. Internal signed-in users left out.
+ */
+export const GYG_GO_SOURCES = ["blog", "help", "trending"];
+export function gygGoD1Note(rows, internal = new Set(), now = Date.now(), days = 30) {
+  if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
+  const from = now - days * DAY;
+  const bySrc = new Map();
+  const byCity = new Map();
+  let total = 0;
+  for (const r of rows) {
+    if (r.partner !== "getyourguide" || (r.event_type ?? "click") !== "click") continue;
+    if (r.clerk_user_id && internal.has(r.clerk_user_id)) continue;
+    const id = String(r.tracking_id ?? "");
+    const src = GYG_GO_SOURCES.find((p) => id.endsWith(`-${p}`));
+    if (!id.startsWith("gyg-go-") || !src || !within(r.created_at, from, now + DAY)) continue;
+    const city = id.slice("gyg-go-".length, -(src.length + 1)) || "unknown";
+    total += 1;
+    bySrc.set(src, (bySrc.get(src) ?? 0) + 1);
+    byCity.set(city, (byCity.get(city) ?? 0) + 1);
+  }
+  if (!total) return "0";
+  const srcs = GYG_GO_SOURCES.filter((s) => bySrc.has(s)).map((s) => `${s} ${bySrc.get(s)}`).join(", ");
+  const cities = [...byCity].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([c, n]) => `${c} ${n}`).join(", ");
+  return `${total} (${srcs}); cities ${cities}`;
+}
+
 /** Push UA2: spot pages without a booking step, per category, so a new category without a link shows here. */
 export function bookingGapsNote(result) {
   if (!result || !Number.isFinite(result.total) || typeof result.gaps !== "object") return "unknown: spots or booking rules unreadable";
@@ -362,6 +391,8 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (clicks === undefined ? "" : `booking clicks 30d by partner + placement (D1 affiliate_clicks): ${bookingClicksNote(clicks, internal, now)}; `)
       // Push PJ1: GetYourGuide redirects from the static blog/help links, counted server-side (no browser JS needed).
       + (gygLog === undefined ? "" : `gyg go clicks 7d (Worker log, GET /go/gyg 302): ${gygGoClicksNote(gygLog)}; `)
+      // Push YA2: the same redirects from D1 (stored since YA1), 30 days per source and city.
+      + (clicks === undefined ? "" : `gyg go clicks 30d (D1 affiliate_clicks, stored since 2026-12-05): ${gygGoD1Note(clicks, internal, now)}; `)
       // Push UA2: lib/booking/gyg rules over the visible D1 spots (stations, stops and piers stay without one).
       + (bookingGaps === undefined ? "" : `spot pages without a booking step (D1 visible spots, lib/booking/gyg rules): ${bookingGapsNote(bookingGaps)}; `)
       + `revenue/prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
