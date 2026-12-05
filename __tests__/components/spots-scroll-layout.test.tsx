@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SpotsLayout from "@/app/spots/layout";
 import { MainContentShell } from "@/components/layout/main-content-shell";
@@ -40,10 +41,6 @@ vi.mock("@/components/spots/spot-card", () => ({
   SpotCard: () => <article>Spot</article>,
 }));
 
-vi.mock("@/components/spots/spots-filter-bar", () => ({
-  SpotsFilterBar: () => <div>Filters</div>,
-}));
-
 vi.mock("@/components/spots/spots-pagination", () => ({
   SpotsPagination: ({ onPageChange }: { onPageChange: (page: number) => void }) => (
     <button type="button" onClick={() => onPageChange(2)}>
@@ -74,6 +71,39 @@ const currentFilters: SpotsFilterState = {
 
 describe("spots scroll layout", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("enables search, filters and view controls only after hydration", () => {
+    const explorer = (
+      <SpotsExplorer
+        initialSpots={[]}
+        spotCount={1}
+        totalCount={1}
+        currentPage={1}
+        pageSize={24}
+        hasMore={false}
+        filterOptions={filterOptions}
+        currentFilters={currentFilters}
+        cards={<a href="/spot/example">Example spot</a>}
+      />
+    );
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(explorer);
+
+    const spots = within(container);
+    const search = spots.getByRole("textbox", { name: "Search spots" });
+    const markets = spots.getByRole("button", { name: "Markets" });
+    const list = spots.getByRole("button", { name: "List view" });
+    expect(search.matches(":disabled")).toBe(true);
+    expect(markets.matches(":disabled")).toBe(true);
+    expect(list.matches(":disabled")).toBe(true);
+    expect(spots.getByRole("link", { name: "Example spot" }).getAttribute("href")).toBe("/spot/example");
+
+    render(explorer, { container, hydrate: true });
+    expect(search.matches(":disabled")).toBe(false);
+    expect(markets.matches(":disabled")).toBe(false);
+    expect(list.matches(":disabled")).toBe(false);
+  });
 
   it("keeps one main landmark and lets the document scroll", () => {
     render(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useEffect, useState, useTransition } from "react";
+import { useRef, useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -21,6 +21,10 @@ import { listingParams, spotsListingHref } from "@/lib/spots/hub-url";
 /** Last chosen view, so the map stays one tap away for people who use it (shared/plans/localley-full-map.md item 3). */
 const VIEW_STORAGE_KEY = "localley:spots-view";
 type SpotsView = "grid" | "list" | "map";
+
+const subscribeToClient = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 function storeView(view: SpotsView) {
     try { window.localStorage.setItem(VIEW_STORAGE_KEY, view); } catch { /* private mode or storage off */ }
@@ -75,6 +79,7 @@ export function SpotsExplorer({
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const controlsReady = useSyncExternalStore(subscribeToClient, getClientSnapshot, getServerSnapshot);
     const [isPending, startTransition] = useTransition();
     const [searchValue, setSearchValue] = useState(currentFilters.search || "");
 
@@ -102,7 +107,7 @@ export function SpotsExplorer({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     const resultsTopRef = useRef<HTMLDivElement | null>(null);
-    const filtersRef = useRef<HTMLDivElement | null>(null);
+    const filtersRef = useRef<HTMLFieldSetElement | null>(null);
 
     useEffect(() => {
         if (pendingResultsPage.current !== currentPage) return;
@@ -260,8 +265,8 @@ export function SpotsExplorer({
         <>
             <SpotCardEvents />
             {/* Filter Bar: floats over the full-screen phone map (no band), so search and filters stay in reach. */}
-            <div ref={filtersRef} data-map-overlay={mapOverlay ? "" : undefined}
-                className={cn(mapOverlay && "max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:top-[var(--ll-topbar-height)] max-lg:z-[41] max-lg:px-3 max-lg:pt-2 max-lg:[&_button]:pointer-events-auto max-lg:[&_input]:pointer-events-auto max-lg:[&_select]:pointer-events-auto max-lg:[&_[role=group]]:pointer-events-auto max-lg:[&>*]:mb-2")}>
+            <fieldset ref={filtersRef} disabled={!controlsReady} aria-label="Spot filters" data-map-overlay={mapOverlay ? "" : undefined}
+                className={cn("min-w-0", mapOverlay && "max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:top-[var(--ll-topbar-height)] max-lg:z-[41] max-lg:px-3 max-lg:pt-2 max-lg:[&_button]:pointer-events-auto max-lg:[&_input]:pointer-events-auto max-lg:[&_select]:pointer-events-auto max-lg:[&_[role=group]]:pointer-events-auto max-lg:[&>*]:mb-2")}>
                 <SpotsFilterBar
                     overMap={mapOverlay}
                     cityIsScope={Boolean(hubCityName)}
@@ -276,7 +281,7 @@ export function SpotsExplorer({
                     onClearFilters={clearFilters}
                     isPending={isPending}
                 />
-            </div>
+            </fieldset>
 
             {/* Results Header */}
             <div id="spot-results" ref={resultsTopRef} className="mb-4 flex min-w-0 flex-wrap justify-between items-center gap-2 scroll-mt-4 sm:gap-3">
@@ -309,6 +314,7 @@ export function SpotsExplorer({
                     <Button
                         variant={viewMode === "grid" ? "secondary" : "ghost"}
                         className="h-11 min-w-11 gap-1.5 rounded-lg px-3 sm:px-3.5"
+                        disabled={!controlsReady}
                         onClick={() => setViewMode("grid")}
                         aria-label="Grid view"
                         aria-pressed={viewMode === "grid"}
@@ -319,6 +325,7 @@ export function SpotsExplorer({
                     <Button
                         variant={viewMode === "list" ? "secondary" : "ghost"}
                         className="h-11 min-w-11 gap-1.5 rounded-lg px-3 sm:px-3.5"
+                        disabled={!controlsReady}
                         onClick={() => setViewMode("list")}
                         aria-label="List view"
                         aria-pressed={viewMode === "list"}
@@ -329,6 +336,7 @@ export function SpotsExplorer({
                     <Button
                         variant={viewMode === "map" ? "secondary" : "ghost"}
                         className="h-11 min-w-11 gap-1.5 rounded-lg px-3 sm:px-3.5"
+                        disabled={!controlsReady}
                         onClick={() => setViewMode("map")}
                         aria-label="Map view"
                         aria-pressed={viewMode === "map"}
@@ -341,7 +349,7 @@ export function SpotsExplorer({
 
             {/* Phones: one floating Map button above the bottom nav (the switch above scrolls away). */}
             {viewMode !== "map" && hasSpots && (
-                <button type="button" onClick={() => setViewMode("map")}
+                <button type="button" disabled={!controlsReady} onClick={() => setViewMode("map")}
                     className="fixed bottom-[calc(var(--ll-nav-clearance)+1rem)] left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background shadow-overlay active:scale-[0.97] md:hidden">
                     <Map className="h-4 w-4" aria-hidden="true" />
                     Map
@@ -434,6 +442,7 @@ export function SpotsExplorer({
                                 </p>
                                 <Button
                                     variant="outline"
+                                    disabled={!controlsReady}
                                     onClick={clearFilters}
                                 >
                                     {hubCityName ? `Clear ${hubCityName} filters` : "Clear all filters"}
