@@ -1,7 +1,7 @@
 import { BLOG_POSTS } from "@/lib/blog/posts";
 import { ENABLED_CITIES } from "@/lib/cities";
 import { HELP_COUNTRIES } from "@/lib/help/phrases";
-import { hubIndexable, indexableOnly } from "./spot-indexable";
+import { hubIndexable, sitemapSpotSelection } from "./spot-indexable";
 
 /**
  * Sitemap index (Nils 2026-11-04): /sitemap.xml lists /sitemaps/pages.xml, /sitemaps/guides.xml and
@@ -12,7 +12,7 @@ export const SITE = "https://www.localley.io";
 export const SPOTS_PER_SITEMAP = 5000;
 
 export type SitemapEntry = { loc: string; lastmod?: string };
-export type SitemapSpotRow = { id: string; lastmod: string | null; hub?: string | null; name?: string; indexable?: boolean };
+export type SitemapSpotRow = { id: string; lastmod: string | null; hub?: string | null; name?: string; indexable?: boolean; rank?: number };
 /** A viral event page (/trending/<slug>) that answers 200; lastSeen is the newest news date for it. */
 export type SitemapTrendingEvent = { slug: string; lastSeen?: string | null };
 
@@ -64,9 +64,9 @@ export function guideEntries(): SitemapEntry[] {
   return [{ loc: `${SITE}/help` }, ...help, { loc: `${SITE}/blog`, lastmod: latest(posts.map((p) => p.lastmod)) }, ...posts];
 }
 
-/** Spot sitemap entries: only indexable rows (DK2: guide + own photo). */
+/** Spot sitemap entries: only indexable rows (DK2: guide + own photo), top SITEMAP_SPOTS_PER_HUB per hub (CC4). */
 export function spotEntries(rows: SitemapSpotRow[]): SitemapEntry[] {
-  return indexableOnly(rows).map((row) => ({ loc: `${SITE}/spots/${encodeURIComponent(row.id)}`, lastmod: row.lastmod ?? undefined }));
+  return sitemapSpotSelection(rows).map((row) => ({ loc: `${SITE}/spots/${encodeURIComponent(row.id)}`, lastmod: row.lastmod ?? undefined }));
 }
 
 export function spotChunkCount(total: number): number {
@@ -75,7 +75,7 @@ export function spotChunkCount(total: number): number {
 
 /** Rows of spot sitemap n (1-based), or null when n is out of range. */
 export function spotChunk(allRows: SitemapSpotRow[], n: number): SitemapSpotRow[] | null {
-  const rows = indexableOnly(allRows);
+  const rows = sitemapSpotSelection(allRows);
   if (!Number.isInteger(n) || n < 1 || n > spotChunkCount(rows.length)) return null;
   return rows.slice((n - 1) * SPOTS_PER_SITEMAP, n * SPOTS_PER_SITEMAP);
 }
@@ -101,7 +101,7 @@ export function renderIndex(spotRows: SitemapSpotRow[], trending: readonly Sitem
   const children: SitemapEntry[] = [
     { loc: `${SITE}/sitemaps/pages.xml`, lastmod: latest(pageEntries(spotRows, trending).map((e) => e.lastmod)) },
     { loc: `${SITE}/sitemaps/guides.xml`, lastmod: latest(guideEntries().map((e) => e.lastmod)) },
-    ...Array.from({ length: spotChunkCount(indexableOnly(spotRows).length) }, (_, i) => ({
+    ...Array.from({ length: spotChunkCount(sitemapSpotSelection(spotRows).length) }, (_, i) => ({
       loc: `${SITE}/sitemaps/spots-${i + 1}.xml`,
       lastmod: latest((spotChunk(spotRows, i + 1) ?? []).map((row) => row.lastmod ?? undefined)),
     })),

@@ -30,11 +30,46 @@ export type SitemapCandidate = {
 };
 
 /** A guide spot. `indexable` = also has an own photo: only those go into the spot sitemap and the crawl links. */
-export type IndexableRow = { id: string; lastmod: string | null; hub: string | null; name: string; indexable: boolean };
+export type IndexableRow = {
+  id: string; lastmod: string | null; hub: string | null; name: string; indexable: boolean;
+  /** Position in the score order of the query (0 = best); the sitemap keeps the best rows per hub (CC4). */
+  rank: number;
+};
 
 /** The rows Google may index (spot sitemap, home links, next-spot ring). Rows without the flag count as indexable. */
 export function indexableOnly<T extends { indexable?: boolean }>(rows: readonly T[]): T[] {
   return rows.filter((row) => row.indexable !== false);
+}
+
+/**
+ * CC4 (2026-12-05, Range pass "fewer thin URLs"): after 14 days /pricing and the city hubs were still "Discovered -
+ * currently not indexed" or unknown while the sitemap named 796 spot pages (Google indexed ~1 in 30 of them). The spot
+ * sitemap now names only the best-scored indexable spots of each hub, so Google's few daily fetches reach the hubs and
+ * money pages. Spot pages stay indexable and linked from their hub; only the sitemap list is shorter. Rollback: raise this.
+ */
+export const SITEMAP_SPOTS_PER_HUB = 20;
+
+/**
+ * Spot sitemap rows: indexable rows, at most SITEMAP_SPOTS_PER_HUB per hub by score rank (rows without a rank keep their
+ * given order). Rows without a hub (no hub list given) are not capped. Output keeps the input order (sorted by id).
+ */
+export function sitemapSpotSelection<T extends { indexable?: boolean; hub?: string | null; rank?: number }>(
+  rows: readonly T[], perHub = SITEMAP_SPOTS_PER_HUB,
+): T[] {
+  const candidates = indexableOnly(rows);
+  const byHub = new Map<string, { row: T; at: number }[]>();
+  candidates.forEach((row, at) => {
+    if (!row.hub) return;
+    const list = byHub.get(row.hub) ?? [];
+    list.push({ row, at });
+    byHub.set(row.hub, list);
+  });
+  const keep = new Set<T>();
+  for (const list of byHub.values()) {
+    list.sort((a, b) => (a.row.rank ?? a.at) - (b.row.rank ?? b.at) || a.at - b.at);
+    for (const { row } of list.slice(0, perHub)) keep.add(row);
+  }
+  return candidates.filter((row) => !row.hub || keep.has(row));
 }
 
 /** The hub that lists a row: the stored city, or for rows without one the first hub name in the address. */
@@ -66,7 +101,7 @@ export function indexableSitemapRows(
 ): IndexableRow[] {
   const seen = new Set<string>();
   const kept: IndexableRow[] = [];
-  for (const row of rows) {
+  for (const [rank, row] of rows.entries()) {
     const hub = hubCities ? hubOf(row, hubCities) : row.city ?? null;
     if (hubCities && !hub) continue;
     const key = `${row.name.toLowerCase().trim()}|${(row.city ?? row.address).toLowerCase().trim()}`;
@@ -76,7 +111,7 @@ export function indexableSitemapRows(
     if (!guides.has(id)) continue;
     kept.push({
       id: row.id, lastmod: newer(row.lastmod, guides.get(id)), hub, name: row.name.trim(),
-      indexable: isSpotIndexable({ hasGuide: true, hasOwnPhoto: row.hasOwnPhoto === true }),
+      indexable: isSpotIndexable({ hasGuide: true, hasOwnPhoto: row.hasOwnPhoto === true }), rank,
     });
   }
   return kept.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
