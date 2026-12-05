@@ -103,6 +103,21 @@ describe("planner ?spot= reaches the generate body (push AD2)", () => {
     expect(bodies()[0]).not.toHaveProperty("spotId");
   });
 
+  it("drops the pinned spot before choosing a replacement for an unavailable city", async () => {
+    window.history.replaceState(null, "", `/itineraries/new?spot=${SPOT_ID}&city=Unavailable+Town`);
+    const bodies = stubGenerate();
+    render(<NewItineraryClient initialCities={cities} />);
+    expect(await screen.findByText(/cannot plan Unavailable Town/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Seoul/ }));
+
+    expect(screen.getByText(QUICK_START_OFFER)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: getQuickStartLabel(3) }));
+    expect(bodies()).toHaveLength(1);
+    expect(bodies()[0]).toMatchObject({ city: "Seoul" });
+    expect(bodies()[0]).not.toHaveProperty("spotId");
+  });
+
   it("a plain ?city= link also offers the one-tap plan with the generic offer line", async () => {
     window.history.replaceState(null, "", "/itineraries/new?city=Tokyo");
     const bodies = stubGenerate();
