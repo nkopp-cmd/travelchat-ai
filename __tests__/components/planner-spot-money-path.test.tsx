@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlannerCity } from "@/lib/cities-catalog";
 
@@ -37,6 +38,25 @@ async function generateFrom(search: string) {
 describe("planner ?spot= reaches the generate body (push AD2)", () => {
   beforeEach(() => { localStorage.clear(); Element.prototype.scrollTo = () => {}; });
   afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); window.history.replaceState(null, "", "/"); });
+
+  it("enables city choice after hydration and accepts the first click", () => {
+    window.history.replaceState(null, "", "/itineraries/new");
+    const planner = <NewItineraryClient initialCities={cities} />;
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(planner);
+    const controls = within(container);
+    const seoul = controls.getByRole("button", { name: /Seoul/ });
+
+    expect(seoul.matches(":disabled")).toBe(true);
+    expect(seoul.getAttribute("aria-pressed")).toBe("false");
+
+    render(planner, { container, hydrate: true });
+    expect(seoul.matches(":disabled")).toBe(false);
+    fireEvent.click(seoul);
+    expect(seoul.getAttribute("aria-pressed")).toBe("true");
+    expect(controls.getByRole("button", { name: getQuickStartLabel(3) }).matches(":disabled")).toBe(false);
+  });
 
   it("sends the chosen spotId from ?spot=", async () => {
     const bodies = await generateFrom(`?spot=${SPOT_ID}`);

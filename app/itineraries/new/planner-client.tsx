@@ -17,7 +17,12 @@ function subscribeSearch(onChange: () => void) {
 const searchSnapshot = () => location.search;
 const searchServerSnapshot = () => "";
 
+const subscribeToClient = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export function NewItineraryClient({ initialCities }: { initialCities: PlannerCity[] | null }) {
+  const controlsReady = useSyncExternalStore(subscribeToClient, getClientSnapshot, getServerSnapshot);
   const search = useSyncExternalStore(subscribeSearch, searchSnapshot, searchServerSnapshot);
   // ?payment= is read by PlannerPaidReturn and then dropped; it must not remount the wizard.
   const wizardKey = useMemo(() => { const p = new URLSearchParams(search); p.delete("payment"); return p.toString(); }, [search]);
@@ -66,9 +71,9 @@ export function NewItineraryClient({ initialCities }: { initialCities: PlannerCi
       {restored ? "Your trip inputs are restored. Review them before continuing." : "No current saved inputs. Start a new plan."}
     </p>}
     <div aria-busy={templatePending || undefined}>
-      <div inert={templatePending || undefined}>
+      <fieldset className="min-w-0" aria-label="Trip planning options" disabled={!controlsReady} inert={templatePending || undefined}>
         <ItineraryWizard key={templatePending ? "new" : `${restored?.savedAt ?? "new"}${wizardKey}`} initialData={initialData} initialStep={initialStep} initialCities={initialCities} />
-      </div>
+      </fieldset>
     </div>
   </>;
 }
