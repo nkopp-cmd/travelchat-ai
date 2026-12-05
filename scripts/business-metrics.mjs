@@ -251,7 +251,7 @@ export function authLeadNote(rows) {
 // Booking plan B8: affiliate clicks by partner + placement. BookableCard tracking ids end in the placement
 // (`viator-<code>-spot`); older ids have none and count as "legacy". Own accounts are left out.
 // Longest first: "itinerary-day" (Push DR2) itself contains a dash, so match whole suffixes.
-export const PLACEMENTS = ["itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "blog", "help"];
+export const PLACEMENTS = ["itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "blog", "help", "trending"];
 export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), days = 30) {
   if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
   const from = now - days * DAY;
