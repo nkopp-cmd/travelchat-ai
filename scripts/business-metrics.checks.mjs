@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, landingGroup, generateCallsNote, gygGoClicksNote, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -379,4 +379,22 @@ test("Push UA2: spot pages without a booking step, per category, most first; unk
   const out = summarize({ users: [], sessions: [], subscriptions: [], funnel: [], bookingGaps: { total: 9, gaps: { transportation: 3 } } });
   assert.match(out.notes, /spot pages without a booking step \(D1 visible spots, lib\/booking\/gyg rules\): 3 of 9 \(transportation 3\);/);
   assert.doesNotMatch(summarize({ users: [], sessions: [], subscriptions: [], funnel: [] }).notes, /without a booking step/);
+});
+
+test("Push YA2: /go/gyg clicks 30d from D1 per source and city; other partners, views, old and internal rows left out", () => {
+  const rows = [
+    { partner: "getyourguide", tracking_id: "gyg-go-seoul-blog", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T01:00:00.000Z" },
+    { partner: "getyourguide", tracking_id: "gyg-go-seoul-help", event_type: "click", clerk_user_id: null, created_at: "2026-10-29T01:00:00.000Z" },
+    { partner: "getyourguide", tracking_id: "gyg-go-ho-chi-minh-city-trending", event_type: "click", clerk_user_id: null, created_at: "2026-10-28T01:00:00.000Z" },
+    { partner: "getyourguide", tracking_id: "gyg-go-tokyo-blog", event_type: "click", clerk_user_id: "house", created_at: "2026-10-30T01:00:00.000Z" },
+    { partner: "getyourguide", tracking_id: "gyg-go-tokyo-blog", event_type: "view", clerk_user_id: null, created_at: "2026-10-30T01:00:00.000Z" },
+    { partner: "getyourguide", tracking_id: "gyg-go-tokyo-blog", event_type: "click", clerk_user_id: null, created_at: "2026-09-01T01:00:00.000Z" },
+    { partner: "getyourguide", tracking_id: "gyg-123-blog", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T01:00:00.000Z" },
+    { partner: "viator", tracking_id: "gyg-go-seoul-blog", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T01:00:00.000Z" },
+  ];
+  assert.equal(gygGoD1Note(rows, new Set(["house"]), now), "3 (blog 1, help 1, trending 1); cities seoul 2, ho-chi-minh-city 1");
+  assert.equal(gygGoD1Note([], new Set(), now), "0");
+  assert.equal(gygGoD1Note(null, new Set(), now), "unknown: affiliate_clicks unreadable");
+  // The trending placement no longer reads as legacy in the partner + placement note.
+  assert.equal(bookingClicksNote(rows.slice(2, 3), new Set(), now), "1 (getyourguide trending 1)");
 });
