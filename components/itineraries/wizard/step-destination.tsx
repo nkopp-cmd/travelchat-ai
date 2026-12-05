@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState, type Ref } from "react";
 import { clsx as cn } from "clsx";
 import { useWizard } from "./wizard-context";
 import { MapPin, Check, RefreshCw, Route } from "@/components/ui/icons";
@@ -34,7 +34,7 @@ interface CitiesResponse {
   total: number;
 }
 
-export function StepDestination() {
+export function StepDestination({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
   const { data, setData, setCanProceed } = useWizard();
   const handoffSpotName = useHandoffSpotName(data.selectedSpotId);
   const serverCities = useContext(PlannerCitiesContext);
@@ -187,7 +187,9 @@ export function StepDestination() {
         )}>
           <MapPin className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
         </div>
-        <h1 className="mb-1 text-xl font-bold text-foreground sm:mb-2 sm:text-2xl">Where to?</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="mb-1 text-xl font-bold text-foreground sm:mb-2 sm:text-2xl">
+          Where to?
+        </h1>
         <p className="text-sm text-muted-foreground sm:text-base">
           {data.templateName
             ? "Choose a city for this template"

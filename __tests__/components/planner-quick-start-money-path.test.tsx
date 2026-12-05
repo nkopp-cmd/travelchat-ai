@@ -70,6 +70,17 @@ describe("one-tap free plan (push N, 2026-11-15)", () => {
     expect(generateCalls()).toHaveLength(0);
   });
 
+  it("moves focus to the city picker when changing a template city", () => {
+    render(<ItineraryWizard initialCities={cities} initialData={{ city: "Tokyo", templateName: "Foodie Tour", days: 4 }} />);
+    const change = screen.getByRole("button", { name: "Change" });
+    change.focus();
+
+    fireEvent.click(change);
+
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Where to?" }));
+    expect(screen.getByRole("button", { name: "Generate for Tokyo" })).not.toBeNull();
+  });
+
   it("posts generate once with the tapped city and 3 days, then opens the preview; a double tap posts once", async () => {
     const generateCalls = stubGenerate();
     render(<ItineraryWizard initialCities={cities} />);

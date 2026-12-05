@@ -149,6 +149,7 @@ function WizardContent({
   const [isGenerating, setIsGenerating] = useState(false);
   const [progressMessage, setProgressMessage] = useState("");
   const stepScrollRef = useRef<HTMLDivElement | null>(null);
+  const destinationHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const previousStep = useRef(currentStep);
   const isLastStep = currentStep === totalSteps - 1;
   const templateApplied = Boolean(data.templateName);
@@ -246,7 +247,8 @@ function WizardContent({
       return;
     }
 
-    stepScrollRef.current?.scrollIntoView({ block: "start" });
+    destinationHeadingRef.current?.focus({ preventScroll: true });
+    stepScrollRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   };
 
   const primaryActionLabel =
@@ -261,7 +263,7 @@ function WizardContent({
           : "Next";
 
   const steps = [
-    <StepDestination key="destination" />,
+    <StepDestination key="destination" headingRef={destinationHeadingRef} />,
     <StepDuration key="duration" />,
     <StepInterests key="interests" />,
     <StepPreferences key="preferences" />,
