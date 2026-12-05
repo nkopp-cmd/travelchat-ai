@@ -81,9 +81,26 @@ describe("planner ?spot= reaches the generate body (push AD2)", () => {
     const bodies = stubGenerate();
     render(<NewItineraryClient initialCities={cities} />);
     expect(await screen.findByText(SPOT_QUICK_START_OFFER)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Tokyo/, pressed: true }));
     fireEvent.click(screen.getByRole("button", { name: getQuickStartLabel(3) }));
     expect(bodies()).toHaveLength(1);
     expect(bodies()[0]).toMatchObject({ city: "Tokyo", spotId: SPOT_ID });
+  });
+
+  it("drops the spot offer and request ID when the traveler changes cities", async () => {
+    window.history.replaceState(null, "", `/itineraries/new?spot=${SPOT_ID}&city=Tokyo`);
+    const bodies = stubGenerate();
+    render(<NewItineraryClient initialCities={cities} />);
+    expect(await screen.findByText(SPOT_QUICK_START_OFFER)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Seoul/ }));
+
+    expect(screen.queryByText(SPOT_QUICK_START_OFFER)).toBeNull();
+    expect(screen.getByText(QUICK_START_OFFER)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: getQuickStartLabel(3) }));
+    expect(bodies()).toHaveLength(1);
+    expect(bodies()[0]).toMatchObject({ city: "Seoul" });
+    expect(bodies()[0]).not.toHaveProperty("spotId");
   });
 
   it("a plain ?city= link also offers the one-tap plan with the generic offer line", async () => {

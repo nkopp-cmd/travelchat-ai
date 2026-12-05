@@ -136,9 +136,12 @@ export function StepDestination({ headingRef }: { headingRef?: Ref<HTMLHeadingEl
 
   const handleSelectCity = useCallback(
     (cityName: string) => {
-      setData({ city: cityName });
+      setData({
+        city: cityName,
+        selectedSpotId: data.city && data.city !== cityName ? undefined : data.selectedSpotId,
+      });
     },
-    [setData]
+    [data.city, data.selectedSpotId, setData]
   );
 
   const handleToggleSlug = useCallback(
