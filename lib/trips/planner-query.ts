@@ -40,14 +40,14 @@ function templateInterests(focus: string[]) {
   const mapped: string[] = [];
   focus.forEach((item) => {
     const fl = item.toLowerCase();
-    if (fl.includes("food") || fl.includes("dining") || fl.includes("restaurant")) mapped.push("Food & Dining");
+    if (fl.includes("street food")) mapped.push("Street Food");
+    else if (fl.includes("food") || fl.includes("dining") || fl.includes("restaurant")) mapped.push("Food & Dining");
     else if (fl.includes("cafe") || fl.includes("coffee")) mapped.push("Cafes & Coffee");
     else if (fl.includes("nightlife") || fl.includes("bar") || fl.includes("evening")) mapped.push("Nightlife & Bars");
     else if (fl.includes("shop") || fl.includes("market")) mapped.push("Shopping");
     else if (fl.includes("culture") || fl.includes("art") || fl.includes("museum")) mapped.push("Art & Culture");
     else if (fl.includes("nature") || fl.includes("park")) mapped.push("Nature & Parks");
     else if (fl.includes("histor")) mapped.push("History");
-    else if (fl.includes("street food")) mapped.push("Street Food");
     else if (fl.includes("vintage") || fl.includes("thrift")) mapped.push("Vintage & Thrift");
     else if (fl.includes("music") || fl.includes("entertainment")) mapped.push("Music & Entertainment");
     else if (fl.includes("hidden") || fl.includes("local") || fl.includes("authentic")) mapped.push("Art & Culture");
