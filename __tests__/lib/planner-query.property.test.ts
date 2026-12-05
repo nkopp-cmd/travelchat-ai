@@ -71,6 +71,11 @@ describe("planner query -> initial data passes the generate schema (push AO2)", 
     }
   });
 
+  it("keeps the Foodie Tour's street food, market and restaurant interests", () => {
+    const start = plannerStartFromQuery("template=foodie-tour&city=Bangkok", null, NOW, getTemplateById);
+    expect(start.initialData.interests).toEqual(["Street Food", "Shopping", "Food & Dining"]);
+  });
+
   it("any draft the planner restores", () => {
     let restoredCount = 0;
     const text = (max: number) => fc.string({ minLength: 0, maxLength: max + 20 });
