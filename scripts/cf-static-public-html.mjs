@@ -26,6 +26,8 @@ import { deferChunkScripts } from "./cf-defer-scripts.mjs";
 // "Help me say this" phrase cards (app/help): force-static, one page per country in lib/help/phrases.ts.
 export const HELP_COUNTRY_SLUGS = ["korea", "japan", "thailand", "vietnam", "taiwan", "singapore"];
 const HELP_MENU_ROUTES = HELP_COUNTRY_SLUGS.map((slug) => `/help/${slug}/menu`);
+// app/newsletter/[state] (generateStaticParams over lib/newsletter/states.ts; the test keeps both lists equal).
+export const NEWSLETTER_STATE_SLUGS = ["thanks", "confirmed", "unsubscribed", "invalid", "check-email", "retry"];
 export const STATIC_PUBLIC_PAGES = {
   "/": "index.html",
   "/pricing": "pricing.html",
@@ -42,6 +44,10 @@ export const STATIC_PUBLIC_PAGES = {
   // Push DT3: itinerary templates (app/templates), a pure prerender of lib/templates.ts (s-maxage=31536000). Through
   // the Worker its edge HIT took 1.0-1.1 s on a cold isolate from ci-1 (2026-11-28).
   "/templates": "templates.html",
+  // Push ZA5: newsletter sign-up and its answer pages (app/newsletter, force-static; the form posts to /api). Through
+  // the Worker their edge HIT took p50 797 ms from ci-1 (2026-12-05), / and /pricing 47-55 ms as assets.
+  "/newsletter": "newsletter.html",
+  ...Object.fromEntries(NEWSLETTER_STATE_SLUGS.map((slug) => [`/newsletter/${slug}`, `newsletter/${slug}.html`])),
 };
 
 /**
