@@ -112,7 +112,7 @@ export function StepDestination({ headingRef }: { headingRef?: Ref<HTMLHeadingEl
     }
     const missing = data.city.trim();
     setUnplannableCity(missing);
-    setData({ city: "" });
+    setData({ city: "", selectedSpotId: undefined });
     // Offer the closest planner city as a one-tap swap; the centers load only on this rare path.
     import("@/lib/trips/nearest-planner-city").then(async ({ nearestPlannerCity }) => {
       const centers = (await import("@/lib/trips/city-centers.json")).default;
