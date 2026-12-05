@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import {
   hubIndexable, hubOf, hubSpotCounts, indexableOnly, indexableSitemapRows, isSpotIndexable, MIN_GUIDE_WORDS, MIN_HUB_SPOTS,
-  onEnabledHub, spotsHubHeading, wordCount,
+  onEnabledHub, SITEMAP_SPOTS_PER_HUB, sitemapSpotSelection, spotsHubHeading, wordCount,
 } from "@/lib/seo/spot-indexable";
 import { guideUploadDate } from "@/lib/spots/guide-store";
 import { guideEntries, pageEntries, renderIndex, spotChunk, spotEntries } from "@/lib/seo/sitemap";
@@ -17,6 +17,40 @@ describe("isSpotIndexable", () => {
     expect(isSpotIndexable({ hasGuide: true, hasOwnPhoto: false })).toBe(false);
     expect(isSpotIndexable({ hasGuide: false, hasOwnPhoto: true })).toBe(false);
     expect(isSpotIndexable({ hasGuide: false, hasOwnPhoto: false })).toBe(false);
+  });
+});
+
+describe("CC4 spot sitemap: best spots per hub", () => {
+  const row = fc.record({
+    id: fc.uuid(), lastmod: fc.constant(null), hub: fc.constantFrom("Seoul", "Tokyo", "Bangkok"), indexable: fc.boolean(),
+    rank: fc.nat({ max: 1000 }),
+  });
+
+  it("property: per hub at most N indexable rows, exactly the N best ranks, input order kept", () => {
+    fc.assert(fc.property(fc.uniqueArray(row, { selector: (r) => r.rank, maxLength: 120 }), fc.integer({ min: 1, max: 30 }), (rows, n) => {
+      const out = sitemapSpotSelection(rows, n);
+      expect(out.every((r) => r.indexable)).toBe(true);
+      expect(out).toEqual(rows.filter((r) => out.includes(r)));
+      for (const hub of ["Seoul", "Tokyo", "Bangkok"]) {
+        const best = rows.filter((r) => r.hub === hub && r.indexable).sort((a, b) => a.rank - b.rank).slice(0, n);
+        expect(new Set(out.filter((r) => r.hub === hub))).toEqual(new Set(best));
+      }
+    }));
+  });
+
+  it("caps each hub at SITEMAP_SPOTS_PER_HUB and keeps rows without a hub", () => {
+    expect(SITEMAP_SPOTS_PER_HUB).toBe(20);
+    const seoul = Array.from({ length: 30 }, (_, i) => ({ id: `s${String(i).padStart(2, "0")}`, lastmod: null, hub: "Seoul", rank: 29 - i }));
+    const loose = Array.from({ length: 30 }, (_, i) => ({ id: `x${i}`, lastmod: null }));
+    const out = spotEntries([...seoul, ...loose]).map((e) => e.loc.split("/spots/")[1]);
+    expect(out.filter((id) => id.startsWith("s"))).toEqual(seoul.slice(10).map((r) => r.id));
+    expect(out.filter((id) => id.startsWith("x"))).toHaveLength(30);
+  });
+
+  it("indexableSitemapRows records the score order as rank", () => {
+    const rows = ["b", "a", "c"].map((id) => ({ id, lastmod: null, name: id, address: "Seoul", city: "Seoul", hasOwnPhoto: true }));
+    const guides = new Map(rows.map((r) => [r.id, null as string | null]));
+    expect(indexableSitemapRows(rows, guides, ["Seoul"]).map((r) => [r.id, r.rank])).toEqual([["a", 1], ["b", 0], ["c", 2]]);
   });
 });
 
@@ -39,7 +73,8 @@ describe("DK2 thin-page cut", () => {
         expect(r.indexable).toBe(byId.get(r.id)!.hasOwnPhoto);
       }
       const sitemapIds = spotEntries(out).map((e) => decodeURIComponent(e.loc.split("/spots/")[1]));
-      expect(sitemapIds).toEqual(out.filter((r) => r.indexable).map((r) => r.id));
+      expect(sitemapIds).toEqual(sitemapSpotSelection(out).map((r) => r.id));
+      expect(sitemapIds.every((id) => out.find((r) => r.id === id)!.indexable)).toBe(true);
       expect(spotChunk(out, 1)!.every((r) => r.indexable)).toBe(true);
       for (const link of homeGuideSpots(out, 100)) expect(byId.get(link.id)!.hasOwnPhoto).toBe(true);
       expect(indexableOnly(out).every((r) => isSpotIndexable({ hasGuide: true, hasOwnPhoto: byId.get(r.id)!.hasOwnPhoto }))).toBe(true);
