@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { trackSpotEvent, type SpotEvent } from "@/lib/spot-analytics";
+import { rememberHandoffSpot } from "@/lib/trips/spot-handoff";
 
 const LINK_EVENTS = new Set<SpotEvent>(["add_to_trip", "open_detail", "directions"]);
 let mounted = 0;
@@ -59,6 +60,10 @@ export function listen(navigate: (href: string) => void) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin) return;
+    // Push HN1: a card's plan link names the spot in the planner like the spot-page button. The name comes from the
+    // link's own sr-only label (": <name>"), so the card HTML carries no extra bytes.
+    const label = name === "add_to_trip" ? link.querySelector(".sr-only")?.textContent?.replace(/^:\s*/, "") : "";
+    if (id && label) rememberHandoffSpot(id, label);
     event.preventDefault();
     navigate(url.pathname + url.search + url.hash);
   };
