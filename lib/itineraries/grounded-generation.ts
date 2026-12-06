@@ -635,6 +635,57 @@ export function ensurePinnedSpot(
   });
 }
 
+/** Push DA1: the spot page promises "a free day around X", so the pinned spot's day stays near it. */
+export const PINNED_DAY_RADIUS_KM = 3;
+
+/**
+ * Push DA1: the pinned spot sat in Day 1 while the other Day-1 stops were 3-4 km away in another district (Sajik Park
+ * with Mapo markets and parks). Each other stop of the pinned day farther than radiusKm from the pinned spot swaps for
+ * the nearest unused verified spot inside the radius of the same kind (category group), with the same requested
+ * interest cover and a fit for the stop's time. Without such a spot the stop stays. Stop count, times, the other days
+ * and the interest cover never change.
+ */
+export function keepPinnedDayNear(
+  dailyPlans: GeneratedDayPlan[],
+  rankedSpots: ItineraryGroundingSpot[],
+  pinnedId: string | undefined,
+  preferences: ItineraryGroundingPreferences,
+  radiusKm: number = PINNED_DAY_RADIUS_KM,
+): GeneratedDayPlan[] {
+  const pinned = pinnedId ? rankedSpots.find((spot) => spot.id === pinnedId) : undefined;
+  if (!pinned) return dailyPlans;
+  const dayIndex = dailyPlans.findIndex((day) => (day.activities || []).some((activity) => activity.spotId === pinned.id));
+  if (dayIndex < 0) return dailyPlans;
+
+  const spotsById = new Map(rankedSpots.map((spot) => [spot.id, spot]));
+  const groups = requestedInterestGroups(preferences.interests);
+  const usedSpotIds = new Set(dailyPlans.flatMap((day) =>
+    (day.activities || []).map((activity) => activity.spotId).filter((id): id is string => Boolean(id))));
+  let changed = false;
+  const activities = (dailyPlans[dayIndex].activities || []).map((activity) => {
+    const current = activity.spotId ? spotsById.get(activity.spotId) : undefined;
+    if (!current || current.id === pinned.id || distanceBetweenSpots(current, pinned) <= radiusKm) return activity;
+    const group = spotCategoryGroup(current);
+    const cover = matchingInterestGroups(current, groups);
+    const replacement = rankedSpots
+      .filter((spot) => !usedSpotIds.has(spot.id))
+      .filter((spot) => spotCategoryGroup(spot) === group)
+      .filter((spot) => cover.every((interest) => spotMatchesInterestGroup(spot, interest)))
+      .filter((spot) => spotSupportsActivityTime(spot, activity))
+      .map((spot) => ({ spot, km: distanceBetweenSpots(spot, pinned) }))
+      .filter(({ km }) => km <= radiusKm)
+      .sort((left, right) => left.km - right.km)[0]?.spot;
+    if (!replacement) return activity;
+    usedSpotIds.delete(current.id);
+    usedSpotIds.add(replacement.id);
+    changed = true;
+    const { time, type, duration, cost } = activity;
+    return hydrateActivity({ name: localizedText(replacement.name), time, type, duration, cost }, replacement);
+  });
+  if (!changed) return dailyPlans;
+  return dailyPlans.map((day, index) => index === dayIndex ? { ...day, activities } : day);
+}
+
 export interface CoverageSuggestion {
   days: number;
   pace: string;

@@ -26,6 +26,7 @@ import {
   suggestCoverageFallback,
   describeCoverageSuggestion,
   ensurePinnedSpot,
+  keepPinnedDayNear,
   type ItineraryGroundingPreferences,
   type ItineraryGroundingSpot,
 } from '@/lib/itineraries/grounded-generation';
@@ -361,8 +362,13 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
       }
     }
 
-    itineraryData.dailyPlans = ensurePinnedSpot(
-      groundGeneratedDailyPlans(itineraryData.dailyPlans, groundedCandidateSpots, { days, interests, localnessLevel, pace }),
+    itineraryData.dailyPlans = keepPinnedDayNear(
+      ensurePinnedSpot(
+        groundGeneratedDailyPlans(itineraryData.dailyPlans, groundedCandidateSpots, { days, interests, localnessLevel, pace }),
+        groundedCandidateSpots,
+        pinnedId,
+        { days, interests, localnessLevel, pace },
+      ),
       groundedCandidateSpots,
       pinnedId,
       { days, interests, localnessLevel, pace },

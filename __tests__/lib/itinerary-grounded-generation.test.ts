@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import {
   describeCoverageSuggestion,
   suggestCoverageFallback,
   groundGeneratedDailyPlans,
   hasItineraryGroundingCoverage,
   ensurePinnedSpot,
+  keepPinnedDayNear,
+  PINNED_DAY_RADIUS_KM,
   pinSelectedSpot,
   groundItineraryPool,
   rankItineraryGroundingSpots,
@@ -431,5 +434,107 @@ describe("suggestCoverageFallback (push CG3)", () => {
     expect(describeCoverageSuggestion({ days: 2, pace: "relaxed", interests: [] }, ["food"])).toBe("2-day relaxed plan with all interests");
     expect(describeCoverageSuggestion({ days: 2, pace: "relaxed", interests: [] }, [])).toBe("2-day relaxed plan");
     expect(describeCoverageSuggestion({ days: 3, pace: "moderate", interests: ["food"] })).toBe("3-day plan");
+  });
+});
+
+describe("keepPinnedDayNear (push DA1)", () => {
+  const at = (id: string, name: string, category: string, lat: number, lng: number) =>
+    spot(id, name, category, { location: `POINT(${lng} ${lat})` });
+  const prefs1 = { days: 2, interests: [] as string[], localnessLevel: 3, pace: "moderate" };
+
+  it("swaps a far stop of the pinned day for a near spot of the same kind (Sajik Park case)", () => {
+    const sajik = at("1", "Sajik Park", "Park", 37.5759, 126.9672);
+    const farMarket = at("2", "Changjeon-dong Market", "Market", 37.5501, 126.9294);
+    const nearMarket = at("3", "Tongin Market", "Market", 37.5806, 126.9706);
+    const farPark = at("4", "Nogosan", "Outdoor", 37.5536, 126.9375);
+    const nearPark = at("5", "Inwangsan Trail", "Outdoor", 37.5822, 126.9597);
+    const other = at("6", "Majang Market", "Market", 37.5707, 127.0413);
+    const ranked = [sajik, farMarket, nearMarket, farPark, nearPark, other];
+    const plans = [
+      { day: 1, activities: [
+        { spotId: "2", name: "Changjeon-dong Market", time: "10:00 AM", localTip: "old tip" },
+        { spotId: "1", name: "Sajik Park", time: "1:00 PM" },
+        { spotId: "4", name: "Nogosan", time: "4:00 PM" },
+      ] },
+      { day: 2, activities: [{ spotId: "6", name: "Majang Market", time: "11:00 AM" }] },
+    ];
+    const result = keepPinnedDayNear(plans, ranked, "1", prefs1);
+    expect(result[0].activities?.map((activity) => activity.spotId)).toEqual(["3", "1", "5"]);
+    expect(result[0].activities?.[0].time).toBe("10:00 AM");
+    expect(result[0].activities?.[0].name).toBe("Tongin Market");
+    expect(result[0].activities?.[0]).not.toHaveProperty("localTip");
+    expect(result[1]).toBe(plans[1]);
+  });
+
+  it("keeps a far stop when no near spot of the same kind is free, and changes nothing without a pin", () => {
+    const ranked = [at("1", "Pin", "Park", 37.57, 126.97), at("2", "Far Bar", "Bar", 37.50, 126.90), at("3", "Near Bar", "Bar", 37.571, 126.971)];
+    const plans = [
+      { day: 1, activities: [{ spotId: "1", name: "Pin" }, { spotId: "2", name: "Far Bar" }] },
+      { day: 2, activities: [{ spotId: "3", name: "Near Bar" }] },
+    ];
+    expect(keepPinnedDayNear(plans, ranked, "1", prefs1)).toBe(plans);
+    expect(keepPinnedDayNear(plans, ranked, undefined, prefs1)).toBe(plans);
+    expect(keepPinnedDayNear(plans, ranked, "9", prefs1)).toBe(plans);
+  });
+
+  it("property: no stop of the pinned day stays outside the radius while a free near spot of its kind exists", () => {
+    const categories = ["Food", "Market", "Bar", "Park", "Museum"];
+    const interestLabels = ["Food & Dining", "Nightlife & Bars", "Nature & Parks", "Art & Culture", "History"];
+    const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+      const r = (v: number) => v * Math.PI / 180;
+      const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+      return 6_371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    };
+    fc.assert(fc.property(
+      fc.array(fc.record({
+        lat: fc.double({ min: 37.50, max: 37.62, noNaN: true }),
+        lng: fc.double({ min: 126.88, max: 127.06, noNaN: true }),
+        category: fc.constantFrom(...categories),
+      }), { minLength: 6, maxLength: 30 }),
+      fc.integer({ min: 1, max: 3 }),
+      fc.integer({ min: 2, max: 4 }),
+      fc.subarray(interestLabels),
+      (raw, days, perDay, interests) => {
+        const pool = raw.map((row, index) => ({ ...row, id: String(index + 1) }));
+        const ranked = pool.map((row) => at(row.id, `Place ${row.id}`, row.category, row.lat, row.lng));
+        const planned = pool.slice(0, Math.min(pool.length, days * perDay));
+        const plans = Array.from({ length: days }, (_, dayIndex) => ({
+          day: dayIndex + 1,
+          activities: planned.filter((_, index) => index % days === dayIndex)
+            .map((row, index) => ({ spotId: row.id, name: `Place ${row.id}`, time: `${9 + index * 2}:00 AM` })),
+        }));
+        const result = keepPinnedDayNear(plans, ranked, "1", { days, interests, localnessLevel: 3, pace: "moderate" });
+
+        // Shape, times and the other days never change; ids stay unique.
+        expect(result).toHaveLength(plans.length);
+        result.forEach((day, dayIndex) => {
+          expect(day.activities?.map((activity) => activity.time)).toEqual(plans[dayIndex].activities.map((activity) => activity.time));
+          if (dayIndex !== 0) expect(day).toBe(plans[dayIndex]);
+        });
+        const ids = result.flatMap((day) => (day.activities || []).map((activity) => activity.spotId));
+        expect(new Set(ids).size).toBe(ids.length);
+        // Each slot keeps its kind (each test category is its own group), so the interest cover cannot change.
+        const byId = new Map(pool.map((row) => [row.id, row]));
+        result[0].activities?.forEach((activity, index) => {
+          expect(byId.get(activity.spotId!)?.category).toBe(byId.get(plans[0].activities[index].spotId)?.category);
+        });
+        // No far stop stays while a free spot of its kind lies inside the radius.
+        const pin = byId.get("1")!;
+        const used = new Set(ids);
+        for (const activity of result[0].activities || []) {
+          const row = byId.get(activity.spotId!)!;
+          if (distanceKm(row, pin) <= PINNED_DAY_RADIUS_KM + 1e-9) continue;
+          const freeNear = pool.some((candidate) => !used.has(candidate.id) && candidate.category === row.category
+            && distanceKm(candidate, pin) <= PINNED_DAY_RADIUS_KM - 1e-6);
+          expect(freeNear).toBe(false);
+        }
+        // A stop that was near never moves.
+        plans[0].activities.forEach((activity, index) => {
+          if (distanceKm(byId.get(activity.spotId)!, pin) <= PINNED_DAY_RADIUS_KM) {
+            expect(result[0].activities?.[index].spotId).toBe(activity.spotId);
+          }
+        });
+      },
+    ), { numRuns: 300 });
   });
 });
