@@ -23,8 +23,8 @@ const memoryKv = () => {
 const base = { city: "Seoul", days: 2, interests: ["food", "markets"], budget: "moderate", pace: "moderate" };
 
 describe("planCacheKey", () => {
-  it("gives spot-led plans the v2 prefix so plans cached before push DA1 are not served", async () => {
-    expect(await planCacheKey({ ...base, spotId: "0372dfe5-4d92-458a-a1b1-287ad3a3430f" })).toMatch(/^plan:v2:[0-9a-f]{64}$/);
+  it("gives spot-led plans the v3 prefix so plans cached before push DA1 are not served", async () => {
+    expect(await planCacheKey({ ...base, spotId: "0372dfe5-4d92-458a-a1b1-287ad3a3430f" })).toMatch(/^plan:v3:[0-9a-f]{64}$/);
     expect(await planCacheKey({ ...base, spotId: undefined })).toMatch(/^plan:v1:[0-9a-f]{64}$/);
   });
 

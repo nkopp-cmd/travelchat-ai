@@ -635,6 +635,13 @@ export function ensurePinnedSpot(
   });
 }
 
+function dayGroupsOf(ids: string[], spotsById: Map<string, ItineraryGroundingSpot>, skipId: string): string[] {
+  return ids.filter((id) => id && id !== skipId)
+    .map((id) => spotsById.get(id))
+    .filter((spot): spot is ItineraryGroundingSpot => Boolean(spot))
+    .map(spotCategoryGroup);
+}
+
 /** Push DA1: the spot page promises "a free day around X", so the pinned spot's day stays near it. */
 export const PINNED_DAY_RADIUS_KM = 3;
 
@@ -642,8 +649,10 @@ export const PINNED_DAY_RADIUS_KM = 3;
  * Push DA1: the pinned spot sat in Day 1 while the other Day-1 stops were 3-4 km away in another district (Sajik Park
  * with Mapo markets and parks). Each other stop of the pinned day farther than radiusKm from the pinned spot swaps for
  * the nearest unused verified spot inside the radius of the same kind (category group), with the same requested
- * interest cover and a fit for the stop's time. Without such a spot the stop stays. Stop count, times, the other days
- * and the interest cover never change.
+ * interest cover and a fit for the stop's time. Without a same-kind spot (live 2026-12-06: Sadang Station Underground,
+ * shopping, 10.1 km, and the only near shopping spot was already planned) it takes the nearest unused spot of another
+ * kind with the same cover and time fit, preferring a kind the day does not have yet and never a second market.
+ * Without any such spot the stop stays. Stop count, times, the other days and the interest cover never change.
  */
 export function keepPinnedDayNear(
   dailyPlans: GeneratedDayPlan[],
@@ -661,21 +670,27 @@ export function keepPinnedDayNear(
   const groups = requestedInterestGroups(preferences.interests);
   const usedSpotIds = new Set(dailyPlans.flatMap((day) =>
     (day.activities || []).map((activity) => activity.spotId).filter((id): id is string => Boolean(id))));
+  const pinnedDayIds = (dailyPlans[dayIndex].activities || []).map((activity) => activity.spotId || "");
   let changed = false;
   const activities = (dailyPlans[dayIndex].activities || []).map((activity) => {
     const current = activity.spotId ? spotsById.get(activity.spotId) : undefined;
     if (!current || current.id === pinned.id || distanceBetweenSpots(current, pinned) <= radiusKm) return activity;
     const group = spotCategoryGroup(current);
     const cover = matchingInterestGroups(current, groups);
-    const replacement = rankedSpots
+    const near = rankedSpots
       .filter((spot) => !usedSpotIds.has(spot.id))
-      .filter((spot) => spotCategoryGroup(spot) === group)
       .filter((spot) => cover.every((interest) => spotMatchesInterestGroup(spot, interest)))
       .filter((spot) => spotSupportsActivityTime(spot, activity))
       .map((spot) => ({ spot, km: distanceBetweenSpots(spot, pinned) }))
       .filter(({ km }) => km <= radiusKm)
-      .sort((left, right) => left.km - right.km)[0]?.spot;
+      .sort((left, right) => left.km - right.km);
+    const dayGroups = new Set(dayGroupsOf(pinnedDayIds, spotsById, current.id));
+    const replacement = near.find(({ spot }) => spotCategoryGroup(spot) === group)?.spot
+      ?? near.filter(({ spot }) => spotCategoryGroup(spot) !== "market" || !dayGroups.has("market"))
+        .sort((left, right) => Number(dayGroups.has(spotCategoryGroup(left.spot)))
+          - Number(dayGroups.has(spotCategoryGroup(right.spot))) || left.km - right.km)[0]?.spot;
     if (!replacement) return activity;
+    pinnedDayIds[pinnedDayIds.indexOf(current.id)] = replacement.id;
     usedSpotIds.delete(current.id);
     usedSpotIds.add(replacement.id);
     changed = true;

@@ -10,9 +10,9 @@ import { previewDraftKv, type DraftKv } from "./preview-draft-store";
  */
 export const PLAN_CACHE_TTL_SECONDS = 86_400;
 const KEY_PREFIX = "plan:v1:";
-// Push DA1 (2026-12-06): spot-led plans (spotId) now keep the spot's day within 3 km (keepPinnedDayNear). Plans cached
+// Push DA1 (2026-12-06): v3 after the any-kind fallback (v2 plans kept a 10 km Sadang stop). Spot-led plans (spotId) now keep the spot's day within 3 km (keepPinnedDayNear). Plans cached
 // before that fix (e.g. Sajik Park with stops 4.4 km away) would serve for 24 h more, so spot-led keys get a new prefix.
-const SPOT_KEY_PREFIX = "plan:v2:";
+const SPOT_KEY_PREFIX = "plan:v3:";
 
 /**
  * Push BM1: real traffic is ~0, so almost every visitor is the FIRST one and missed the 24 h entry (14.5 s spinner).

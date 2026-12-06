@@ -466,7 +466,36 @@ describe("keepPinnedDayNear (push DA1)", () => {
     expect(result[1]).toBe(plans[1]);
   });
 
-  it("keeps a far stop when no near spot of the same kind is free, and changes nothing without a pin", () => {
+  it("falls back to a near spot of another kind when no same-kind spot is free (live Sadang case)", () => {
+    const sajik = at("1", "Sajik Park", "Outdoor", 37.5759, 126.9672);
+    const sadang = at("2", "Sadang Station Underground", "Shopping", 37.4766, 126.9816);
+    const ddp = at("3", "DDP Night Market", "Shopping", 37.5665, 127.0092);
+    const seochon = at("4", "Seochon Village", "Outdoor", 37.5794, 126.9700);
+    const tongin = at("5", "Tongin Market Dosirak Cafe", "Food", 37.5806, 126.9706);
+    const namdaemun = at("6", "Namdaemun Market", "Market", 37.5592, 126.9773);
+    const ranked = [sajik, sadang, ddp, seochon, tongin, namdaemun];
+    const plans = [
+      { day: 1, activities: [
+        { spotId: "2", name: "Sadang Station Underground", time: "10:00 AM" },
+        { spotId: "3", name: "DDP Night Market", time: "1:00 PM" },
+        { spotId: "1", name: "Sajik Park", time: "4:00 PM" },
+      ] },
+    ];
+    const result = keepPinnedDayNear(plans, ranked, "1", { ...prefs1, days: 1 });
+    // Both shopping stops are far (DDP 3.8 km here) and no shopping spot is free: kinds the day does not have yet win
+    // over the nearer Outdoor (same kind as the pin), Food first, then Market.
+    expect(result[0].activities?.map((activity) => activity.spotId)).toEqual(["5", "6", "1"]);
+    expect(result[0].activities?.[0].time).toBe("10:00 AM");
+  });
+
+  it("never adds a second market to the pinned day in the fallback", () => {
+    const ranked = [at("1", "Pin", "Park", 37.57, 126.97), at("2", "Far Shop", "Shopping", 37.47, 126.98),
+      at("3", "Near Market", "Market", 37.571, 126.971), at("4", "Old Market", "Market", 37.572, 126.972)];
+    const plans = [{ day: 1, activities: [{ spotId: "1", name: "Pin" }, { spotId: "2", name: "Far Shop" }, { spotId: "4", name: "Old Market" }] }];
+    expect(keepPinnedDayNear(plans, ranked, "1", prefs1)).toBe(plans);
+  });
+
+  it("keeps a far stop when no near spot is free, and changes nothing without a pin", () => {
     const ranked = [at("1", "Pin", "Park", 37.57, 126.97), at("2", "Far Bar", "Bar", 37.50, 126.90), at("3", "Near Bar", "Bar", 37.571, 126.971)];
     const plans = [
       { day: 1, activities: [{ spotId: "1", name: "Pin" }, { spotId: "2", name: "Far Bar" }] },
@@ -513,20 +542,35 @@ describe("keepPinnedDayNear (push DA1)", () => {
         });
         const ids = result.flatMap((day) => (day.activities || []).map((activity) => activity.spotId));
         expect(new Set(ids).size).toBe(ids.length);
-        // Each slot keeps its kind (each test category is its own group), so the interest cover cannot change.
         const byId = new Map(pool.map((row) => [row.id, row]));
-        result[0].activities?.forEach((activity, index) => {
-          expect(byId.get(activity.spotId!)?.category).toBe(byId.get(plans[0].activities[index].spotId)?.category);
-        });
-        // No far stop stays while a free spot of its kind lies inside the radius.
         const pin = byId.get("1")!;
         const used = new Set(ids);
+        // A slot changes kind only when no spot of its kind is still free inside the radius.
+        result[0].activities?.forEach((activity, index) => {
+          const before = byId.get(plans[0].activities[index].spotId)!;
+          if (byId.get(activity.spotId!)?.category === before.category) return;
+          expect(distanceKm(byId.get(activity.spotId!)!, pin)).toBeLessThanOrEqual(PINNED_DAY_RADIUS_KM + 1e-9);
+          expect(pool.some((candidate) => !used.has(candidate.id) && candidate.category === before.category
+            && distanceKm(candidate, pin) <= PINNED_DAY_RADIUS_KM - 1e-6)).toBe(false);
+        });
+        // No far stop stays while a free spot of its kind lies inside the radius.
         for (const activity of result[0].activities || []) {
           const row = byId.get(activity.spotId!)!;
           if (distanceKm(row, pin) <= PINNED_DAY_RADIUS_KM + 1e-9) continue;
           const freeNear = pool.some((candidate) => !used.has(candidate.id) && candidate.category === row.category
             && distanceKm(candidate, pin) <= PINNED_DAY_RADIUS_KM - 1e-6);
           expect(freeNear).toBe(false);
+        }
+        // Without interests: no far stop stays while any free near spot exists (unless it would be a second market).
+        if (interests.length === 0) {
+          const dayCategories = (result[0].activities || []).map((activity) => byId.get(activity.spotId!)!.category);
+          for (const activity of result[0].activities || []) {
+            const row = byId.get(activity.spotId!)!;
+            if (distanceKm(row, pin) <= PINNED_DAY_RADIUS_KM + 1e-9) continue;
+            const otherMarket = dayCategories.filter((category) => category === "Market").length - (row.category === "Market" ? 1 : 0) > 0;
+            expect(pool.some((candidate) => !used.has(candidate.id) && (candidate.category !== "Market" || !otherMarket)
+              && distanceKm(candidate, pin) <= PINNED_DAY_RADIUS_KM - 1e-6)).toBe(false);
+          }
         }
         // A stop that was near never moves.
         plans[0].activities.forEach((activity, index) => {
