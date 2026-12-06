@@ -69,4 +69,11 @@ describe("spot -> Journal posts map (push FD3)", () => {
     expect(html).not.toContain("guides from the Journal");
     expect(html).not.toContain("/itineraries/new");
   });
+  it("push HN2: the Nearby block lists the close spots first and labels the city-wide photo cards as similar", () => {
+    const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
+    const close = src.indexOf(">Close by</h3>"), similar = src.indexOf("`Similar in ${knownCity}`");
+    expect(close).toBeGreaterThan(0);
+    expect(similar).toBeGreaterThan(close);
+    expect(src).not.toContain("Also close by");
+  });
 });
