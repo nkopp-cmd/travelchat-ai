@@ -125,7 +125,8 @@ async function awardSocialSubmissionTokens(db: PreviewAppDataReader, args: Args)
 
 /**
  * calculate_monthly_earnings: split the month's revenue pool over approved, onboarded guides by engagement points.
- * A guide's last below_minimum row of an EARLIER month (rollover + net) rolls in, so a rerun does not compound; the result is the number of guides upserted.
+ * Only when a guide's latest row of an EARLIER month is below_minimum does its net (which already holds that row's
+ * rollover) roll in: no double carry, no carry after a paid month, and a rerun does not compound. Returns the number of guides upserted.
  */
 async function calculateMonthlyEarnings(db: PreviewAppDataReader, args: Args) {
   const month = text(args, "p_month"), revenue = Number(args.p_subscription_revenue ?? 0);
@@ -137,8 +138,8 @@ async function calculateMonthlyEarnings(db: PreviewAppDataReader, args: Args) {
   if (total === 0) return 0;
   const guides = (await db.prepare(`SELECT ce.creator_clerk_user_id AS guide, SUM(ce.engagement_points) AS points,
       COALESCE(MAX(gp.minimum_payout), 10.0) AS minimum,
-      (SELECT COALESCE(ge.rollover_amount, 0) + COALESCE(ge.net_amount, 0) FROM guide_earnings ge
-        WHERE ge.guide_clerk_user_id = ce.creator_clerk_user_id AND ge.status = 'below_minimum' AND ge.earning_month < ?
+      (SELECT CASE WHEN ge.status = 'below_minimum' THEN COALESCE(ge.net_amount, 0) ELSE 0 END FROM guide_earnings ge
+        WHERE ge.guide_clerk_user_id = ce.creator_clerk_user_id AND ge.earning_month < ?
         ORDER BY ge.earning_month DESC LIMIT 1) AS rollover
     FROM content_engagement ce JOIN guide_profiles gp ON gp.clerk_user_id = ce.creator_clerk_user_id
     WHERE ce.engagement_month = ? AND gp.status = 'approved' AND gp.stripe_onboarding_complete = 1

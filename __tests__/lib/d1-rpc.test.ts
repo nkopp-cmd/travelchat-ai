@@ -141,7 +141,7 @@ describe("D1 calculate_monthly_earnings", () => {
     const rows = db.sqlite.prepare("SELECT guide_clerk_user_id AS g, gross_amount AS gross, rollover_amount AS r, status, platform_engagement_points AS t FROM guide_earnings WHERE earning_month = '2026-10-01' ORDER BY g").all();
     expect(rows).toEqual([
       { g: "a", gross: 6, r: 0, status: "calculated", t: 100 },
-      { g: "b", gross: 4, r: 2, status: "below_minimum", t: 100 },
+      { g: "b", gross: 3.5, r: 1.5, status: "below_minimum", t: 100 },
     ]);
     expect(db.sqlite.prepare("SELECT count(*) AS n FROM _journal WHERE table_name = 'guide_earnings'").get()).toEqual({ n: 4 });
   });
