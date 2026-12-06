@@ -90,17 +90,19 @@ export async function createTransfer(
     stripeAccountId: string,
     amountCents: number,
     description: string,
-    metadata?: Record<string, string>
+    metadata: Record<string, string> | undefined,
+    idempotencyKey: string
 ): Promise<{ id: string; amount: number } | null> {
     if (!stripe) return null;
 
+    // The idempotency key makes a repeated call (double click, concurrent run) return the first transfer.
     const transfer = await stripe.transfers.create({
         amount: amountCents, // Amount in cents
         currency: "usd",
         destination: stripeAccountId,
         description,
         metadata: metadata || {},
-    });
+    }, { idempotencyKey });
 
     return {
         id: transfer.id,
