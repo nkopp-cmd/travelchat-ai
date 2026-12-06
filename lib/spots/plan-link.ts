@@ -32,14 +32,14 @@ export function nearestPlannerCity(lat: number | null | undefined, lng: number |
 
 /**
  * Push CK1: the planner keeps a pinned spot only inside its city, and a link with ?spot= and no city opens the bare
- * city grid and drops the spot. So only a spot with a planner city promises "a day around <spot>"; a day-trip spot
+ * city grid and drops the spot. So only a spot with a planner city promises "a trip around <spot>"; a day-trip spot
  * links to the nearest planner city's plan, and a spot far from every planner city links to the plain planner.
  */
 export function spotPlanLink(spot: { id: string; name: string; plannerCity: string | null; lat?: number | null; lng?: number | null }, offered?: OfferedPlannerCities): SpotPlanLink {
   if (spot.plannerCity && (!offered || offered.has(spot.plannerCity))) {
     return {
       href: `/itineraries/new?${new URLSearchParams({ spot: spot.id, city: spot.plannerCity })}`,
-      label: `Plan a free day around ${spot.name}`,
+      label: `Plan a free trip around ${spot.name}`,
       shortLabel: "Plan a free trip with this spot",
     };
   }
