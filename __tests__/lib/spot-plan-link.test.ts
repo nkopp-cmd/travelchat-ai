@@ -7,7 +7,7 @@ describe("spotPlanLink (Push CK1)", () => {
   it("pins the spot and promises a day around it when the spot has a planner city", () => {
     const link = spotPlanLink({ id: "s1", name: "Gwangjang Market", plannerCity: "Seoul", lat: 37.57, lng: 127.0 });
     expect(link.href).toBe("/itineraries/new?spot=s1&city=Seoul");
-    expect(link.label).toBe("Plan a free day around Gwangjang Market");
+    expect(link.label).toBe("Plan a free trip around Gwangjang Market");
   });
 
   it.each([
