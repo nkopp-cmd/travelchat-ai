@@ -790,7 +790,23 @@ export default async function SpotPage({
                 </Link>
               ) : null}
             </div>
-            {relatedSpots.length > 0 ? <div className="grid gap-3 sm:grid-cols-3">
+            {/* Push HN2: the walkable list leads; the photo cards are a city-wide pick of similar score. */}
+            {nearbyLinks.length > 0 ? (
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Close by</h3>
+                <ul className="mt-2 grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-2">
+                  {nearbyLinks.map((entry) => (
+                    <li key={entry.id} className="flex min-w-0 items-baseline justify-between gap-2">
+                      <Link href={`/spots/${entry.id}`} prefetch={false} className="truncate text-foreground underline-offset-2 hover:underline">{entry.name}</Link>
+                      <span className="shrink-0 text-xs text-muted-foreground">{formatRelatedSpotDistance(entry.distanceKm)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {relatedSpots.length > 0 ? <div>
+              <h3 className="text-sm font-semibold text-foreground">{knownCity ? `Similar in ${knownCity}` : "Similar spots"}</h3>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
               {relatedSpots.map((related) => (
                 <div key={related.id} className="group relative overflow-hidden rounded-lg bg-raised transition-all duration-300 hover:-translate-y-0.5">
                   <VenueCardPhoto spotId={related.id} name={related.name} directPhotos={related.directPhotos} photoCredits={related.photoCredits} frameClassName="aspect-[4/3] w-full" category={related.category} />
@@ -804,20 +820,8 @@ export default async function SpotPage({
                   </div>
                 </div>
               ))}
-            </div> : null}
-            {nearbyLinks.length > 0 ? (
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">Also close by</h3>
-                <ul className="mt-2 grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-2">
-                  {nearbyLinks.map((entry) => (
-                    <li key={entry.id} className="flex min-w-0 items-baseline justify-between gap-2">
-                      <Link href={`/spots/${entry.id}`} prefetch={false} className="truncate text-foreground underline-offset-2 hover:underline">{entry.name}</Link>
-                      <span className="shrink-0 text-xs text-muted-foreground">{formatRelatedSpotDistance(entry.distanceKm)}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
-            ) : null}
+            </div> : null}
             {nextSpot && knownCity ? (
               <p className="text-sm text-muted-foreground" data-testid="spot-next-in-city">
                 Next in the {knownCity} A-Z list:{" "}
