@@ -10,6 +10,9 @@ import { previewDraftKv, type DraftKv } from "./preview-draft-store";
  */
 export const PLAN_CACHE_TTL_SECONDS = 86_400;
 const KEY_PREFIX = "plan:v1:";
+// Push DA1 (2026-12-06): spot-led plans (spotId) now keep the spot's day within 3 km (keepPinnedDayNear). Plans cached
+// before that fix (e.g. Sajik Park with stops 4.4 km away) would serve for 24 h more, so spot-led keys get a new prefix.
+const SPOT_KEY_PREFIX = "plan:v2:";
 
 /**
  * Push BM1: real traffic is ~0, so almost every visitor is the FIRST one and missed the 24 h entry (14.5 s spinner).
@@ -71,7 +74,7 @@ export function normalizePlanCacheInput(input: PlanCacheInput): string {
 
 export async function planCacheKey(input: PlanCacheInput): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalizePlanCacheInput(input)));
-  return KEY_PREFIX + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return (input.spotId ? SPOT_KEY_PREFIX : KEY_PREFIX) + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function isCachedPlan(value: unknown, days: number): value is CachedPlan {
