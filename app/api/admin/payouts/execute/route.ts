@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createTransfer } from "@/lib/stripe-connect";
+import { earningTransfer } from "@/lib/payout-transfer";
 
 /**
  * POST /api/admin/payouts/execute
@@ -81,18 +82,19 @@ export async function POST(req: NextRequest) {
             }
 
             try {
-                const amountCents = Math.round(earning.gross_amount * 100);
-                if (amountCents <= 0) continue;
+                const planned = earningTransfer(earning);
+                if (!planned) continue;
 
                 const transfer = await createTransfer(
                     guide.stripe_account_id,
-                    amountCents,
+                    planned.amountCents,
                     `Localley guide earnings for ${earning.earning_month}`,
                     {
                         earning_id: earning.id,
                         guide_clerk_user_id: earning.guide_clerk_user_id,
                         earning_month: earning.earning_month,
-                    }
+                    },
+                    planned.idempotencyKey
                 );
 
                 if (transfer) {
