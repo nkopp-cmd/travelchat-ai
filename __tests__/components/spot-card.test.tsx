@@ -5,6 +5,7 @@ import { LocalleyScale, type Spot } from "@/types";
 import { trackSpotEvent } from "@/lib/spot-analytics";
 import { SpotEventLink } from "@/components/spots/spot-event-link";
 import { listen } from "@/components/spots/spot-card-events";
+import { HANDOFF_KEY, cleanHandoffName } from "@/lib/trips/spot-handoff";
 
 vi.mock("@/lib/spot-analytics", () => ({ trackSpotEvent: vi.fn() }));
 
@@ -117,6 +118,24 @@ describe("SpotCard", () => {
     stop();
     fireEvent.click(details);
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+  it("a plain click on the card plan link names the spot for the planner; a modified or cancelled click does not (push HN1)", () => {
+    sessionStorage.clear();
+    render(<SpotCard spot={baseSpot} />);
+    const stop = listen(vi.fn());
+    const add = screen.getByRole("link", { name: `Add to trip: ${baseSpot.name}` });
+    fireEvent.click(add, { metaKey: true });
+    expect(sessionStorage.getItem(HANDOFF_KEY)).toBeNull();
+    const cancel = (event: MouseEvent) => event.preventDefault();
+    add.addEventListener("click", cancel);
+    fireEvent.click(add);
+    expect(sessionStorage.getItem(HANDOFF_KEY)).toBeNull();
+    add.removeEventListener("click", cancel);
+    fireEvent.click(screen.getByRole("link", { name: `Details: ${baseSpot.name}` }));
+    expect(sessionStorage.getItem(HANDOFF_KEY)).toBeNull();
+    fireEvent.click(add);
+    expect(JSON.parse(sessionStorage.getItem(HANDOFF_KEY)!)).toEqual({ id: baseSpot.id, name: cleanHandoffName(baseSpot.name) });
+    stop();
   });
   it.each(["add_to_trip", "open_detail", "directions"] as const)("reports a real %s link action", event => {
     render(<div onClick={click => click.preventDefault()}><SpotEventLink spotId={baseSpot.id} event={event} href="/spots/example">Open fixture</SpotEventLink></div>);
