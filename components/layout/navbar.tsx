@@ -47,9 +47,15 @@ export function Navbar() {
   const joinTarget = !pathname || /^\/(?:sign-in|sign-up)(?:\/|$)/.test(pathname) ? "/" : pathname;
   // Push BR2: the query (/spots?sort=new) is read from location on intent, so the edge HTML stays static (no
   // useSearchParams bailout). It counts only for the path it was read on; a stale query never follows a navigation.
-  const [seenQuery, setSeenQuery] = useState<{ path: string; search: string } | null>(null);
-  const readQuery = () => { const { pathname: path, search } = window.location; if (seenQuery?.path !== path || seenQuery.search !== search) setSeenQuery({ path, search }); };
-  const returnTo = returnPath(joinTarget === "/" ? "/" : `${joinTarget}${seenQuery?.path === pathname ? seenQuery.search : ""}`);
+  // Push SU1: on a 404 the hydrated pathname is the dead URL; the page marker sends the visitor to / instead.
+  const [seenQuery, setSeenQuery] = useState<{ path: string; search: string; dead: boolean } | null>(null);
+  const readQuery = () => {
+    const { pathname: path, search } = window.location;
+    const dead = document.querySelector("[data-page-not-found]") !== null;
+    if (seenQuery?.path !== path || seenQuery.search !== search || seenQuery.dead !== dead) setSeenQuery({ path, search, dead });
+  };
+  const seen = seenQuery?.path === pathname ? seenQuery : null;
+  const returnTo = returnPath(joinTarget === "/" || seen?.dead ? "/" : `${joinTarget}${seen ? seen.search : ""}`);
   // Push BR1: a returning member who signs in from /pricing or a trip comes back there; "/" keeps the /dashboard default.
   const signInHref = returnTo === "/" ? "/sign-in" : signInGateHref(returnTo);
   const joinHref = signUpGateHref(returnTo);
