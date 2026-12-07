@@ -82,6 +82,7 @@ export function osmAddress(tags, city) {
       ward: tags["addr:suburb"] || tags["addr:district"] || tags["addr:city"], postcode: tags["addr:postcode"] }, city);
   }
   if (!hn || !street) return "";
+  if (str(tags["addr:country"]) && city.countryCode && str(tags["addr:country"]).toUpperCase() !== city.countryCode) return "";
   const area = str(tags["addr:subdistrict"] || tags["addr:district"] || tags["addr:suburb"]);
   return [`${hn} ${street}`, area, city.name, city.country].filter(Boolean).join(", ");
 }
@@ -136,6 +137,8 @@ export function isListed(c, spots) {
 /** Nominatim reverse result -> local street address, or "" without house number + road. */
 export function reverseAddress(data, city) {
   const a = data?.address ?? {};
+  // Singapore's 20 km radius reaches Johor Bahru (2026-12-07 run: Johor Zoo, Bangunan Sultan Ibrahim): another country is never this city.
+  if (str(a.country_code) && city.countryCode && str(a.country_code).toUpperCase() !== city.countryCode) return "";
   const hn = str(a.house_number), road = str(a.road || a.pedestrian || a.footway);
   if (city.countryCode === "JP" && !(hn && road)) {
     return japanAddress({ area: a.administrative || a.quarter || a.neighbourhood, house: hn,

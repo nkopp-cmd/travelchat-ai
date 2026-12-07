@@ -207,3 +207,16 @@ describe("overpassElements (busy Overpass answers HTTP 200 with a note)", () => 
     expect(overpassElements("").error).toBe("non-json (not JSON)");
   });
 });
+
+describe("cross-border places (Singapore radius reaches Johor Bahru)", () => {
+  const sg = { slug: "singapore", name: "Singapore", country: "Singapore", countryCode: "SG" };
+  it("never gives a Malaysian address to a Singapore place", () => {
+    expect(reverseAddress({ address: { house_number: "1", road: "Jalan Ibrahim", country_code: "my" } }, sg)).toBe("");
+    expect(osmAddress({ "addr:housenumber": "1", "addr:street": "Jalan Ibrahim", "addr:country": "MY" }, sg)).toBe("");
+  });
+  it("keeps a Singapore address", () => {
+    expect(reverseAddress({ address: { house_number: "244", road: "South Bridge Road", suburb: "Chinatown", country_code: "sg" } }, sg))
+      .toBe("244 South Bridge Road, Chinatown, Singapore, Singapore");
+    expect(osmAddress({ "addr:housenumber": "244", "addr:street": "South Bridge Road", "addr:country": "SG" }, sg)).toBe("244 South Bridge Road, Singapore, Singapore");
+  });
+});
