@@ -1,16 +1,16 @@
 ---
-title: Seoul Hidden Gems: Local Spots Most Tourists Miss
-description: Seoul hidden gems by area and time of day: Seochon, Mangwon, Mullae, Euljiro and Seongbuk-dong, a free self-guided night walk and nearby day trips.
+title: Seoul Hidden Gems Locals Recommend: Localley Picks
+description: Hidden gems in Seoul that locals recommend: Seochon, Mangwon Market, Mullae, Euljiro and Seongbuk-dong, with best times, subway exits and a night walk.
 published: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-07
 photo: /media/spot/221d7ff2-b199-469f-81f5-d7e965ebf182/93937bc5408ceafe2440148f25d5f99fcfe59a81244d3dd36773e579c01a7ebd.webp
 photoAlt: A narrow lane of low tiled hanok roofs, cafés and small shops in Ikseon-dong, Seoul
 photoSize: 1600x1067
 photoCredit: S h y numis · CC BY-SA 4.0 · Wikimedia Commons
 ---
-The best Seoul hidden gems are whole neighbourhoods, not single photo spots: Seochon and Mangwon by day, Mullae and Euljiro at night, and Seongbuk-dong for a slow afternoon. Go on a weekday, arrive early or late, and walk one area at a time instead of crossing the city.
+The hidden gems in Seoul that locals recommend are whole neighbourhoods, not single photo spots: Seochon and Mangwon Market by day, Mullae and Euljiro at night, and Seongbuk-dong for a slow afternoon. Localley picks them from its 504 curated Seoul spots (count on 7 December 2026), scored for high ratings from locals and few tour groups.
 
-Every place below comes from our own curated Seoul spot list, with the best time of day and the nearest subway exit. You can put any of them into a day-by-day route in the [Seoul trip planner](/itineraries/new?city=Seoul).
+Go on a weekday, arrive early or late, and walk one area at a time instead of crossing the city. Every place below has the best time of day and the nearest subway exit. You can put any of them into a day-by-day route in the [Seoul trip planner](/itineraries/new?city=Seoul).
 
 ## What counts as a hidden gem in Seoul
 
@@ -119,6 +119,14 @@ Choose the self-guided Euljiro walk if you want to set your own pace. For a sche
 - **Go self-guided** if you want your own pace, to stay longer where you like it, or to visit two areas in one evening. The walk above costs only food, drinks and a subway ride.
 
 ## Questions travellers ask
+
+### Which hidden gems in Seoul do locals recommend?
+
+Locals send visitors to Mangwon Market and the Mangwon Han River park, the Tongin Market coin lunch in Seochon, nogari beer in Euljiro after 7 PM, and the city wall at Naksan Park for sunset. These places serve residents first, so prices are low and tour groups are few.
+
+### How does Localley choose Seoul hidden gems?
+
+Localley gives each of its 504 Seoul spots (7 December 2026) a Localley Score from 1 to 6. A place with very high ratings from a few hundred reviews scores above a famous place with thousands, and every pick above has a spot page with hours, exits and the best time to go.
 
 ### What are the best hidden gems in Seoul?
 
