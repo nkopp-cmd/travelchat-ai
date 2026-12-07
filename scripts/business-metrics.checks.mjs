@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -208,7 +208,7 @@ test("external arrivals: referrer hosts outside localley.io, own hosts and direc
     { count: 1, dimensions: {} },
   ];
   assert.equal(externalArrivalsNote(rows), "12 (bing.com 10, l.facebook.com 2) of 76 page loads");
-  assert.equal(externalArrivalsNote([]), "0 of 0 page loads");
+  assert.equal(externalArrivalsNote([]), "unknown (RUM empty)");
   assert.equal(externalArrivalsNote(null), "unknown");
   const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], arrivals: rows }, now);
   assert.match(line.notes, /external arrivals 7d \(CF RUM, referrer not localley\.io\): 12 \(bing\.com 10, l\.facebook\.com 2\) of 76 page loads; /);
@@ -397,4 +397,21 @@ test("Push YA2: /go/gyg clicks 30d from D1 per source and city; other partners, 
   assert.equal(gygGoD1Note(null, new Set(), now), "unknown: affiliate_clicks unreadable");
   // The trending placement no longer reads as legacy in the partner + placement note.
   assert.equal(bookingClicksNote(rows.slice(2, 3), new Set(), now), "1 (getyourguide trending 1)");
+});
+
+test("Push PU1: an empty or failed RUM read runs once more; a full first read is kept; never more than 2 reads", async () => {
+  const reader = (answers) => { let calls = 0; const read = async () => answers[calls++]; return { read, calls: () => calls }; };
+  const full = [{ count: 3, dimensions: { refererHost: "bing.com" } }];
+  let r = reader([full, []]);
+  assert.deepEqual(await rumRetry(r.read), full);
+  assert.equal(r.calls(), 1);
+  r = reader([[], full]);
+  assert.deepEqual(await rumRetry(r.read), full);
+  assert.equal(r.calls(), 2);
+  r = reader([null, null]);
+  assert.equal(await rumRetry(r.read), null);
+  assert.equal(r.calls(), 2);
+  r = reader([[], []]);
+  assert.equal(externalArrivalsNote(await rumRetry(r.read)), "unknown (RUM empty)");
+  assert.equal(r.calls(), 2);
 });
