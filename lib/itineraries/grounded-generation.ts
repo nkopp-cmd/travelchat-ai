@@ -393,6 +393,119 @@ function repairLongRouteLegs(
   return true;
 }
 
+/** Push PT2: the widest distance between any two stops of one day ("Each day groups spots that are near each other"). */
+export function maximumDaySpreadKm(pace = "moderate"): number {
+  if (pace === "relaxed") return 6;
+  if (pace === "moderate") return 9;
+  return 12;
+}
+
+function daySpreadKm(spots: ItineraryGroundingSpot[]): number {
+  let widest = 0;
+  for (let left = 0; left < spots.length; left += 1) {
+    for (let right = left + 1; right < spots.length; right += 1) {
+      widest = Math.max(widest, distanceBetweenSpots(spots[left], spots[right]));
+    }
+  }
+  return widest;
+}
+
+type DaySlot = { activity: GeneratedActivity; spot: ItineraryGroundingSpot };
+
+/** A spot that may take slot `index` of a day: unused, unreserved, keeps the slot's requested interests and time, no
+ * second market, no same-kind neighbour, no leg over the pace limit. */
+function canTakeDaySlot(
+  candidate: ItineraryGroundingSpot,
+  plan: ItineraryGroundingSpot[],
+  index: number,
+  slot: DaySlot,
+  taken: Set<string>,
+  reservedSpotIds: Set<string>,
+  requestedGroups: string[],
+  legLimit: number,
+): boolean {
+  if (taken.has(candidate.id) || reservedSpotIds.has(candidate.id)) return false;
+  const group = spotCategoryGroup(candidate);
+  const others = plan.filter((_, other) => other !== index);
+  if (group === "market" && others.some((spot) => spotCategoryGroup(spot) === "market")) return false;
+  const neighbours = [plan[index - 1], plan[index + 1]].filter(Boolean);
+  if (neighbours.some((spot) => spotCategoryGroup(spot) === group || distanceBetweenSpots(spot, candidate) > legLimit)) return false;
+  if (!matchingInterestGroups(slot.spot, requestedGroups).every((interest) => spotMatchesInterestGroup(candidate, interest))) return false;
+  return spotSupportsActivityTime(candidate, slot.activity);
+}
+
+/**
+ * Push PT2: the leg limit (repairLongRouteLegs) let a moderate Singapore day run Pulau Ubin -> East Coast -> Holland
+ * Village (21.3 km wide, live 2026-12-07). A day wider than maximumDaySpreadKm is repaired in two steps:
+ * 1. Anchor: for each stop as anchor, swap every stop farther than half the limit from it for the nearest eligible
+ *    spot within half the limit (same kind first). Every pair is then within the limit (triangle inequality). The
+ *    anchor that needs the fewest swaps wins.
+ * 2. No anchor works: swap one stop at a time for the eligible spot that narrows the day most, until nothing narrows it
+ *    (at most 2 swaps per stop, so the loop always ends). Best effort: a day may stay wide when the pool has no spot.
+ */
+function repairWideDay(
+  selected: DaySlot[],
+  rankedSpots: ItineraryGroundingSpot[],
+  usedSpotIds: Set<string>,
+  reservedSpotIds: Set<string>,
+  pace: string | undefined,
+  requestedGroups: string[],
+): void {
+  const limit = maximumDaySpreadKm(pace);
+  const legLimit = maximumRouteLegKm(pace);
+  if (daySpreadKm(selected.map(({ spot }) => spot)) <= limit) return;
+  const swap = (index: number, spot: ItineraryGroundingSpot) => {
+    const replaced = selected[index];
+    usedSpotIds.delete(replaced.spot.id);
+    usedSpotIds.add(spot.id);
+    const { time, type, duration, cost } = replaced.activity;
+    selected[index] = { spot, activity: hydrateActivity({ name: localizedText(spot.name), time, type, duration, cost }, spot) };
+  };
+
+  const radius = limit / 2;
+  let bestSwaps: Array<{ index: number; spot: ItineraryGroundingSpot }> | undefined;
+  selected.forEach(({ spot: anchor }, anchorIndex) => {
+    const plan = selected.map(({ spot }) => spot);
+    const taken = new Set(usedSpotIds);
+    const swaps: Array<{ index: number; spot: ItineraryGroundingSpot }> = [];
+    for (let index = 0; index < plan.length; index += 1) {
+      if (index === anchorIndex || distanceBetweenSpots(plan[index], anchor) <= radius) continue;
+      const slotGroup = spotCategoryGroup(selected[index].spot);
+      const replacement = rankedSpots
+        .filter((candidate) => distanceBetweenSpots(candidate, anchor) <= radius)
+        .filter((candidate) => canTakeDaySlot(candidate, plan, index, selected[index], taken, reservedSpotIds, requestedGroups, legLimit))
+        .sort((left, right) => Number(spotCategoryGroup(right) === slotGroup) - Number(spotCategoryGroup(left) === slotGroup)
+          || distanceBetweenSpots(left, anchor) - distanceBetweenSpots(right, anchor))[0];
+      if (!replacement) return;
+      plan[index] = replacement;
+      taken.delete(selected[index].spot.id);
+      taken.add(replacement.id);
+      swaps.push({ index, spot: replacement });
+    }
+    if (!bestSwaps || swaps.length < bestSwaps.length) bestSwaps = swaps;
+  });
+  if (bestSwaps) {
+    bestSwaps.forEach(({ index, spot }) => swap(index, spot));
+    return;
+  }
+
+  for (let round = 0; round < selected.length * 2; round += 1) {
+    const plan = selected.map(({ spot }) => spot);
+    const current = daySpreadKm(plan);
+    if (current <= limit) return;
+    let best: { index: number; spot: ItineraryGroundingSpot; spread: number } | undefined;
+    selected.forEach((slot, index) => {
+      for (const candidate of rankedSpots) {
+        if (!canTakeDaySlot(candidate, plan, index, slot, usedSpotIds, reservedSpotIds, requestedGroups, legLimit)) continue;
+        const spread = daySpreadKm(plan.map((spot, other) => other === index ? candidate : spot));
+        if (spread < current - 0.05 && (!best || spread < best.spread)) best = { index, spot: candidate, spread };
+      }
+    });
+    if (!best) return;
+    swap(best.index, best.spot);
+  }
+}
+
 function activityTimeMinutes(activity: GeneratedActivity): number {
   const value = activity.time?.trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)$/i);
   if (!value) return Number.POSITIVE_INFINITY;
@@ -572,6 +685,7 @@ export function groundGeneratedDailyPlans(
     if (!routeIsFeasible) {
       throw new Error(`Could not build a geographically feasible route for day ${dayIndex + 1}.`);
     }
+    repairWideDay(selected, rankedSpots, usedSpotIds, reservedSpotIds, preferences.pace, requestedGroups);
 
     return {
       ...day,
