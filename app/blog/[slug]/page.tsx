@@ -90,9 +90,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               decoding="async"
               className="h-auto w-full rounded-2xl bg-muted object-cover"
             />
-            <figcaption className="mt-2 text-xs text-muted-foreground">
-              Photo: {post.photo.credit} · <Link href="/credits" prefetch={false} className="underline underline-offset-2 hover:text-foreground">Credits</Link>
-            </figcaption>
           </figure>
         )}
         {hero ? (
@@ -103,12 +100,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 width={1920} height={1080} alt={hero.alt} loading="lazy" decoding="async"
                 className="h-auto w-full rounded-2xl bg-muted" />
             </picture>
-            <figcaption className="mt-2 text-xs text-muted-foreground">AI-generated illustration</figcaption>
           </figure>
         ) : post.illustration && <TripStoryFigure sha={post.illustration.sha} alt={post.illustration.alt} />}
         {after && <BlogMarkdown source={after} returnPath={`/blog/${post.slug}`} />}
+        {/* Nils 2026-12-07: no credit line under photos. The licence credit (CC BY / BY-SA) stays reachable
+            through one small "Photo credits" link at the end, the same as on spot pages. */}
         <p className="mt-10 text-sm text-muted-foreground">
           Last updated <time dateTime={post.updated}>{formatPostDate(post.updated)}</time>
+          {post.photo && <> · <Link href="/credits" prefetch={false} className="underline-offset-2 hover:underline">Photo credits</Link></>}
         </p>
       </article>
       {post.plannerCity && (

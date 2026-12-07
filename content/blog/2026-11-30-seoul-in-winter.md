@@ -42,11 +42,15 @@ On the coldest days, choose places where you can stay inside for 2 hours or more
 - [Lotte World](/spots/2326de99-2254-45fc-a3ea-7432fb28ba06) is mostly an indoor theme park. Next door, the [Lotte World Tower observatory](/spots/e0749279-b03e-4cb2-97e8-859ce5e84c68) looks over the city from 500 m.
 - Tea houses warm you up between walks. Try the tea rooms inside [Insadong Ssamziegil](/spots/cba4a4a8-0661-46fa-9767-d320dabc378b), or [Osulloc Tea House Bukchon](/spots/c9fb8abb-c509-4dfc-89da-75083120ddb8): go up to the 2nd floor for the rooftop view and book the 3rd-floor tasting ahead.
 
+![Steaming winter street snacks at a Seoul food cart](/media/trip-story/b2d0d2dd7b57ca44258cacccd2b2dd5ebfbd467290009091a8fe577e0eae7052-1080.webp)
+
 ## Hot winter food: markets and street snacks
 
 Winter is the best season for Seoul market food, because almost everything is served hot. Go to the markets at lunch or in the early evening, when the stalls are full.
 
 [Gwangjang Market](/spots/7f258ce1-b46c-4ab7-96ce-02a5fe5d6b67) is the first stop. Order [bindaetteok](/spots/89d20e6b-a95a-4f91-891b-3d79dddf9769), a crisp mung-bean pancake, with makgeolli, then a bowl of kalguksu noodle soup. Come around 10:00 on a weekday for a seat, use Exit 7 of Jongno 5-ga Station, and allow 1.5–2 hours. [Namdaemun Market](/spots/0d120515-c856-48cf-8621-7efad0e59568) is busy late, and after 22:00 the wholesale stalls open. In Myeong-dong, warm up with a bowl of noodles at [Myeongdong Gyoja](/spots/666970a6-b356-4e6d-a37b-9de6c3f10110).
+
+![Snow on the tiled roofs of a Korean palace courtyard](/media/trip-story/aa3b21b9113094724f44ac06929564da6748f852c8d6c73ee837dd3dd2abe41d-1080.webp)
 
 ## Palaces in the snow
 

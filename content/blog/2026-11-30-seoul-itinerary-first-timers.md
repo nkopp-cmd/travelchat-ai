@@ -30,6 +30,8 @@ Jongno and Myeongdong are the easiest bases for a first trip, because days 1 to 
 - **Hongdae:** young, loud and late, with a direct airport train stop at Hongik University. Good for days 4 and 5.
 - **Seongsu:** cafés, design shops and pop-ups on the east side. Better as a day out than as a first base.
 
+![A hillside lane of hanok houses in Bukchon, Seoul](/media/trip-story/bcc2e094c2bed0ed576682f3524c072e8d8bbe2327c1b8ae5c1472df7adc79b0-1080.webp)
+
 ## 3-day Seoul itinerary: palaces, Bukchon, markets and N Seoul Tower
 
 Visit a different palace each day, with time for the hanok lanes, market meals and the view from Namsan.
@@ -85,6 +87,8 @@ Start with the three central Seoul days. Add the Seongsu and Hongdae day if you 
 | 5 | Seochon, Mangwon | Seochon, Tongin Market, Mangwon Market | Gyeongbokgung (Line 3), Mangwon (Line 6) | — |
 
 Closing days: Royal Palaces and Tombs Center, Korea Heritage Service, checked 30 November 2026. When a closing day falls on a public holiday, the palace opens and closes on the next working day instead.
+
+![Inside a Seoul subway carriage with a traveller](/media/trip-story/a34f0cf65b56b54ba63388bd5fcc43b587e25e02d877b4f48a03283de2317e51-1080.webp)
 
 ## Getting around: T-money, the subway and the airport train
 

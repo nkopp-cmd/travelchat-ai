@@ -20,6 +20,8 @@ As of 2026-10, the general PIN bypass for card payments ended in March 2025. Kno
 
 For more payment guidance, see Localley’s [Japan payment tips](/help/japan/pay).
 
+![Paying a Tokyo ramen ticket machine with cash](/media/trip-story/c8aba08b9ca071ced217d54e19dda64e1d719285f61f2d5d803d6a0d615dafcc-1080.webp)
+
 ## How much yen cash should I carry?
 
 Carry yen for markets, small restaurants, shrines, lockers and rural transport. These are the kinds of stops where cash may be needed, even if you use a card at larger businesses. Keep JPY1,000 notes and coins with you, so you have smaller amounts available for purchases.
@@ -27,6 +29,8 @@ Carry yen for markets, small restaurants, shrines, lockers and rural transport. 
 As of 2026-10, a suggested daily cash reserve is JPY5,000–10,000 for casual meals, markets and small purchases. Carry more if you plan to shop. Treat the reserve as a practical starting point: your needs depend on what you plan to do, and the cash should cover the places where you cannot use your preferred card.
 
 Before leaving for a day out, check that you have yen in smaller notes and coins. That way, a cash-only purchase or a stop at a small restaurant does not depend on finding a card terminal.
+
+![A traveller taps an IC card at a Tokyo station gate](/media/trip-story/02d260f1046632c2a8ca400aeaf46a96e2b3e1b7cb414b931267110a341d22fb-1080.webp)
 
 ## Which Welcome Suica should I use?
 

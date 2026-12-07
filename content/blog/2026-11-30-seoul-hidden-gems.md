@@ -67,6 +67,8 @@ For lunch, the [Naengmyeon Alley in Euljiro](/spots/6708c340-3bb4-49b7-8c2b-e78f
 - [Yeonnam-dong Gyeongui Line Forest](/spots/b13d8622-46de-441e-a951-3b7825988038): a park on an old railway line, best on spring and autumn afternoons.
 - [Buam-dong hiking cafés](/spots/e4fe95ee-04e8-4c33-9d73-d5c26edeed52): cafés near the Changuimun Gate trailheads of the city wall.
 
+![A narrow Euljiro alley in Seoul at night](/media/trip-story/5378512cb8d11492ccd9d8af2bf0bcfdd24d4d00314fe7e8f263c65d7e1e69e8-1080.webp)
+
 ## A self-guided night walk: Euljiro alleys to Ikseon-dong
 
 Follow the old-city lanes from Euljiro to Ikseon-dong via Cheonggyecheon. Allow about 3 hours with stops for snacks and drinks.
@@ -102,6 +104,8 @@ Visit a market in the morning, head to the river for sunset, or spend the evenin
 | Korea E Tour’s Evening Ghost Walk | Central Seoul | 8–10:30 PM | Seodaemun (Line 5), Exit 4 | US$50 per person |
 
 Source: Localley’s Seoul spot data and Korea E Tour’s published price, checked on 30 November 2026. Low means a market snack or street food. Mid means a sit-down meal or drinks at a bar.
+
+![Tea in a quiet hanok courtyard cafe in Seoul](/media/trip-story/5f89330e5d3821f0ee71e176a77dec216a5472530bb9521d895eb385406e9c99-1080.webp)
 
 ## Hidden gems near Seoul: easy half-day trips by subway
 
