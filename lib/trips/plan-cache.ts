@@ -11,10 +11,12 @@ import { previewDraftKv, type DraftKv } from "./preview-draft-store";
 export const PLAN_CACHE_TTL_SECONDS = 86_400;
 // Push PT1+PT2 (2026-12-07): v4/v5 after grounding re-titles stale day themes and keeps each day within the pace
 // spread (live Singapore preset day 3 was 21.3 km wide under v1). Old keys would serve that plan for 7 more days.
-const KEY_PREFIX = "plan:v4:";
+// Push PT2b (2026-12-07): v6/v7 after the pool keeps full-description spots before its 80 cut and day titles check
+// every 2+ word part ("East Coast"): v4 still served the 21.3 km Singapore day 3 built from 13 spots.
+const KEY_PREFIX = "plan:v6:";
 // Push DA1 (2026-12-06): v3 after the any-kind fallback (v2 plans kept a 10 km Sadang stop). Spot-led plans (spotId) now keep the spot's day within 3 km (keepPinnedDayNear). Plans cached
 // before that fix (e.g. Sajik Park with stops 4.4 km away) would serve for 24 h more, so spot-led keys get a new prefix.
-const SPOT_KEY_PREFIX = "plan:v5:";
+const SPOT_KEY_PREFIX = "plan:v7:";
 
 /**
  * Push BM1: real traffic is ~0, so almost every visitor is the FIRST one and missed the 24 h entry (14.5 s spinner).

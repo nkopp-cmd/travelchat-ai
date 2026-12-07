@@ -82,6 +82,14 @@ function localizedText(value: LocalizedText): string {
   return typeof value?.en === "string" ? value.en.trim() : "";
 }
 
+/** rankItineraryGroundingSpots drops a spot with a shorter English description (the plan card shows it). */
+export const MINIMUM_GROUNDING_DESCRIPTION_LENGTH = 60;
+
+/** Push PT2b: the spot pool cuts to its limit AFTER this check, so short-description rows never take a pool slot. */
+export function hasGroundingDescription(spot: { description?: LocalizedText }): boolean {
+  return localizedText(spot.description ?? "").length >= MINIMUM_GROUNDING_DESCRIPTION_LENGTH;
+}
+
 function normalizedName(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
@@ -202,7 +210,7 @@ export function rankItineraryGroundingSpots(
     const name = localizedText(spot.name);
     const description = localizedText(spot.description);
     if (!name || spot.localley_score < threshold) continue;
-    if (description.length < 60) continue;
+    if (description.length < MINIMUM_GROUNDING_DESCRIPTION_LENGTH) continue;
     if (!getFirstRealDisplaySpotPhoto(spot.photos)) continue;
     if (!parseSpotCoordinates(spot.location)) continue;
     unique.set(normalizedName(name), spot);
@@ -373,22 +381,28 @@ function repairLongRouteLegs(
     const previous = selected[index - 1].spot;
     const current = selected[index].spot;
     if (distanceBetweenSpots(previous, current) <= maximumLeg) continue;
-    const currentGroup = spotCategoryGroup(current);
-    const currentInterests = matchingInterestGroups(current, requestedGroups);
-    const replacement = rankedSpots.find((spot) =>
-      !usedSpotIds.has(spot.id) &&
-      spotCategoryGroup(spot) === currentGroup &&
-      currentInterests.every((interest) => spotMatchesInterestGroup(spot, interest)) &&
-      spotSupportsActivityTime(spot, selected[index].activity) &&
-      distanceBetweenSpots(previous, spot) <= maximumLeg,
-    );
-    if (!replacement) return false;
-    usedSpotIds.delete(current.id);
-    usedSpotIds.add(replacement.id);
-    selected[index] = {
-      spot: replacement,
-      activity: hydrateActivity(selected[index].activity, replacement),
+    // Swap the later stop for one near the earlier stop. When the EARLIER stop is the far one (property test PT2b:
+    // a 12.8 km first stop, then two stops of one dense area), swap it instead for one near both of its neighbours.
+    const swapAt = (slot: number, near: ItineraryGroundingSpot[]): boolean => {
+      const old = selected[slot].spot;
+      const group = spotCategoryGroup(old);
+      const interests = matchingInterestGroups(old, requestedGroups);
+      const replacement = rankedSpots.find((spot) =>
+        !usedSpotIds.has(spot.id) &&
+        spotCategoryGroup(spot) === group &&
+        interests.every((interest) => spotMatchesInterestGroup(spot, interest)) &&
+        spotSupportsActivityTime(spot, selected[slot].activity) &&
+        near.every((other) => distanceBetweenSpots(other, spot) <= maximumLeg),
+      );
+      if (!replacement) return false;
+      usedSpotIds.delete(old.id);
+      usedSpotIds.add(replacement.id);
+      selected[slot] = { spot: replacement, activity: hydrateActivity(selected[slot].activity, replacement) };
+      return true;
     };
+    if (swapAt(index, [previous])) continue;
+    const beforePrevious = selected[index - 2]?.spot;
+    if (!swapAt(index - 1, beforePrevious ? [beforePrevious, current] : [current])) return false;
   }
   return true;
 }
@@ -523,6 +537,17 @@ function themePhrases(theme: string): string[] {
     .filter((phrase) => phrase.length >= 3 && !THEME_STOP_WORDS.has(phrase));
 }
 
+/** Push PT2b: a phrase and every run of 2+ of its words. "east coast heritage" names "east coast" (live Singapore day 3
+ * kept "East Coast Heritage and Sea Breeze" after grounding moved it to Botanic Gardens / Holland Village). */
+function placeParts(phrase: string): string[] {
+  const words = phrase.split(" ");
+  const parts = [phrase];
+  for (let size = words.length - 1; size >= 2; size -= 1) {
+    for (let start = 0; start + size <= words.length; start += 1) parts.push(words.slice(start, start + size).join(" "));
+  }
+  return parts;
+}
+
 function mentionsPhrase(text: string, phrase: string): boolean {
   return ` ${text} `.includes(` ${phrase} `);
 }
@@ -554,7 +579,7 @@ function themeForGroundedDay(
 ): string | undefined {
   if (!theme) return theme;
   const dayTexts = daySpots.map((spot) => spotThemeText(spot, true));
-  const stale = themePhrases(theme).some((phrase) =>
+  const stale = themePhrases(theme).flatMap(placeParts).some((phrase) =>
     !dayTexts.some((text) => mentionsPhrase(text, phrase)) &&
     otherTexts.some((text) => mentionsPhrase(text, phrase)),
   );
