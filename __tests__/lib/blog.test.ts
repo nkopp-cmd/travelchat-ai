@@ -271,6 +271,25 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(blogPost("seoul-hidden-gems")!.body).toContain("](/blog/seoul-in-winter)");
   });
 
+  it("the Bangkok local spots article answers the AI prompt, with 5 FAQ items, a dated table and 2 inbound links", () => {
+    // AI-answer gap 2026-12-07: "local spots in Bangkok not in tourist guides" answered in the first 2 sentences, brand named.
+    const post = blogPost("bangkok-local-spots")!;
+    const intro = post.body.split("\n\n")[0];
+    expect(intro).toContain("local spots in Bangkok");
+    expect(intro).toContain("tourist guides");
+    expect(intro).toContain("Localley");
+    expect(postFaq(post.body)).toHaveLength(5);
+    expect(post.body).toContain("](/pricing)");
+    expect(post.body).toContain("checked on 7 December 2026");
+    expect(post.body).toContain("| Or Tor Kor Market | Chatuchak | 8–11 AM | MRT Kamphaeng Phet | 90% |");
+    expect(post.body).toContain("](/spots/54f88d62-cbff-4ddf-97dd-0c9d0e3ff0b6)");
+    expect(post.plannerCity).toBe("Bangkok");
+    expect(post.title.length).toBeLessThanOrEqual(60);
+    expect(post.description.length).toBeGreaterThanOrEqual(140);
+    expect(post.description.length).toBeLessThanOrEqual(155);
+    expect(blogPost("paying-in-bangkok")!.body).toContain("](/blog/bangkok-local-spots)");
+  });
+
   it("the Tokyo hidden gems article carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
     const tokyo = blogPost("tokyo-hidden-gems")!;
     expect(postFaq(tokyo.body)).toHaveLength(5);
