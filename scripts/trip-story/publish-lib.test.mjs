@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import fc from "fast-check";
-import { CITY_GAP_DAYS, MAX_PER_WEEK, pickTrip, previewText, tripPostInfo } from "./publish-lib.mjs";
+import { CITY_GAP_DAYS, MAX_PER_WEEK, REJECT_DAYS, addRejection, pickTrip, previewText, tripPostInfo } from "./publish-lib.mjs";
 
 const sha = (c) => c.repeat(64);
 const post = (date, city, cover) => ({ date, city, cover });
@@ -53,4 +53,26 @@ test("preview names the stop reply and drops front matter and images", () => {
   assert.match(text, /no trip kyoto/);
   assert.doesNotMatch(text, /title: Kyoto|\/m\.webp/);
   assert.match(text, /Hello/);
+});
+
+test("a trip the write gate refused sits out REJECT_DAYS, then returns", () => {
+  const candidates = [{ itineraryId: "stuck", city: "Bangkok", cover: sha("a") }, { itineraryId: "next", city: "Seoul", cover: sha("b") }];
+  const rejected = addRejection({}, "stuck", "2026-12-02");
+  assert.equal(pickTrip({ candidates, posts: [], today: "2026-12-03", rejected }).pick.itineraryId, "next");
+  assert.equal(pickTrip({ candidates: candidates.slice(0, 1), posts: [], today: "2026-12-03", rejected }).pick, null);
+  assert.equal(pickTrip({ candidates, posts: [], today: "2027-01-01", rejected }).pick.itineraryId, "stuck");
+  assert.equal(pickTrip({ candidates, posts: [], today: "2026-12-03" }).pick.itineraryId, "stuck");
+});
+
+test("addRejection drops expired entries and never repicks a fresh rejection", () => {
+  const old = addRejection({}, "a", "2026-10-01");
+  assert.deepEqual(addRejection(old, "b", "2026-12-07"), { b: "2026-12-07" });
+  fc.assert(fc.property(fc.array(fc.constantFrom("1", "2", "3", "4"), { minLength: 1, maxLength: 6 }), (ids) => {
+    let rejected = {};
+    for (const id of ids) rejected = addRejection(rejected, id, "2026-12-07");
+    const candidates = ["1", "2", "3", "4"].map((id, i) => ({ itineraryId: id, city: `C${i}`, cover: sha(String(i)) }));
+    const { pick } = pickTrip({ candidates, posts: [], today: "2026-12-08", rejected });
+    return pick === undefined || pick === null || !ids.includes(pick.itineraryId);
+  }));
+  assert.equal(REJECT_DAYS, 30);
 });
