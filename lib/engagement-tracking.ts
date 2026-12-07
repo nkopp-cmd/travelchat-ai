@@ -71,7 +71,8 @@ export async function getGuideEngagement(
 ) {
     const supabase = createSupabaseAdmin();
     const targetMonth = month || new Date();
-    const monthStart = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), 1)
+    // Push MT1: UTC month, so the key matches the stored engagement_month in every host time zone.
+    const monthStart = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth(), 1))
         .toISOString()
         .split("T")[0];
 
