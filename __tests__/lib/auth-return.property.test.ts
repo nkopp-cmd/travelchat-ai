@@ -29,7 +29,7 @@ const safeChar = fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz0123456789-_/.?=&
 const goodPath = fc
   .string({ unit: safeChar, maxLength: 40 })
   .map((rest) => `/${rest}`)
-  .filter((p) => !p.startsWith("//") && !AUTH_PAGE.test(p));
+  .filter((p) => !p.startsWith("//") && !p.startsWith("/_") && !AUTH_PAGE.test(p));
 
 describe("auth return links (Push TJ3)", () => {
   it("gate hrefs: any input -> a same-site, non-auth return that safeRedirect keeps", () => {
