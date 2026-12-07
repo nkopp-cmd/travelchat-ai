@@ -184,6 +184,8 @@ export function authAttemptsNote(events) {
  * Own hosts (localley.io and subdomains) and empty referrers (direct, our own checks) are not arrivals. */
 export function externalArrivalsNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
+  // Push PU1: our own checks load pages every day, so an empty RUM answer is a bad read, never "0 of 0".
+  if (!rows.length) return "unknown (RUM empty)";
   const counts = {};
   const landing = {};
   let total = 0;
@@ -464,6 +466,14 @@ async function rumAuthLead(auth, now = Date.now()) {
   }
 }
 
+/** Push PU1: CF RUM GraphQL sometimes answers empty or fails once (scan 2026-12-07: "0 of 0", re-run "4 of 36").
+ * Run the read again once when the first answer is null or an empty list; return the second answer. */
+export async function rumRetry(read) {
+  const first = await read();
+  if (Array.isArray(first) && first.length) return first;
+  return read();
+}
+
 /** Read-only CF RUM (Web Analytics) query: page loads 7d by referrer host and landing path (Push DE1). null when it cannot be read. */
 async function rumArrivals(auth, now = Date.now()) {
   const since = new Date(now - 7 * DAY).toISOString().slice(0, 10);
@@ -508,7 +518,7 @@ async function main() {
     select(APP_DB, "SELECT created_at FROM weekly_city_spot_rankings", auth),
     // Unknown (null), not zero, when the table is not there yet or the read fails.
     select(APP_DB, "SELECT email, status, source, created_at FROM newsletter_subscribers", auth).catch(() => null),
-    lastDay("funnel_events_daily"), lastDay("spot_card_events_daily"), generateEvents(auth), rumArrivals(auth), authEvents(auth), rumAuthLead(auth),
+    lastDay("funnel_events_daily"), lastDay("spot_card_events_daily"), generateEvents(auth), rumRetry(() => rumArrivals(auth)), authEvents(auth), rumRetry(() => rumAuthLead(auth)),
     select(APP_DB, "SELECT partner, tracking_id, event_type, clerk_user_id, created_at FROM affiliate_clicks WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth).catch(() => null),
     logEvents(auth, "/go/gyg", Date.now()),
     bookingGapCounts(auth),
