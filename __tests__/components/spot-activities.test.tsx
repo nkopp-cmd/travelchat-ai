@@ -4,7 +4,7 @@ import { render, waitFor } from "@testing-library/react";
 const auth = vi.hoisted(() => ({ state: { isLoaded: true, isSignedIn: false } }));
 vi.mock("@/lib/auth/client", () => ({ useAuth: () => auth.state }));
 
-import { SpotActivities, getSpotActivitiesCopy, pickSpotProduct } from "@/components/spots/spot-activities";
+import { SpotActivities, getSpotActivitiesCopy, gygSpotLinkCopy, pickSpotProduct } from "@/components/spots/spot-activities";
 
 const viator = (productCode: string, title: string) => ({
   id: productCode, productCode, title, priceFrom: 40, currency: "USD", rating: 4.8, reviewCount: 300,
@@ -13,7 +13,16 @@ const viator = (productCode: string, title: string) => ({
 
 describe("SpotActivities", () => {
   it("heading names the spot, never a city list", () => {
-    expect(getSpotActivitiesCopy("Gwangjang Market").heading).toBe("Book a tour with Gwangjang Market");
+    expect(getSpotActivitiesCopy("Gwangjang Market").heading).toBe("Visit Gwangjang Market with a guide");
+    expect(getSpotActivitiesCopy().heading).toBe("Visit this stop with a guide");
+  });
+
+  it("no booking heading names the spot as the tour seller, and heading and card title differ (Push SB1)", () => {
+    for (const kind of ["spot", "food", "night", "outdoor", "shopping", "boat"] as const) {
+      const copy = gygSpotLinkCopy(kind, "Three Kings Monument", "Chiang Mai");
+      expect(copy.heading).not.toMatch(/\bwith Three Kings Monument\b/);
+      expect(copy.heading).not.toBe(copy.title);
+    }
   });
 
   it("picks one product that fits the spot, none for a free place", () => {
