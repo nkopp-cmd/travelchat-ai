@@ -20,8 +20,9 @@ interface SpotActivitiesProps {
 /** How many city products the matcher sees for one spot. */
 export const SPOT_BOOKING_SEARCH_LIMIT = 30;
 
+/** Push SB1: the place is where the tour goes, not who sells it ("Book a tour with <spot>" read as the seller). */
 export function getSpotActivitiesCopy(spotName?: string) {
-    return { heading: spotName ? `Book a tour with ${spotName}` : "Book a tour for this stop" };
+    return { heading: spotName ? `Visit ${spotName} with a guide` : "Visit this stop with a guide" };
 }
 
 /** The one partner product that fits this spot, or null (booking plan B5). */
