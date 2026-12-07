@@ -68,7 +68,7 @@ Spend the evening around [Hongdae Playground Street](/spots/3b06b8d0-6718-4616-b
 
 Keep the fifth day open for a slower Seoul route or a half-day at Suwon Hwaseong Fortress. If you stay in Seoul, spend the morning in [Seochon Hanok Village](/spots/33a3b41d-206e-4228-963f-925756e3aa6e) and eat lunch at the [Tongin Market dosirak café](/spots/f738cbe0-5937-4af0-b244-a5f0970f181f), where you fill a lunch box with coins from the market stalls.
 
-Spend the afternoon at [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202) and walk to the Han River if the weather is clear. If you choose Suwon, take Line 1 to Suwon Station in the morning and catch a city bus from Exit 9 to Paldalmun Gate. See the south gate and choose one stretch of the fortress wall before returning to Seoul for dinner.
+Spend the afternoon at [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202) and walk to the Han River if the weather is clear. For more quiet areas, see the [Seoul hidden gems locals recommend](/blog/seoul-hidden-gems). If you choose Suwon, take Line 1 to Suwon Station in the morning and catch a city bus from Exit 9 to Paldalmun Gate. See the south gate and choose one stretch of the fortress wall before returning to Seoul for dinner.
 
 With a week or more, add two or three days by the sea in Busan. The KTX from Seoul Station takes about 2.5 hours; see [things to do in Busan](/blog/things-to-do-in-busan) for beaches, markets and a 2-day plan.
 

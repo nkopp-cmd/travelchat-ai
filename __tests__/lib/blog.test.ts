@@ -247,9 +247,14 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(seoul.description.length).toBeLessThanOrEqual(155);
   });
 
-  it("the Seoul hidden gems article carries 5 FAQ items, a dated table and the pricing CTA", () => {
+  it("the Seoul hidden gems article carries 7 FAQ items, a dated table and the pricing CTA", () => {
     const gems = blogPost("seoul-hidden-gems")!;
-    expect(postFaq(gems.body)).toHaveLength(5);
+    expect(postFaq(gems.body)).toHaveLength(7);
+    // AI-answer gap 2026-12-07: "hidden gems in Seoul locals recommend" answered in the first 2 sentences, brand named.
+    const intro = gems.body.split("\n\n")[0];
+    expect(intro).toContain("locals recommend");
+    expect(intro).toContain("Localley");
+    expect(gems.title).toContain("Locals Recommend");
     expect(gems.body).toContain("](/pricing)");
     expect(gems.body).toContain("checked on 30 November 2026");
     expect(gems.plannerCity).toBe("Seoul");
