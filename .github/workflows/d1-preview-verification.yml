@@ -73,6 +73,7 @@ on:
       - 'scripts/planner-city-check*.mjs'
       - 'scripts/checkout-live-check*.mjs'
       - 'scripts/seo/index-status-lib*.mjs'
+      - 'scripts/seo/spot-search-demand*.mjs'
 
       - 'scripts/public-cache-proof.py'
       - 'scripts/test_public_cache_proof.py'
