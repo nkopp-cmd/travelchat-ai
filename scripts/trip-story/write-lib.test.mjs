@@ -1,7 +1,7 @@
 // node --test scripts/trip-story/write-lib.test.mjs — trip-story post writer (pure, fake generator).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkDraft, dayAlt, draftTripPost, plannerLine, postFile, slugify, tripFacts } from "./write-lib.mjs";
+import { buildPrompt, checkDraft, dayAlt, draftTripPost, plannerLine, postFile, slugify, tripFacts } from "./write-lib.mjs";
 
 const sha = (c) => c.repeat(64);
 const stop = (name, extra = {}) => ({ spotId: name, name, category: "Food", time: "9:00 AM", duration: null, cost: "₩15,000", plan: null,
@@ -43,7 +43,13 @@ test("an invented number, a missing stop, a link and image talk fail", () => {
   assert.match(problems, /misses "Cheonggyecheon"/);
   assert.match(problems, /number 25000 not in facts/);
   assert.match(problems, /markdown or links/);
-  assert.match(problems, /mentions images/);
+  assert.match(problems, /mentions images or how it was made \("photo"\)/);
+});
+
+test("the prompt bans every word the gate refuses", () => {
+  const prompt = buildPrompt(trip, "2026-12-07").toLowerCase();
+  for (const w of ["photos", "pictures", "snapshots", "images", "ai", "tiktok", "illustrations"]) assert.ok(prompt.includes(w), w);
+  assert.match(checkDraft({ ...good, intro: `${good.intro} Grab a snapshot.` }, trip).join(), /\("snapshot"\)/);
 });
 
 test("wrong day count fails early", () => {
