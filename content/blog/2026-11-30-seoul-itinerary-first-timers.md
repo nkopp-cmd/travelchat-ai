@@ -88,7 +88,7 @@ Start with the three central Seoul days. Add the Seongsu and Hongdae day if you 
 
 Closing days: Royal Palaces and Tombs Center, Korea Heritage Service, checked 30 November 2026. When a closing day falls on a public holiday, the palace opens and closes on the next working day instead.
 
-![Inside a Seoul subway carriage with a traveller](/media/trip-story/a34f0cf65b56b54ba63388bd5fcc43b587e25e02d877b4f48a03283de2317e51-1080.webp)
+![A traveller waits at a Seoul subway platform as a train arrives](/media/trip-story/d9456cebe7a38b655c2a2376da815d65ef129e3faa6e362cdf59a5426df4d55b-1080.webp)
 
 ## Getting around: T-money, the subway and the airport train
 
