@@ -367,6 +367,8 @@ test("gyg go clicks by city (Push GC6): case folded, top 8 then '+N more'", () =
     "3 (trending 2, blog 1; cities Tokyo 2, Seoul 1), own checks 0, verified bots 0 excluded");
   assert.equal(gygGoClicksNote([ev("city=seoul"), ev("city=SEOUL"), ev("city=%20new%20%20york%20"), ev("src=help")]),
     "4 (blog 3, help 1; cities Seoul 2, New York 1, none 1), own checks 0, verified bots 0 excluded");
+  assert.equal(gygGoClicksNote([ev("city=Seoul&src=blog-top"), ev("city=Seoul")]),
+    "2 (blog 1, blog-top 1; cities Seoul 2), own checks 0, verified bots 0 excluded");
   const many = "ABCDEFGHIJ".split("").map((c) => ev(`city=${c}`));
   assert.match(gygGoClicksNote(many), /cities A 1, B 1, C 1, D 1, E 1, F 1, G 1, H 1, \+2 more\)/);
 });

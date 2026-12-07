@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { HELP_COUNTRIES } from "@/lib/help/phrases";
-import { PostToursLink } from "@/components/blog/post-tours-link";
+import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
 
 describe("help guide tours link (Push GC3)", () => {
   it("every help country name gives a valid /go/gyg link with the help source", async () => {
@@ -28,5 +28,35 @@ describe("help guide tours link (Push GC3)", () => {
     const src = readFileSync("components/blog/post-tours-link.tsx", "utf8");
     expect(src).not.toMatch(/^["']use client["']/m);
     expect(src).not.toContain("trackClick");
+  });
+
+  it("Push PW1: the compact blog link goes to /go/gyg with src blog-top, sponsored, and hides without a city", () => {
+    const { container } = render(<PostToursInline city="Seoul" />);
+    const link = screen.getByTestId("post-gyg-top-link");
+    expect(link.getAttribute("href")).toBe("/go/gyg?city=Seoul&src=blog-top");
+    expect(link.getAttribute("rel")).toContain("sponsored");
+    expect(link.textContent).toContain("Seoul");
+    container.remove();
+    expect(render(<PostToursInline />).container.innerHTML).toBe("");
+  });
+
+  it("Push PW5: blog post money path in source order: lead < planner < top booking < end planner box < end booking box", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("app/blog/[slug]/page.tsx", "utf8");
+    const at = (needle: string) => {
+      const i = src.indexOf(needle);
+      expect(i, needle).toBeGreaterThan(-1);
+      return i;
+    };
+    const order = [
+      at("{lead && <BlogMarkdown"),
+      at("<PostPlannerLink"),
+      at("{first && <BlogMarkdown"),
+      at("<PostToursInline"),
+      at("{after && <BlogMarkdown"),
+      at("Plan a free"),
+      at("<PostToursLink"),
+    ];
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 });

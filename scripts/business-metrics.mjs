@@ -135,7 +135,7 @@ export function gygGoClicksNote(events) {
     if (request.cf.verifiedBotCategory) { bots += 1; continue; }
     real += 1;
     const rawSrc = url.searchParams.get("src");
-    const src = rawSrc === "help" || rawSrc === "trending" ? rawSrc : "blog";
+    const src = rawSrc === "help" || rawSrc === "trending" || rawSrc === "blog-top" ? rawSrc : "blog";
     bySrc.set(src, (bySrc.get(src) ?? 0) + 1);
     const city = (url.searchParams.get("city") ?? "").trim().toLowerCase().split(/\s+/)
       .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ") || "none";
@@ -253,7 +253,7 @@ export function authLeadNote(rows) {
 // Booking plan B8: affiliate clicks by partner + placement. BookableCard tracking ids end in the placement
 // (`viator-<code>-spot`); older ids have none and count as "legacy". Own accounts are left out.
 // Longest first: "itinerary-day" (Push DR2) itself contains a dash, so match whole suffixes.
-export const PLACEMENTS = ["itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "blog", "help", "trending"];
+export const PLACEMENTS = ["itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "blog-top", "blog", "help", "trending"];
 export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), days = 30) {
   if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
   const from = now - days * DAY;
@@ -275,7 +275,7 @@ export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), 
  * verified bots and automated clients never stored) -> "N (blog a, help b, trending c); cities seoul 2, tokyo 1".
  * 30 days, so GC4/GD4 judge each link source on more than the 7-day Worker log. Internal signed-in users left out.
  */
-export const GYG_GO_SOURCES = ["blog", "help", "trending"];
+export const GYG_GO_SOURCES = ["blog-top", "blog", "help", "trending"];
 export function gygGoD1Note(rows, internal = new Set(), now = Date.now(), days = 30) {
   if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
   const from = now - days * DAY;
