@@ -19,7 +19,7 @@ describe("Seoul internal links", () => {
 
   it("every Seoul post links every other Seoul guide under 'More from the Journal'", () => {
     for (const post of seoul) {
-      const linked = relatedPosts(post, undefined, 5).map((x) => x.slug);
+      const linked = relatedPosts(post, undefined, 6).map((x) => x.slug);
       for (const other of seoul) if (other.slug !== post.slug) expect(linked, post.slug).toContain(other.slug);
     }
   });
@@ -55,7 +55,7 @@ describe("Seoul internal links", () => {
   it("the hub page and the post page render the blocks", () => {
     expect(readFileSync("app/spots/page.tsx", "utf8")).toContain("<CityJournalLinks city={hub.city} planCity={hubPlanCity?.name} />");
     const post = readFileSync("app/blog/[slug]/page.tsx", "utf8");
-    expect(post).toContain("relatedPosts(post, undefined, 5)");
+    expect(post).toContain("relatedPosts(post, undefined, 6)");
     expect(post).toContain('data-testid="related-plan"');
   });
 });

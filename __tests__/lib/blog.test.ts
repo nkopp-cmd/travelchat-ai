@@ -324,6 +324,22 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(firstTimers?.body).toContain("](/blog/things-to-do-in-busan)");
   });
 
+  it("the best 3-day Seoul itinerary carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
+    const post = blogPost("best-3-day-seoul-itinerary")!;
+    expect(post.body.startsWith("The best 3-day Seoul itinerary gives each day one part of the city")).toBe(true);
+    expect(postFaq(post.body)).toHaveLength(5);
+    expect(post.body).toContain("](/pricing)");
+    expect(post.body).toContain("](/itineraries/new?city=Seoul)");
+    expect(post.body).toContain("checked on 7 December 2026");
+    expect(post.body).toContain("| Day 1 | Gyeongbokgung, Bukchon, Insadong, Ikseon-dong |");
+    expect(post.body).not.toMatch(/hidden gem/i);
+    expect(post.plannerCity).toBe("Seoul");
+    expect(post.title.length).toBeLessThanOrEqual(60);
+    expect(post.description.length).toBeGreaterThanOrEqual(140);
+    expect(post.description.length).toBeLessThanOrEqual(155);
+    expect(blogPost("seoul-itinerary-first-timers")!.body).toContain("](/blog/best-3-day-seoul-itinerary)");
+  });
+
   it("the Seoul street food article carries 5 FAQ items, a dated price table, the pricing CTA and an inbound link", () => {
     const food = blogPost("seoul-street-food")!;
     expect(postFaq(food.body)).toHaveLength(5);
