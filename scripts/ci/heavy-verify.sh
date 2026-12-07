@@ -1244,6 +1244,8 @@ lane_node() {
   node --check scripts/seo/click-depth.mjs
   node --test scripts/seo/index-status-lib.test.mjs
   node --check scripts/seo/index-status.mjs
+  node --test scripts/seo/spot-search-demand-lib.test.mjs
+  node --check scripts/seo/spot-search-demand.mjs
   node --check scripts/seo/index-gap.mjs
   node --test scripts/seo/spot-cta-lib.test.mjs
   node --check scripts/seo/spot-cta-check.mjs
