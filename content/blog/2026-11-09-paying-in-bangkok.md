@@ -1,14 +1,14 @@
 ---
-title: Bangkok payment methods for visitors: cards, cash, QR and ATMs
-description: Bangkok payment methods for visitors: where cards work, when to carry baht, Rabbit and contactless transit, ATM fees and tourist QR options.
+title: Bangkok payment methods: cards, cash, QR and ATMs
+description: Bangkok payment methods: cards and Apple Pay at hotels and malls, baht for stalls and taxis, contactless MRT, THB250-350 ATM fees and tourist QR.
 published: 2026-11-09
-updated: 2026-11-30
+updated: 2026-12-07
 photo: /media/spot/c9f18f80-3b4d-4bb7-84b6-6972508be155/967676813ca12b0e4995808cdf605cbe9c164356ab8da0a854bbde9c33041401.webp
 photoAlt: Flower and vegetable stalls along the street at Pak Khlong Talat, Bangkok
 photoSize: 1600x1200
 photoCredit: Sry85 · CC BY-SA 4.0 · Wikimedia Commons
 ---
-For a first trip to Bangkok, use a foreign card at hotels, malls and larger restaurants, and carry baht for street stalls, markets and local transport. For transit, use Rabbit on the BTS, contactless bank cards on the MRT Blue and Purple lines, and a bank card on the Airport Rail Link; keep cash for the places and journeys where cards may not work.
+The main Bangkok payment methods are a foreign card (or Apple Pay and Google Pay on it) at hotels, malls and larger restaurants, and baht cash for street stalls, markets and local transport. For transit, use Rabbit on the BTS, contactless bank cards on the MRT Blue and Purple lines, and a bank card on the Airport Rail Link; keep cash for the places and journeys where cards may not work.
 
 Markets are where baht matters most: before you go, browse [Localley's Bangkok spot guide](/spots/city/bangkok) or open a market page such as [Chatuchak Weekend Market](/spots/a4f571b1-dafa-464e-8a20-927e2943eb9a), [Khlong Toei Fresh Market](/spots/a1197aa1-3563-45b9-8673-55ed1047d613), [Pratunam Market](/spots/e209dcec-c9cf-4bbc-a7bf-8470044279c3) or [Asiatique Night Market](/spots/93082bd7-4148-40a7-9b41-0047b520de38).
 
@@ -19,6 +19,10 @@ Foreign Visa, Mastercard and UnionPay cards work at hotels, malls and larger res
 Confirm Amex acceptance before relying on it. At smaller merchants, ask whether a card surcharge applies before paying. If a terminal offers to convert the amount into your home currency, choose THB instead.
 
 For more trip-planning guidance, see Localley’s [Thailand payment guide](/help/thailand/pay).
+
+## Can I use Apple Pay or Google Pay?
+
+Yes, where the shop has a contactless terminal: a foreign card loaded in Apple Pay or Google Pay works like a tap of the card itself. Phone wallets do not pay Thai PromptPay QR codes, so street stalls and markets still need baht.
 
 ## How much cash should I carry?
 
@@ -38,6 +42,10 @@ Krungsri and SCB ATMs accept foreign cards. Use machines at banks or malls, cove
 
 As of 2026-10, Krungsri charges THB350 for Mastercard withdrawals; Visa and UnionPay withdrawals cost THB250. Check the ATM screen before confirming, and remember that an issuer may charge an additional fee.
 
+## Where should I exchange money?
+
+Licensed exchange booths in the city, such as SuperRich, usually give better rates than banks and airport arrival counters, and they charge no commission. Bring your passport: booths must see it before they change money. Large notes in your home currency often get a slightly better rate. Compare the booth rate with the THB250-350 ATM fee above before you choose.
+
 ## Can I pay by QR code?
 
 TAGTHAi Easy Pay offers tourists QR payments through KBank PAY&TOUR. Register with your passport at a participating exchange booth. To fund PAY&TOUR, exchange cash at KBank and then link it in TAGTHAi. Do not assume that a foreign card can top it up.
@@ -53,6 +61,10 @@ Tipping is optional. Rounding a taxi fare is common, and at restaurants you can 
 ### Can I use a foreign card for every purchase?
 
 No. Cards work at hotels, malls and larger restaurants, but street stalls, markets, tuk-tuks and most meter taxis need cash. Ride-hailing apps can charge a registered foreign card.
+
+### What is the best payment method in Bangkok?
+
+Use two methods together: a foreign card or phone wallet for hotels, malls, larger restaurants and the MRT, and baht cash for street food, markets, tuk-tuks and most taxis.
 
 ### Can I use Rabbit on the MRT?
 
@@ -78,3 +90,5 @@ Match your payment options to the places and transit you expect to use, and keep
 - https://www.visit-thailand.org/transport/contactless-and-rabbit-card-bangkok
 - https://www.visit-thailand.org/plan-your-trip/using-cards-in-thailand
 - https://www.approvedthailand.com/guides/money-in-thailand
+- https://www.wise.com/gb/blog/cash-or-card-in-thailand
+- https://thaiest.com/blog/super-rich-thailand-best-currency-exchange-in-bangkok
