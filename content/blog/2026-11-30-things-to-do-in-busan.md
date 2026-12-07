@@ -18,6 +18,8 @@ Busan has three main areas for visitors. Keep each day in one of them, because a
 - **Haeundae and Gijang (east):** Haeundae Beach, the Sky Capsule and Beach Train, Busan X the Sky and, further north, Haedong Yonggungsa Temple and Songjeong Beach.
 - **Gwangalli and Centum City (between them):** Gwangalli Beach, Spa Land and Shinsegae Centum City, the Busan Museum of Art and the yacht harbour for sunset cruises.
 
+![Colourful hillside houses above the port in Busan](/media/trip-story/0136b4f0ef529b337fc2c48f9041fd7a9ca4dbbc7ff69020cd1fe26c31701433-1080.webp)
+
 ## Old Busan: Gamcheon, the port markets and Yongdusan
 
 The west side is the oldest part of Busan and the best place for your first day. Start on the hill and walk down to the markets for lunch.
@@ -33,6 +35,8 @@ The west side is the oldest part of Busan and the best place for your first day.
 [Haedong Yonggungsa Temple](/spots/464cc257-e97b-4fbf-b2ff-ee4d0b1c081f) sits on the rocks above the sea, and it is one of the few temples in Korea on the coast. Go early in the morning for the quietest visit and the best light. It is north of Haeundae in Gijang, so combine it with [Songjeong Beach](/spots/c49e9360-f76b-4f95-8b63-3b0ce6d8743f), 2.4 km away, where [surf cafés](/spots/7cf2d67b-d929-4f8d-8829-868206b65b51) line the beach.
 
 [Haeundae Beach](/spots/f7ab4d9c-09a3-4369-af7d-fc9d7c2ff2a3) is Korea's most famous beach, with a wide sandy shore and a modern skyline behind it. Walk one street back to [Haeundae Market](/spots/b015c18c-fd50-47d7-af8c-63e84c015e63) for hotteok and eomuk fish cakes. From Mipo, at the east end of the beach, the [Haeundae Beach Train](/spots/c5a4de8c-5e45-4ae0-a2b7-1ca70944c396) runs along an old railway line towards Songjeong, and the small pods of the [Haeundae Sky Capsule](/spots/c4ad99c0-7d86-44db-b4d0-5c17b22ab282) ride above the coast on a raised track of about 2 km. Book the Sky Capsule in advance. For the view from the top, go up [Busan X the Sky](/spots/42395b13-69cc-4639-b78a-ffe03c52949e), the observatory of the LCT tower, at dusk.
+
+![A lit suspension bridge over a Busan beach at night](/media/trip-story/6a1fd04d938ec7d6eadf68d37ffeb0e7476d64a11c344ef1148bcecbca615265-1080.webp)
 
 ## Busan at night: Gwangalli, cruises and drone shows
 

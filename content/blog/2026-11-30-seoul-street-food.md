@@ -34,6 +34,8 @@ At the [Tongin Market Dosirak Cafe](/spots/f738cbe0-5937-4af0-b244-a5f0970f181f)
 
 [Namdaemun Market](/spots/c31b2f29-eff6-4a76-9850-e049afd4651e) is best early, from about 5:00 to 9:00, when the shops open. Eat a bowl of kalguksu in the noodle alley, and bargain for goods, because some shops close by the afternoon. [At night](/spots/0d120515-c856-48cf-8621-7efad0e59568), the wholesale stalls open after 22:00 and food stalls keep cooking past midnight.
 
+![Tteokbokki and fish cake skewers at a Seoul market stall](/media/trip-story/6574dffada9617a859ba103a728e829081c37b9e2264a771cfddbf287356995c-1080.webp)
+
 ## What to eat: the Seoul street food dishes to know
 
 Order the dish each market is known for, and share plates so you can try more. These are the names you will see on the menu boards.
@@ -65,6 +67,8 @@ Most single snacks cost ₩1,000–₩5,000, and a full plate or a meal costs �
 Source: Namane Card, Seoul street food guide (updated 18 May 2026), and The Financial News, 24 March 2026; ranges checked on 30 November 2026.
 
 At a few stalls near the main entrances of Gwangjang Market, visitors reported in 2026 that the bill was higher than the menu price. Read the price board, confirm the total before you eat, and choose stalls with a printed menu. In 2026 the Korean government started to remove overcharging shops from its local-currency scheme.
+
+![An orange tent street bar in Seoul at night](/media/trip-story/a2055c5752918cef54ac93982ff8d8f874cbf206f78ad557dde6262ce9bc71da-1080.webp)
 
 ## Night food: where to eat after 22:00
 

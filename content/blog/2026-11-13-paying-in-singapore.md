@@ -26,6 +26,8 @@ Keep cash for hawker stalls, small purchases and taxi backup. A suggested reserv
 
 You do not need to rely on cash for every purchase. Use a card where it is accepted, then use your cash reserve for stalls or small transactions that need it. For more practical payment details, see Localley’s [Singapore payment guide](/help/singapore/pay).
 
+![Tapping a card at a Singapore MRT fare gate](/media/trip-story/7a0416556b7986fd1b4e4749ede933dabb8266b23576d272d68fb032a6f526df-1080.webp)
+
 ## How do I pay for buses and MRT?
 
 Tap a foreign Visa or Mastercard on buses and MRT. Supported phone wallets can also be used. As of 2026-10, foreign cards incur SGD0.60 per day. May 2025 brought transit access for foreign Amex cards and supported wallets without that administration fee.
@@ -33,6 +35,8 @@ Tap a foreign Visa or Mastercard on buses and MRT. Supported phone wallets can a
 Use the same card or device throughout your trip. That keeps your transit payments together under one payment method. If you start tapping your physical card, for example, keep using that card rather than switching to its phone wallet.
 
 You can also buy an EZ-Link card at station service points and reload it with cash. Ticket offices refund eligible remaining value. Check whether the remaining value is eligible before you count on a refund.
+
+![Chicken rice and a phone ready to pay at a Singapore hawker stall](/media/trip-story/9f703ced749aa9b992b4c4806c77fd90e7c1e1cc174201e35e6822d6f0bfd2d4-1080.webp)
 
 ## Can I use a QR wallet at hawker stalls?
 

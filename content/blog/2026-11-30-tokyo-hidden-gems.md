@@ -16,6 +16,8 @@ A hidden gem in Tokyo is a place where most of the people around you live or wor
 
 Some famous "hidden" spots are now very busy. [Golden Gai](/spots/b12de1fe-1f08-427f-ae44-fb0b55899800) in Shinjuku still has more than 200 tiny bars, but cover charges vary by bar and many seats go to regulars. The [Nakameguro River Walk](/spots/425b0036-6822-4c97-ba40-1860ca35a33a) is calm most of the year, but it is crowded in late March and early April, when the cherry trees flower. Go to these places outside their peak times, and spend the rest of your day in the areas below.
 
+![An old wooden shopping street in east Tokyo](/media/trip-story/183579feadf22d7890a2ae3a81e2a8247206073d8d51791d0cf3a5c108a275d9-1080.webp)
+
 ## Old Tokyo in the east: Yanaka, Nezu, Kyojima and Shibamata
 
 East Tokyo keeps the low wooden houses, small temples and shopping streets of the old city. Plan an afternoon here, and walk between the sights instead of taking trains.
@@ -53,6 +55,8 @@ Some of the best local streets are close to the centre, between the big stations
 - [Ningyocho](/spots/95a4f1f4-eb82-48d1-8f45-65cc6b894a4d) keeps old sweet shops and restaurants. Go in the afternoon and avoid the weekday lunch rush.
 - [Togoshi Ginza](/spots/03846dff-7125-45ed-b559-8c7be02d1d00) is Tokyo's longest shopping street, about 1.3 km with more than 400 shops. Try the croquettes from several shops in the late afternoon.
 - [Kappabashi Kitchen Street](/spots/635ca53f-33d2-4123-8260-6a660d226a81) sells chef's knives, kitchen tools and plastic food samples. Go in the morning, and not on Sunday, when it is closed.
+
+![A one-car Tokyo tram passing roses beside the track](/media/trip-story/5dfea4b84cebea22463572ff0d57289766c22854dfaec291ebc19f99f89f3465-1080.webp)
 
 ## A slow day on the Arakawa tram
 

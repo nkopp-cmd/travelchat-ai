@@ -32,6 +32,8 @@ You do not need to rely on large notes for small purchases. Before leaving your 
 
 Small notes matter most at neighbourhood markets; see the [local spots in Bangkok not in tourist guides](/blog/bangkok-local-spots).
 
+![A traveller at a Bangkok skytrain gate with a contactless card](/media/trip-story/c9d06a5177ce7a38aacf6d671f886772aaf6a426fd81cd9713596e13d02c86fe-1080.webp)
+
 ## Which payment works on Bangkok transit?
 
 For the BTS, buy a Rabbit card at a station office using your passport, then reload it with cash. Rabbit requires a physical card, and it does not cover the MRT Blue or Purple lines. Its purchase fee is non-refundable; ask a BTS office about a refund for eligible remaining value.
@@ -47,6 +49,8 @@ As of 2026-10, Krungsri charges THB350 for Mastercard withdrawals; Visa and Unio
 ## Where should I exchange money?
 
 Licensed exchange booths in the city, such as SuperRich, usually give better rates than banks and airport arrival counters, and they charge no commission. Bring your passport: booths must see it before they change money. Large notes in your home currency often get a slightly better rate. Compare the booth rate with the THB250-350 ATM fee above before you choose.
+
+![Paying a Bangkok street food cart by phone QR code](/media/trip-story/8a716e5532cc65796e84f78286c8a0ba3ff3f465fb91d7fdb807798b6a62c0d6-1080.webp)
 
 ## Can I pay by QR code?
 
