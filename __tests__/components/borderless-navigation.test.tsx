@@ -52,6 +52,13 @@ describe('borderless navigation state',()=>{
   expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in');expect(screen.getByRole('link',{name:'Join free'}).getAttribute('href')).toBe('/sign-up?redirect_url=%2F');
   window.history.replaceState(null,'','/');
  });
+ it('sends a visitor on a 404 back to / after intent, never to the dead URL (Push SU1)',()=>{
+  window.history.replaceState(null,'','/trending/tokyo');state.pathname='/trending/tokyo';state.loaded=true;
+  const marker=document.createElement('section');marker.setAttribute('data-page-not-found','');document.body.appendChild(marker);
+  render(<Navbar/>);const join=screen.getByRole('link',{name:'Join free'});fireEvent.pointerDown(join);
+  expect(join.getAttribute('href')).toBe('/sign-up?redirect_url=%2F');expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in');
+  marker.remove();window.history.replaceState(null,'','/');
+ });
  it('hides Join free while a known member account loads and for signed-in members',()=>{
   localStorage.setItem('localley:account-hint','1');const view=render(<Navbar/>);expect(screen.queryByRole('link',{name:'Join free'})).toBeNull();view.unmount();
   state.loaded=true;state.signedIn=true;render(<Navbar/>);expect(screen.queryByRole('link',{name:'Join free'})).toBeNull();

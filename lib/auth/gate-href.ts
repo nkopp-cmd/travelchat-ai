@@ -6,6 +6,8 @@ import { safeRedirect } from "@/lib/auth/redirect";
  * redirect_url, so members lose nothing. The visitor comes back to the page they were on.
  */
 const AUTH_PAGE = /^\/(?:sign-in|sign-up)(?:[/?#]|$)/;
+/** Push SU1: Next internal pages (/_not-found, /_error) are never a page to come back to. */
+const INTERNAL_PAGE = /^\/_/;
 
 /**
  * Same-origin path to return to after auth; anything else (absolute, protocol-relative, auth pages) -> "/".
@@ -13,7 +15,7 @@ const AUTH_PAGE = /^\/(?:sign-in|sign-up)(?:[/?#]|$)/;
  * drops the target to its /dashboard fallback.
  */
 export function returnPath(path: string | null | undefined): string {
-  if (!path || safeRedirect(path, "") !== path || AUTH_PAGE.test(path)) return "/";
+  if (!path || safeRedirect(path, "") !== path || AUTH_PAGE.test(path) || INTERNAL_PAGE.test(path)) return "/";
   return path;
 }
 

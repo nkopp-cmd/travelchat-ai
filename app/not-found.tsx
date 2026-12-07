@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <section className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-6 px-6 py-16 text-center">
+    <section data-page-not-found className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-6 px-6 py-16 text-center">
       <PageEyebrow>Error 404</PageEyebrow>
       <h1 className="text-3xl font-bold">This page does not exist</h1>
       <p className="text-base text-muted-foreground">

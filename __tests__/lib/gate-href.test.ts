@@ -16,6 +16,14 @@ describe("gate hrefs (Push AG1)", () => {
         }
         expect(returnPath("/sign-ups-guide")).toBe("/sign-ups-guide");
     });
+
+    it("never returns to a Next internal page such as the 404 (Push SU1)", () => {
+        for (const internal of ["/_not-found", "/_not-found?x=1", "/_error"]) {
+            expect(returnPath(internal)).toBe("/");
+            expect(signUpGateHref(internal)).toBe("/sign-up?redirect_url=%2F");
+        }
+        expect(returnPath("/spots/_draft-like-id")).toBe("/spots/_draft-like-id");
+    });
 });
 
 describe("resume after sign-up (Push AZ2)", () => {
