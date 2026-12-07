@@ -30,6 +30,8 @@ Carry baht for street food, markets, local transport and taxi tolls. A suggested
 
 You do not need to rely on large notes for small purchases. Before leaving your hotel or a larger shop, check that you have smaller notes available for fares and everyday spending.
 
+Small notes matter most at neighbourhood markets; see the [local spots in Bangkok not in tourist guides](/blog/bangkok-local-spots).
+
 ## Which payment works on Bangkok transit?
 
 For the BTS, buy a Rabbit card at a station office using your passport, then reload it with cash. Rabbit requires a physical card, and it does not cover the MRT Blue or Purple lines. Its purchase fee is non-refundable; ask a BTS office about a refund for eligible remaining value.
