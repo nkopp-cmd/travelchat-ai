@@ -82,6 +82,7 @@ export function osmAddress(tags, city) {
       ward: tags["addr:suburb"] || tags["addr:district"] || tags["addr:city"], postcode: tags["addr:postcode"] }, city);
   }
   if (!hn || !street) return "";
+  if (str(tags["addr:country"]) && city.countryCode && str(tags["addr:country"]).toUpperCase() !== city.countryCode) return "";
   const area = str(tags["addr:subdistrict"] || tags["addr:district"] || tags["addr:suburb"]);
   return [`${hn} ${street}`, area, city.name, city.country].filter(Boolean).join(", ");
 }
@@ -136,6 +137,8 @@ export function isListed(c, spots) {
 /** Nominatim reverse result -> local street address, or "" without house number + road. */
 export function reverseAddress(data, city) {
   const a = data?.address ?? {};
+  // Singapore's 20 km radius reaches Johor Bahru (2026-12-07 run: Johor Zoo, Bangunan Sultan Ibrahim): another country is never this city.
+  if (str(a.country_code) && city.countryCode && str(a.country_code).toUpperCase() !== city.countryCode) return "";
   const hn = str(a.house_number), road = str(a.road || a.pedestrian || a.footway);
   if (city.countryCode === "JP" && !(hn && road)) {
     return japanAddress({ area: a.administrative || a.quarter || a.neighbourhood, house: hn,
@@ -183,6 +186,23 @@ export async function d1(sql, params = []) {
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // Public Overpass servers answer 502/504 when busy: try the main server, then a mirror, then the main server once more.
 const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter"];
+/**
+ * Elements of an Overpass answer, or { error } when the body is not a usable result. A busy server answers HTTP 200
+ * with an XML/HTML note ("runtime error", "rate_limited") or JSON with a "remark" and no elements; both are failures,
+ * so the caller tries the next mirror instead of giving up on the city.
+ */
+export function overpassElements(body) {
+  let data;
+  try { data = JSON.parse(body); } catch {
+    const note = /<remark>\s*([^<]{0,120})/.exec(body)?.[1] ?? /<title>\s*([^<]{0,80})/.exec(body)?.[1] ?? "not JSON";
+    return { error: `non-json (${note.replace(/\s+/g, " ").trim()})` };
+  }
+  const elements = Array.isArray(data?.elements) ? data.elements : null;
+  if (!elements) return { error: "no elements" };
+  if (!elements.length && typeof data.remark === "string" && /error|timed out|out of memory/i.test(data.remark)) return { error: `remark (${data.remark.slice(0, 120)})` };
+  return { elements };
+}
+
 async function overpass(city) {
   let last = "";
   for (const [i, url] of OVERPASS.entries()) {
@@ -191,7 +211,12 @@ async function overpass(city) {
       method: "POST", headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ data: overpassQuery(city) }), signal: AbortSignal.timeout(120000),
     }).catch((e) => ({ ok: false, status: e.name }));
-    if (response.ok) return (await response.json()).elements ?? [];
+    if (response.ok) {
+      const got = overpassElements(await response.text().catch(() => ""));
+      if (got.elements) return got.elements;
+      last = `overpass ${new URL(url).host} ${got.error}`;
+      continue;
+    }
     await response.body?.cancel();
     last = `overpass ${response.status}`;
   }
