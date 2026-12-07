@@ -12,7 +12,7 @@ cleanup
 git -C "$REPO" worktree add -q -B "$BRANCH" "$WT" origin/main
 cd "$WT"
 node scripts/seo/spot-search-demand.mjs --write
-git diff --quiet -- lib/seo/spot-search-demand.json && { git -C "$REPO" branch -q -D "$BRANCH"; exit 0; }
+git diff --quiet -- lib/seo/spot-search-demand.json && { cd "$REPO"; cleanup; git -C "$REPO" branch -q -D "$BRANCH"; exit 0; }
 git add lib/seo/spot-search-demand.json
 git commit -q -m "[builder] SD2: weekly GSC refresh of spot search-demand list"
 git push -q -u origin "$BRANCH"
