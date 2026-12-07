@@ -9,7 +9,7 @@ import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { isListed, kakaoAddress, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
+import { isListed, kakaoAddress, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
 import { buildCandidateRows, candidateStatements, gateCandidate, parseCities } from "../../scripts/promote-candidates.mjs";
 // @ts-expect-error plain ESM script without types
@@ -191,4 +191,19 @@ describe("OSM candidate insert against the real D1 schema", () => {
         // A bad row fails loudly instead of being ignored.
         expect(() => d1.sqlite.prepare(INSERT_CANDIDATE_SQL).all(...candidateParams("run1", { ...c, placeId: "osm:node/9", latitude: 999 }, image))).toThrow();
     });
+});
+
+describe("overpassElements (busy Overpass answers HTTP 200 with a note)", () => {
+  it("returns the elements of a real answer, also an empty one", () => {
+    expect(overpassElements('{"version":0.6,"elements":[{"type":"node","id":1}]}')).toEqual({ elements: [{ type: "node", id: 1 }] });
+    expect(overpassElements('{"elements":[]}')).toEqual({ elements: [] });
+  });
+  it("treats an XML/HTML note, a timeout remark or a body without elements as a failure, so the next mirror runs", () => {
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><osm><remark> runtime error: Query timed out in "query" at line 1 </remark></osm>';
+    expect(overpassElements(xml).error).toMatch(/^non-json \(runtime error: Query timed out/);
+    expect(overpassElements("<!DOCTYPE html><html><head><title>429 Too Many Requests</title>").error).toBe("non-json (429 Too Many Requests)");
+    expect(overpassElements('{"elements":[],"remark":"runtime error: Query run out of memory"}').error).toMatch(/^remark/);
+    expect(overpassElements('{"version":0.6}').error).toBe("no elements");
+    expect(overpassElements("").error).toBe("non-json (not JSON)");
+  });
 });
