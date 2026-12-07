@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import {
-  hubGuidePicks, hubIndexable, hubOf, MIN_HUB_GUIDE_LINKS, hubSpotCounts, indexableOnly, indexableSitemapRows, isSpotIndexable, MIN_GUIDE_WORDS, MIN_HUB_SPOTS,
+  hasSearchDemand, hubGuidePicks, hubIndexable, hubOf, MIN_HUB_GUIDE_LINKS, hubSpotCounts, indexableOnly, indexableSitemapRows, isSpotIndexable, MIN_GUIDE_WORDS, MIN_HUB_SPOTS,
   onEnabledHub, SITEMAP_SPOTS_PER_HUB, sitemapSpotSelection, spotsHubHeading, wordCount,
 } from "@/lib/seo/spot-indexable";
 import { guideUploadDate } from "@/lib/spots/guide-store";
+import searchDemand from "@/lib/seo/spot-search-demand.json";
 import { guideEntries, pageEntries, renderIndex, spotChunk, spotEntries } from "@/lib/seo/sitemap";
 import { homeGuideSpots, homeHubLinks } from "@/lib/seo/home-links";
 import { BLOG_POSTS } from "@/lib/blog/posts";
@@ -261,5 +262,29 @@ describe("ZA1 hub guide links", () => {
     expect(hubGuidePicks(rows, "Seoul").map((r) => r.id)).toEqual(["s1", "s2", "s3", "s5"]);
     expect(hubGuidePicks(rows.slice(0, 2), "Seoul")).toEqual([]);
     expect(hubGuidePicks(rows, "Tokyo")).toEqual([]);
+  });
+});
+
+describe("SD1 search demand keeps a guide spot indexable without an own photo", () => {
+  const minBuri = "54f88d62-cbff-4ddf-97dd-0c9d0e3ff0b6";
+  it("a guide is always required; demand replaces only the own photo", () => {
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), fc.boolean(), (hasGuide, hasOwnPhoto, demand) => {
+      expect(isSpotIndexable({ hasGuide, hasOwnPhoto, hasSearchDemand: demand })).toBe(hasGuide && (hasOwnPhoto || demand));
+    }));
+  });
+  it("reads the committed GSC list, case-insensitive", () => {
+    expect(hasSearchDemand(minBuri)).toBe(true);
+    expect(hasSearchDemand(minBuri.toUpperCase())).toBe(true);
+    expect(hasSearchDemand("00000000-0000-0000-0000-000000000000")).toBe(false);
+    expect(searchDemand.minImpressions).toBeGreaterThanOrEqual(5);
+    for (const id of searchDemand.ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+  it("sitemap rows: a demand spot with a guide and no photo is indexable; without a guide it stays out", () => {
+    const row = { id: minBuri, lastmod: null, name: "Min Buri Market", address: "Bangkok", city: "Bangkok", hasOwnPhoto: false };
+    const other = { ...row, id: "11111111-1111-1111-1111-111111111111", name: "Other" };
+    const withGuide = indexableSitemapRows([row, other], new Map([[minBuri, null], [other.id, null]]));
+    expect(withGuide.find((r) => r.id === minBuri)?.indexable).toBe(true);
+    expect(withGuide.find((r) => r.id === other.id)?.indexable).toBe(false);
+    expect(indexableSitemapRows([row], new Map())).toEqual([]);
   });
 });

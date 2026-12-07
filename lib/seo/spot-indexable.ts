@@ -1,10 +1,21 @@
+import searchDemand from "./spot-search-demand.json";
+
 /**
  * Only spots with real guidance go into Google's index. F4 (2026-11-15): a guide (sourced description + practical
  * facts). DK2 (2026-11-26): plus at least one own photo (spot_photos row), so a page shows the place, not a stock
- * card. Every other spot page stays live with `noindex, follow` until the guide run and the photo run fill it.
+ * card. SD1 (2026-12-07): or proven Google demand (spot-search-demand.json, >= 5 impressions in 30 days), because
+ * noindex would drop the pages that already earn our search reach. Every other spot page stays live with
+ * `noindex, follow` until the guide run and the photo run fill it. A guide is always required.
  */
-export function isSpotIndexable(input: { hasGuide: boolean; hasOwnPhoto: boolean }): boolean {
-  return input.hasGuide && input.hasOwnPhoto;
+export function isSpotIndexable(input: { hasGuide: boolean; hasOwnPhoto: boolean; hasSearchDemand?: boolean }): boolean {
+  return input.hasGuide && (input.hasOwnPhoto || input.hasSearchDemand === true);
+}
+
+const SEARCH_DEMAND_IDS: ReadonlySet<string> = new Set(searchDemand.ids.map((id) => id.toLowerCase()));
+
+/** SD1: the spot page earned Google impressions in the last GSC window (lib/seo/spot-search-demand.json). */
+export function hasSearchDemand(id: string): boolean {
+  return SEARCH_DEMAND_IDS.has(id.toLowerCase());
 }
 
 /**
@@ -113,7 +124,7 @@ const newer = (a: string | null, b: string | null | undefined) => (!b ? a : !a |
 /**
  * Sitemap rows worth a crawl: only rows an enabled hub lists (when `hubCities` is given), one row per name + city
  * (address when the city is unknown; the first row in the given score order wins), and only rows with a guide.
- * Each row carries `indexable` (guide + own photo); hub counts use every guide row.
+ * Each row carries `indexable` (guide + own photo or search demand); hub counts use every guide row.
  * lastmod = the newer of the row date and the guide upload date. Sorted by id so chunks stay stable between runs.
  */
 export function indexableSitemapRows(
@@ -131,7 +142,8 @@ export function indexableSitemapRows(
     if (!guides.has(id)) continue;
     kept.push({
       id: row.id, lastmod: newer(row.lastmod, guides.get(id)), hub, name: row.name.trim(),
-      indexable: isSpotIndexable({ hasGuide: true, hasOwnPhoto: row.hasOwnPhoto === true }), rank,
+      indexable: isSpotIndexable({ hasGuide: true, hasOwnPhoto: row.hasOwnPhoto === true, hasSearchDemand: hasSearchDemand(id) }),
+      rank,
     });
   }
   return kept.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

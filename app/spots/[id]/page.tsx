@@ -56,7 +56,7 @@ import {
 import { mergeSpotSources, normalizeSourceUrls, publicTips } from "@/lib/spots/guide";
 import { splitDescriptionLinks } from "@/lib/spots/description-links";
 import { readSpotGuide } from "@/lib/spots/guide-store";
-import { indexableOnly, isSpotIndexable } from "@/lib/seo/spot-indexable";
+import { hasSearchDemand, indexableOnly, isSpotIndexable } from "@/lib/seo/spot-indexable";
 import { cityDirectory } from "@/lib/spots/city-directory-store";
 import { logRenderTimings, timed } from "@/lib/render-timing";
 import { nearestEntries, nextInDirectory } from "@/lib/spots/city-directory";
@@ -556,7 +556,11 @@ export async function generateMetadata({
     keywords,
     ...(candidate
       ? { robots: { index: false, follow: false } }
-      : isSpotIndexable({ hasGuide: Boolean(await spotGuide(spot.id)), hasOwnPhoto: (spot.ownPhotos?.length ?? 0) > 0 })
+      : isSpotIndexable({
+          hasGuide: Boolean(await spotGuide(spot.id)),
+          hasOwnPhoto: (spot.ownPhotos?.length ?? 0) > 0,
+          hasSearchDemand: hasSearchDemand(spot.id),
+        })
         ? {}
         : { robots: { index: false, follow: true } }),
   };
