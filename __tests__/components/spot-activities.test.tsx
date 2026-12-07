@@ -5,7 +5,7 @@ import { render, waitFor } from "@testing-library/react";
 const auth = vi.hoisted(() => ({ state: { isLoaded: true, isSignedIn: false } }));
 vi.mock("@/lib/auth/client", () => ({ useAuth: () => auth.state }));
 
-import { SpotActivities, getSpotActivitiesCopy, gygSpotLinkCopy, pickSpotProduct } from "@/components/spots/spot-activities";
+import { SpotActivities, clearCitySearches, getSpotActivitiesCopy, gygSpotLinkCopy, pickSpotProduct } from "@/components/spots/spot-activities";
 
 const viator = (productCode: string, title: string) => ({
   id: productCode, productCode, title, priceFrom: 40, currency: "USD", rating: 4.8, reviewCount: 300,
@@ -34,7 +34,7 @@ describe("SpotActivities", () => {
 });
 
 describe("SpotActivities requests", () => {
-  afterEach(() => { vi.unstubAllGlobals(); auth.state = { isLoaded: true, isSignedIn: false }; });
+  afterEach(() => { clearCitySearches(); vi.unstubAllGlobals(); auth.state = { isLoaded: true, isSignedIn: false }; });
 
   it("makes no Viator request for signed-out visitors and renders nothing", async () => {
     const fetchMock = vi.fn();
@@ -145,23 +145,40 @@ describe("SpotActivities requests", () => {
   });
 });
 
-describe("Push PV1/PV3: spot page keeps the money steps high", () => {
-  it("orders top plan CTA < guide < booking step < tips < map aside < Nearby", () => {
-    const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
-    const at = (needle: string) => {
-      const i = src.indexOf(needle);
-      expect(i, needle).toBeGreaterThan(-1);
-      return i;
-    };
+describe("Push PV1/PV2/PV3: spot page keeps the money steps high", () => {
+  afterEach(() => { clearCitySearches(); vi.unstubAllGlobals(); auth.state = { isLoaded: true, isSignedIn: false }; });
+  const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
+  const at = (needle: string, from = 0) => {
+    const i = src.indexOf(needle, from);
+    expect(i, needle).toBeGreaterThan(-1);
+    return i;
+  };
+
+  it("mobile: top plan CTA < guide < booking step < tips; desktop: aside plan button < booking step < map; then Nearby", () => {
+    const mobileBooking = at('<div className="lg:hidden">\n                <SpotActivities ');
+    const asidePlan = at('testId="spot-plan-trip"');
+    const desktopBooking = at('<div className="hidden lg:block">\n                <SpotActivities ');
     const order = [
       at('testId="spot-plan-trip-top"'),
       at('data-testid="spot-guide"'),
-      at("<SpotActivities "),
+      mobileBooking,
       at(">Tips</h2>"),
+      asidePlan,
+      desktopBooking,
       at("<SpotDetailMap "),
       at('aria-label="Nearby"'),
     ];
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(src.split("<SpotActivities ").length - 1).toBe(1);
+    expect(src.split("<SpotActivities ").length - 1).toBe(2);
+  });
+
+  it("both placements share one Viator request per city", async () => {
+    auth.state = { isLoaded: true, isSignedIn: true };
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true, data: { activities: [] } })));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<><SpotActivities spotId="s9" city="Osaka" spotName="Osaka Castle" category="Culture" /><SpotActivities spotId="s9" city="Osaka" spotName="Osaka Castle" category="Culture" /></>);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

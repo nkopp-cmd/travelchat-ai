@@ -644,6 +644,7 @@ export default async function SpotPage({
   const photosPossible = !candidate && spot.hasIndexPhoto;
 
   const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity: knownCity, lat: spot.location.lat, lng: spot.location.lng }, offeredPlannerCities);
+  const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city }, gygPartnerId());
 
   return (
     <VenuePhotoProvider key={spot.id} spotId={spot.id} allowFetch={photosPossible} directPhotos={directSpotPhotos(spot)}
@@ -752,9 +753,12 @@ export default async function SpotPage({
               </div>
             )}
 
-            {/* Push PV1: the booking step follows the practical facts, before tips, map and photos (was 3.2 screens down on mobile). */}
-            {!candidate && <SpotActivities spotId={spot.id} city={city} spotName={spot.name} category={spot.category}
-              gygLink={gygSpotLink({ name: spot.name, category: spot.category, city }, gygPartnerId())} />}
+            {/* Push PV1: on mobile the booking step follows the practical facts, before tips, map and photos (was 3.2 screens down). */}
+            {!candidate && (
+              <div className="lg:hidden">
+                <SpotActivities spotId={spot.id} city={city} spotName={spot.name} category={spot.category} gygLink={gygLink} />
+              </div>
+            )}
 
             {tips.length > 0 && (
               <section className={`${LIQUID_CARD} space-y-3 p-4 sm:p-6`}>
@@ -770,6 +774,12 @@ export default async function SpotPage({
             <GetDirectionsButton spot={spot} />
             {!candidate && (
               <PlanTripButton spotId={spot.id} spotName={spot.name} href={plan.href} testId="spot-plan-trip" label={plan.shortLabel} />
+            )}
+            {/* Push PV2: on desktop the booking step sits in the aside under the plan button (main column put it at 2.2 screens). */}
+            {!candidate && (
+              <div className="hidden lg:block">
+                <SpotActivities spotId={spot.id} city={city} spotName={spot.name} category={spot.category} gygLink={gygLink} />
+              </div>
             )}
             <DriverCardLink spotId={spot.id} />
             <div className={`${LIQUID_CARD} overflow-hidden`}>
