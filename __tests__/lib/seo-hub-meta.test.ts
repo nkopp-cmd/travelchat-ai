@@ -31,4 +31,14 @@ describe("hub and A-Z meta descriptions (Push CD2)", () => {
       expect(`${title} | Localley`.length, city.name).toBeLessThanOrEqual(70);
     }
   });
+
+  it("names a city-state once", () => {
+    expect(cityAzDescription("Singapore", "Singapore")).toMatch(/^Places in Singapore to eat/);
+    expect(cityHubDescription("Singapore", "Singapore")).toMatch(/^Hidden gems in Singapore:/);
+    for (const city of ALL_CITIES) {
+      for (const text of [cityAzDescription(city.name, city.country), cityHubDescription(city.name, city.country)]) {
+        expect(text, city.name).not.toContain(`${city.name}, ${city.name}`);
+      }
+    }
+  });
 });
