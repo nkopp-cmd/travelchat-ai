@@ -7,6 +7,7 @@ import {
   hasItineraryGroundingCoverage,
   ensurePinnedSpot,
   keepPinnedDayNear,
+  maximumDaySpreadKm,
   PINNED_DAY_RADIUS_KM,
   pinSelectedSpot,
   groundItineraryPool,
@@ -668,6 +669,89 @@ describe("day titles match the grounded spots (push PT1)", () => {
           for (const id of named) expect(dayIds.has(id)).toBe(true);
         }
         return true;
+      },
+    ), { numRuns: 300 });
+  });
+});
+
+describe("each day stays compact (push PT2)", () => {
+  const at = (id: string, name: string, category: string, lng: number, lat: number) =>
+    spot(id, name, category, { address: { en: `${id} Road, Singapore` }, location: `POINT(${lng} ${lat})` });
+  const km = (a: { lat?: number; lng?: number }, b: { lat?: number; lng?: number }) => {
+    const r = (x: number) => x * Math.PI / 180;
+    const dl = r(b.lat! - a.lat!), dg = r(b.lng! - a.lng!);
+    const v = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat!)) * Math.cos(r(b.lat!)) * Math.sin(dg / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(v), Math.sqrt(1 - v));
+  };
+  const spread = (activities: Array<{ lat?: number; lng?: number }> = []) =>
+    Math.max(0, ...activities.flatMap((a, i) => activities.slice(i + 1).map((b) => km(a, b))));
+
+  it("swaps the far stop of the live 21 km Singapore day for a near one", () => {
+    const pool = [
+      at("1", "Pulau Ubin", "Park", 103.96, 1.41),
+      at("2", "East Coast Lagoon Food Village", "Food", 103.935, 1.307),
+      at("3", "Holland Village", "Shopping", 103.796, 1.311),
+      at("4", "Katong Antique House", "Culture", 103.905, 1.305),
+      at("5", "Joo Chiat Shophouses", "Shopping", 103.901, 1.312),
+      at("6", "Coney Island Park", "Park", 103.92, 1.41),
+    ];
+    const [day] = groundGeneratedDailyPlans([{ day: 1, theme: "Pulau Ubin and East Coast", activities: [
+      { spotId: "1", name: "Pulau Ubin", time: "10:00 AM" },
+      { spotId: "2", name: "East Coast Lagoon Food Village", time: "1:00 PM" },
+      { spotId: "3", name: "Holland Village", time: "7:00 PM" },
+    ] }], pool, { days: 1, interests: [], localnessLevel: 3, pace: "moderate" });
+
+    expect(day.activities).toHaveLength(3);
+    expect(day.activities?.map((a) => a.name)).not.toContain("Holland Village");
+    expect(day.activities?.map((a) => a.time)).toEqual(["10:00 AM", "1:00 PM", "7:00 PM"]);
+    expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm("moderate"));
+  });
+
+  it("leaves a day alone when it is already compact, and uses the pace limit", () => {
+    expect([maximumDaySpreadKm("relaxed"), maximumDaySpreadKm("moderate"), maximumDaySpreadKm("fast")]).toEqual([6, 9, 12]);
+    const pool = [
+      at("1", "Tekka Centre", "Food", 103.85, 1.306),
+      at("2", "Jalan Besar Coffee", "Cafe", 103.857, 1.31),
+      at("3", "Kampong Glam", "Shopping", 103.859, 1.302),
+      at("4", "Holland Village", "Culture", 103.796, 1.311),
+    ];
+    const [day] = groundGeneratedDailyPlans([{ day: 1, theme: "Little India", activities: [
+      { spotId: "1", name: "Tekka Centre", time: "11:00 AM" },
+      { spotId: "2", name: "Jalan Besar Coffee", time: "2:00 PM" },
+      { spotId: "3", name: "Kampong Glam", time: "6:00 PM" },
+    ] }], pool, { days: 1, interests: [], localnessLevel: 3, pace: "relaxed" });
+    expect(day.activities?.map((a) => a.spotId)).toEqual(["1", "2", "3"]);
+  });
+
+  it("property: with a dense verified area in the pool, no day is wider than its pace limit", () => {
+    const categories = ["Food", "Cafe", "Park", "Culture", "Shopping", "Nightlife", "Museum", "Market"];
+    fc.assert(fc.property(
+      fc.constantFrom("relaxed", "moderate", "fast"),
+      fc.integer({ min: 1, max: 3 }),
+      fc.array(fc.record({ dLng: fc.double({ min: -0.25, max: 0.25, noNaN: true }), dLat: fc.double({ min: -0.2, max: 0.2, noNaN: true }) }), { minLength: 1, maxLength: 6 }),
+      fc.array(fc.integer({ min: 0, max: 60 }), { minLength: 2, maxLength: 12 }),
+      (pace, days, farOffsets, picks) => {
+        const cluster = Array.from({ length: 40 }, (_, index) =>
+          at(String(index + 1), `Cluster ${index + 1}`, categories[index % categories.length],
+            103.85 + (index % 7) * 0.002, 1.3 + Math.floor(index / 7) * 0.002));
+        const far = farOffsets.map(({ dLng, dLat }, index) =>
+          at(String(100 + index), `Far ${index}`, categories[(index + 3) % categories.length], 103.85 + dLng, 1.3 + dLat));
+        const pool = [...cluster, ...far];
+        const ids = pool.map((entry) => entry.id);
+        const times = ["9:00 AM", "11:00 AM", "1:00 PM", "4:00 PM", "7:00 PM"];
+        const plans = Array.from({ length: days }, (_, dayIndex) => ({
+          day: dayIndex + 1,
+          theme: `Day ${dayIndex + 1}`,
+          activities: picks.slice(dayIndex * 4, dayIndex * 4 + 4).map((pick, index) => ({
+            spotId: ids[pick % ids.length],
+            name: "x",
+            time: times[index],
+          })),
+        }));
+        const result = groundGeneratedDailyPlans(plans, pool, { days, interests: [], localnessLevel: 3, pace });
+        for (const day of result) {
+          expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm(pace) + 1e-9);
+        }
       },
     ), { numRuns: 300 });
   });
