@@ -70,7 +70,7 @@ Keep the fifth day open for a slower Seoul route or a half-day at Suwon Hwaseong
 
 Spend the afternoon at [Mangwon Market](/spots/aee0ec5d-577b-4e3a-ab5e-d92c4b743202) and walk to the Han River if the weather is clear. For more quiet areas, see the [Seoul hidden gems locals recommend](/blog/seoul-hidden-gems). If you choose Suwon, take Line 1 to Suwon Station in the morning and catch a city bus from Exit 9 to Paldalmun Gate. See the south gate and choose one stretch of the fortress wall before returning to Seoul for dinner.
 
-With a week or more, add two or three days by the sea in Busan. The KTX from Seoul Station takes about 2.5 hours; see [things to do in Busan](/blog/things-to-do-in-busan) for beaches, markets and a 2-day plan.
+With a week or more, add two or three days by the sea in Busan. The KTX from Seoul Station takes about 2.5 hours; see [things to do in Busan](/blog/things-to-do-in-busan) for beaches, markets and a 2-day plan. For visas, seasons, apps and bookings before you go, read [how to plan a trip to Korea](/blog/how-to-plan-a-trip-to-korea).
 
 ## Seoul day by day: areas, stops and subway lines
 
