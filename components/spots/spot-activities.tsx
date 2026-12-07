@@ -25,6 +25,30 @@ export function getSpotActivitiesCopy(spotName?: string) {
     return { heading: spotName ? `Visit ${spotName} with a guide` : "Visit this stop with a guide" };
 }
 
+/**
+ * Push PV2: the spot page renders this block twice (main column on mobile, aside on desktop; CSS shows one).
+ * Both share one request per city, so a page still makes one /api/viator/search call.
+ */
+const citySearches = new Map<string, Promise<ViatorActivity[] | null>>();
+/** Tests: forget shared searches between cases. */
+export function clearCitySearches() { citySearches.clear(); }
+export function searchCityActivities(city: string): Promise<ViatorActivity[] | null> {
+    let search = citySearches.get(city);
+    if (!search) {
+        search = fetch("/api/viator/search", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ destination: city, limit: SPOT_BOOKING_SEARCH_LIMIT }),
+        })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => (data?.success ? (data.data?.activities ?? []) as ViatorActivity[] : null))
+            .catch(() => null)
+            .finally(() => { setTimeout(() => citySearches.delete(city), 0); });
+        citySearches.set(city, search);
+    }
+    return search;
+}
+
 /** The one partner product that fits this spot, or null (booking plan B5). */
 export function pickSpotProduct(activities: ViatorActivity[], spot: { name?: string; category?: string }): BookableItem | null {
     const renderable = activities.filter((a) => viatorToBookable(a) !== null);
@@ -44,17 +68,11 @@ export function SpotActivities({ spotId, city, spotName, category, gygLink }: Sp
     useEffect(() => {
         // /api/viator/search requires a session; a free place needs no booking.
         if (!isLoaded || !isSignedIn || free || !city) return;
-        const controller = new AbortController();
-        fetch("/api/viator/search", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ destination: city, limit: SPOT_BOOKING_SEARCH_LIMIT }),
-            signal: controller.signal,
-        })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => setItem(data?.success ? pickSpotProduct(data.data?.activities ?? [], { name: spotName, category }) : null))
+        let live = true;
+        searchCityActivities(city)
+            .then((activities) => { if (live) setItem(activities ? pickSpotProduct(activities, { name: spotName, category }) : null); })
             .catch(() => undefined);
-        return () => controller.abort();
+        return () => { live = false; };
     }, [city, spotName, category, free, isLoaded, isSignedIn]);
 
     // Push TG2: a shop is a free stop, but its city shopping-tour link is the one bookable step.
