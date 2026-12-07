@@ -582,3 +582,93 @@ describe("keepPinnedDayNear (push DA1)", () => {
     ), { numRuns: 300 });
   });
 });
+
+describe("day titles match the grounded spots (push PT1)", () => {
+  const near = (id: string, name: string, category: string, area: string) =>
+    spot(id, name, category, {
+      address: { en: `${id} ${area} Road, Singapore` },
+      location: `POINT(${103.85 + Number(id) / 1000} ${1.3 + Number(id) / 1000})`,
+    });
+  const preferences = { days: 2, interests: [], localnessLevel: 3, pace: "moderate" };
+
+  it("re-titles a day whose theme names a place grounding put on another day", () => {
+    const pool = [
+      near("1", "Kampong Glam Haji Lane", "Shopping", "Arab Street"),
+      near("2", "Tekka Centre", "Food", "Buffalo"),
+      near("3", "Jalan Besar Coffee Shop", "Cafe", "Jalan Besar"),
+      near("4", "Geylang Serai Market", "Market", "Geylang"),
+      near("5", "Tiong Bahru Bakery", "Cafe", "Tiong Bahru"),
+      near("6", "Chinatown Heritage Walk", "Culture", "Pagoda"),
+    ];
+    const result = groundGeneratedDailyPlans([
+      { day: 1, theme: "Kampong Glam and Tiong Bahru", activities: [
+        { spotId: "1", name: "Kampong Glam Haji Lane", time: "11:00 AM" },
+        { spotId: "5", name: "Tiong Bahru Bakery", time: "3:00 PM" },
+        { spotId: "6", name: "Chinatown Heritage Walk", time: "7:00 PM" },
+      ] },
+      { day: 2, theme: "Little India and Kampong Glam", activities: [
+        { spotId: "1", name: "Kampong Glam Haji Lane", time: "10:00 AM" },
+        { spotId: "2", name: "Tekka Centre", time: "12:00 PM" },
+        { spotId: "3", name: "Jalan Besar Coffee Shop", time: "3:00 PM" },
+        { spotId: "4", name: "Geylang Serai Market", time: "7:00 PM" },
+      ] },
+    ], pool, preferences);
+
+    const holder = result.findIndex((day) => day.activities?.some((activity) => activity.spotId === "1"));
+    const other = result.find((_, index) => index !== holder)!;
+    expect(other.theme).not.toMatch(/kampong glam/i);
+    const otherNames = other.activities?.map((activity) => activity.name) || [];
+    expect(other.theme).toBe(`${otherNames.slice(0, -1).join(", ")} and ${otherNames.at(-1)}`);
+    if (holder >= 0) expect(result[holder].theme).toMatch(/kampong glam/i);
+  });
+
+  it("keeps a generic theme that names no place", () => {
+    const pool = [
+      near("1", "Tekka Centre", "Food", "Buffalo"),
+      near("2", "Jalan Besar Coffee Shop", "Cafe", "Jalan Besar"),
+      near("3", "Chinatown Heritage Walk", "Culture", "Pagoda"),
+    ];
+    const result = groundGeneratedDailyPlans([{ day: 1, theme: "Slow morning, hawker lunch", activities: [
+      { spotId: "1", name: "Tekka Centre", time: "12:00 PM" },
+      { spotId: "2", name: "Jalan Besar Coffee Shop", time: "3:00 PM" },
+    ] }], pool, { ...preferences, days: 1 });
+    expect(result[0].theme).toBe("Slow morning, hawker lunch");
+  });
+
+  it("property: a day theme never names a spot that is only on another day or unused", () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 6, max: 14 }),
+      fc.integer({ min: 1, max: 3 }),
+      fc.array(fc.array(fc.nat(), { minLength: 1, maxLength: 5 }), { minLength: 3, maxLength: 3 }),
+      fc.array(fc.tuple(fc.nat(), fc.nat()), { minLength: 3, maxLength: 3 }),
+      (poolSize, days, picks, themePicks) => {
+        const categories = ["Food", "Cafe", "Culture", "Outdoor", "Shopping", "Nightlife"];
+        const pool = Array.from({ length: poolSize }, (_, index) =>
+          near(String(index + 1), `Zone${index + 1}x Place`, categories[index % categories.length], `Street${index + 1}q`));
+        const plans = Array.from({ length: days }, (_, dayIndex) => {
+          const [a, b] = themePicks[dayIndex];
+          return {
+            day: dayIndex + 1,
+            theme: `Zone${(a % poolSize) + 1}x Place and Zone${(b % poolSize) + 1}x Place`,
+            activities: picks[dayIndex].map((pick, order) => {
+              const chosen = pool[pick % poolSize];
+              return { spotId: chosen.id, name: `Zone${chosen.id}x Place`, time: `${9 + order * 2}:00 AM` };
+            }),
+          };
+        });
+        let result;
+        try {
+          result = groundGeneratedDailyPlans(plans, pool, { days, interests: [], localnessLevel: 3, pace: "fast" });
+        } catch {
+          return true;
+        }
+        for (const day of result) {
+          const dayIds = new Set((day.activities || []).map((activity) => activity.spotId));
+          const named = [...String(day.theme).matchAll(/Zone(\d+)x Place/g)].map((match) => match[1]);
+          for (const id of named) expect(dayIds.has(id)).toBe(true);
+        }
+        return true;
+      },
+    ), { numRuns: 300 });
+  });
+});
