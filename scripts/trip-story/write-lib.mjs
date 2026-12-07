@@ -9,6 +9,7 @@ const SHA = /^[0-9a-f]{64}$/;
 const NUMBER = /\d[\d,.]*\d|\d/g;
 const norm = (n) => n.replace(/[,.]+$/, "").replace(/,/g, "");
 const PHOTO_WORD = /\b(photo|photograph|picture|snapshot)s?\b/i;
+const MADE_WORD = /\b(ai|tiktok|illustrat\w*|image)s?\b/i;
 
 export const slugify = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
 export const imageLine = (alt, sha) => `![${alt}](/media/trip-story/${sha}-1080.webp)`;
@@ -59,7 +60,7 @@ export function buildPrompt(trip, date) {
     "  Each day text names every stop of that day exactly as written in the facts, in order, and says what to do there, when, and one tip if a tip exists.",
     `- Length: ${WORDS.min + 100}-${WORDS.min + 400} words in total. Reach it with more practical detail from the facts (what to do, timing, how long, cost), never with new facts.`,
     "- Plain, friendly, concrete English. No Markdown headings, no links, no images, no lists, no emoji.",
-    "- Do not mention AI, images, illustrations, TikTok, data, or how the post was made.",
+    "- Do not mention AI, images, photos, pictures, snapshots, illustrations, TikTok, data, or how the post was made. For a street-art or viewpoint stop, say what to look at, not what to photograph.",
   ].join("\n");
 }
 
@@ -91,7 +92,9 @@ export function checkDraft(draft, trip) {
     for (const s of day.stops) if (!text.includes(s.name)) problems.push(`day ${day.day} misses "${s.name}"`);
   });
   if (/^\s*(#|[-*] |\d+\. |!\[|\|)/m.test(all) || /\]\(|https?:\/\//.test(all)) problems.push("markdown or links in prose");
-  if (PHOTO_WORD.test(all) || /\b(ai|tiktok|illustrat\w*|image)s?\b/i.test(all)) problems.push("mentions images or how it was made");
+  const madeWord = all.match(PHOTO_WORD) ?? all.match(MADE_WORD);
+  // Name the word: the retry prompt then tells the writer exactly what to drop (a bare "mentions images" failed twice).
+  if (madeWord) problems.push(`mentions images or how it was made ("${madeWord[0]}")`);
   for (const re of TELL) if (re.test(all)) problems.push(`tell ${re.source}`);
   const words = all.split(/\s+/).filter((w) => /\w/.test(w)).length;
   if (words < WORDS.min) problems.push(`too short: ${words} words, write at least ${WORDS.min + 100}`);
