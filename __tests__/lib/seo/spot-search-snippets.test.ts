@@ -20,6 +20,11 @@ describe("spot search snippets", () => {
       expect(bannedPhrases(`${f.question} ${f.answer}`)).toEqual([]);
     }
   });
+  it("also answers the 'minburi market' spelling", () => {
+    const s = spotSearchSnippet(MIN_BURI)!;
+    expect(s.title.toLowerCase()).toContain("minburi");
+    expect(s.faq!.some((f) => f.question.toLowerCase().includes("minburi market"))).toBe(true);
+  });
   it("keeps titles and descriptions inside the snippet limits for every entry", () => {
     for (const id of [MIN_BURI, "5558e39d-7b2d-4a94-a819-e0993022637d", "5c9d082a-2a4c-45ba-a8ea-fbf860cb0194", "1bd9ec9e-8f7f-4ebc-ba54-9451db55ed3f"]) {
       const s = spotSearchSnippet(id)!;
