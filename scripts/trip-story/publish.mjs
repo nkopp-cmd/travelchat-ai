@@ -14,7 +14,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { HOST, holdsPost, liveCheck, ping } from "../weekly-post-publish.mjs";
-import { pickTrip, previewText, tripPostInfo } from "./publish-lib.mjs";
+import { addRejection, pickTrip, previewText, tripPostInfo } from "./publish-lib.mjs";
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = "/home/dev/projects/CyberLink";
@@ -51,12 +51,14 @@ function draft() {
       const trip = JSON.parse(readFileSync(path.join(out, `${r.itineraryId}.json`), "utf8"));
       return { itineraryId: trip.itineraryId, city: trip.city, cover: trip.cover };
     });
-    const { pick, reason } = pickTrip({ candidates, posts, today: day });
+    const { pick, reason } = pickTrip({ candidates, posts, today: day, rejected: readState().rejected });
     if (!pick) { console.log(JSON.stringify({ post: false, reason })); return 2; }
     sh("node", ["scripts/trip-story/export.mjs", "--only", pick.itineraryId, "--derive", "--out", out], tree);
     const written = spawnSync("node", ["scripts/trip-story/write.mjs", path.join(out, `${pick.itineraryId}.json`), "--date", day],
       { cwd: tree, encoding: "utf8", timeout: 1_800_000 });
     if (written.status !== 0) {
+      // Gate refusal (exit 2): the trip sits out REJECT_DAYS, else the picker returns it every day and no post ships.
+      if (written.status === 2) { const state = readState(); writeState({ ...state, rejected: addRejection(state.rejected, pick.itineraryId, day) }); }
       console.log(JSON.stringify({ post: false, itineraryId: pick.itineraryId, reason: (written.stderr || "").trim().split("\n").pop() }));
       return written.status === 2 || written.status === 3 ? 2 : 1;
     }
