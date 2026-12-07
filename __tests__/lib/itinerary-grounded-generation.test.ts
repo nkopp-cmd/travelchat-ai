@@ -623,6 +623,22 @@ describe("day titles match the grounded spots (push PT1)", () => {
     if (holder >= 0) expect(result[holder].theme).toMatch(/kampong glam/i);
   });
 
+  it("re-titles a theme whose 2-word part names a place off this day (push PT2b: 'East Coast Heritage')", () => {
+    const pool = [
+      near("1", "Tekka Centre", "Food", "Buffalo"),
+      near("2", "Jalan Besar Coffee Shop", "Cafe", "Jalan Besar"),
+      near("3", "Chinatown Heritage Walk", "Culture", "Pagoda"),
+      near("4", "East Coast Lagoon Food Village", "Food", "East Coast Park Service"),
+    ];
+    const result = groundGeneratedDailyPlans([{ day: 1, theme: "East Coast Heritage and Sea Breeze", activities: [
+      { spotId: "1", name: "Tekka Centre", time: "12:00 PM" },
+      { spotId: "2", name: "Jalan Besar Coffee Shop", time: "3:00 PM" },
+      { spotId: "3", name: "Chinatown Heritage Walk", time: "7:00 PM" },
+    ] }], pool, { ...preferences, days: 1 });
+    expect(result[0].theme).not.toMatch(/east coast/i);
+    expect(result[0].theme).toBe("Tekka Centre, Jalan Besar Coffee Shop and Chinatown Heritage Walk");
+  });
+
   it("keeps a generic theme that names no place", () => {
     const pool = [
       near("1", "Tekka Centre", "Food", "Buffalo"),
@@ -721,6 +737,22 @@ describe("each day stays compact (push PT2)", () => {
       { spotId: "3", name: "Kampong Glam", time: "6:00 PM" },
     ] }], pool, { days: 1, interests: [], localnessLevel: 3, pace: "relaxed" });
     expect(day.activities?.map((a) => a.spotId)).toEqual(["1", "2", "3"]);
+  });
+
+  it("swaps a far FIRST stop instead of failing the route (push PT2b, property counterexample)", () => {
+    const pool = [
+      at("1", "Tekka Centre", "Food", 103.85, 1.3),
+      at("2", "Jalan Besar Coffee", "Cafe", 103.852, 1.3),
+      at("3", "Little India Arcade", "Culture", 103.854, 1.302),
+      at("9", "Far North Heritage", "Culture", 103.85, 1.415),
+    ];
+    const [day] = groundGeneratedDailyPlans([{ day: 1, theme: "Day 1", activities: [
+      { spotId: "9", name: "Far North Heritage", time: "9:00 AM" },
+      { spotId: "2", name: "Jalan Besar Coffee", time: "11:00 AM" },
+      { spotId: "1", name: "Tekka Centre", time: "1:00 PM" },
+    ] }], pool, { days: 1, interests: [], localnessLevel: 3, pace: "relaxed" });
+    expect(day.activities?.map((a) => a.name)).toEqual(["Little India Arcade", "Jalan Besar Coffee", "Tekka Centre"]);
+    expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm("relaxed"));
   });
 
   it("property: with a dense verified area in the pool, no day is wider than its pace limit", () => {

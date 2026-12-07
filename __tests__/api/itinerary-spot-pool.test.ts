@@ -23,7 +23,9 @@ function recorder(results: Result[]) {
   return { chains, client: client as never };
 }
 
-const row = (id: string, localley_score: number, local_percentage = 50) => ({ id, localley_score, local_percentage });
+const FULL = { en: "A neighbourhood spot with a description long enough for the plan card to show it in full." };
+const row = (id: string, localley_score: number, local_percentage = 50, description: unknown = FULL) =>
+  ({ id, localley_score, local_percentage, description });
 
 describe("itinerary spot pool query", () => {
   it("matches the /spots city rule: city column, or no city and the address", async () => {
@@ -116,6 +118,18 @@ describe("itinerary spot pool query", () => {
     ]);
     const { data } = await itinerarySpotPoolQuery(client, "Hanoi");
     expect((data as { id: string }[]).map((spot) => spot.id).sort()).toEqual(["no-coords", "old-quarter"]);
+  });
+
+  it("drops short-description rows BEFORE the pool limit, so full rows fill it (push PT2b)", async () => {
+    // Live Singapore 2026-12-07: 67 of the top 80 rows had descriptions under 60 chars, the plan used 13 spots.
+    const short = Array.from({ length: ITINERARY_SPOT_POOL_LIMIT }, (_, i) => row(`short${i}`, 6, 50, { en: "Very local." }));
+    const full = Array.from({ length: ITINERARY_SPOT_POOL_LIMIT }, (_, i) => row(`full${i}`, 4));
+    const { client } = recorder([{ data: [...short, ...full, row("plain", 4, 50, "Too short")], error: null }, { data: [], error: null }]);
+    const { data } = await itinerarySpotPoolQuery(client, "Singapore");
+    const ids = (data as { id: string }[]).map((spot) => spot.id);
+    expect(ids).toHaveLength(ITINERARY_SPOT_POOL_LIMIT);
+    expect(ids.every((id) => id.startsWith("full"))).toBe(true);
+    expect(ITINERARY_SPOT_QUERY_LIMIT).toBeGreaterThanOrEqual(500);
   });
 
   it("keeps every row for a city without a known center", async () => {
