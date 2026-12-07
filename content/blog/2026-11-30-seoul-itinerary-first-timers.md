@@ -139,7 +139,7 @@ Pro gives unlimited trips and chat edits to change any day of your plan. It cost
 
 Make this itinerary for your own dates in the [Seoul trip planner](/itineraries/new?city=Seoul). Your first trip each month is free. For unlimited trips and chat edits, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ways to start: ready-made [trip templates](/templates), all [Seoul spots](/spots/city/seoul), and how Localley compares in [Localley vs Wanderlog](/vs/wanderlog).
+More ways to start: the [best 3-day Seoul itinerary](/blog/best-3-day-seoul-itinerary) with daily costs and a 2-day cut, ready-made [trip templates](/templates), all [Seoul spots](/spots/city/seoul), and how Localley compares in [Localley vs Wanderlog](/vs/wanderlog).
 
 ## Sources
 
