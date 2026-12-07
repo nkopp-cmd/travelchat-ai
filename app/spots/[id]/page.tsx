@@ -752,6 +752,10 @@ export default async function SpotPage({
               </div>
             )}
 
+            {/* Push PV1: the booking step follows the practical facts, before tips, map and photos (was 3.2 screens down on mobile). */}
+            {!candidate && <SpotActivities spotId={spot.id} city={city} spotName={spot.name} category={spot.category}
+              gygLink={gygSpotLink({ name: spot.name, category: spot.category, city }, gygPartnerId())} />}
+
             {tips.length > 0 && (
               <section className={`${LIQUID_CARD} space-y-3 p-4 sm:p-6`}>
                 <h2 className="text-lg font-semibold text-foreground">Tips</h2>
@@ -780,9 +784,6 @@ export default async function SpotPage({
         </div>
 
         <VenuePhotoThumbnails name={spot.name} />
-
-        {!candidate && <SpotActivities spotId={spot.id} city={city} spotName={spot.name} category={spot.category}
-          gygLink={gygSpotLink({ name: spot.name, category: spot.category, city }, gygPartnerId())} />}
 
         {(relatedSpots.length > 0 || nearbyLinks.length > 0 || nextSpot) && (
           <section className="space-y-3" aria-label="Nearby">

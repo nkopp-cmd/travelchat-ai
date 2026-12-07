@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { render, waitFor } from "@testing-library/react";
 
 const auth = vi.hoisted(() => ({ state: { isLoaded: true, isSignedIn: false } }));
@@ -141,5 +142,26 @@ describe("SpotActivities requests", () => {
     render(<SpotActivities spotId="s1" city="Seoul" spotName="Seoul Forest" category="Park" />);
     await new Promise((r) => setTimeout(r, 10));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Push PV1/PV3: spot page keeps the money steps high", () => {
+  it("orders top plan CTA < guide < booking step < tips < map aside < Nearby", () => {
+    const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
+    const at = (needle: string) => {
+      const i = src.indexOf(needle);
+      expect(i, needle).toBeGreaterThan(-1);
+      return i;
+    };
+    const order = [
+      at('testId="spot-plan-trip-top"'),
+      at('data-testid="spot-guide"'),
+      at("<SpotActivities "),
+      at(">Tips</h2>"),
+      at("<SpotDetailMap "),
+      at('aria-label="Nearby"'),
+    ];
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(src.split("<SpotActivities ").length - 1).toBe(1);
   });
 });
