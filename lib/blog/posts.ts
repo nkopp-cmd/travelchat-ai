@@ -208,12 +208,16 @@ export function relatedPosts(post: BlogPost, posts: readonly BlogPost[] = BLOG_P
   return [...city, ...same, ...rest].slice(0, max);
 }
 
-/** ISO country of a post: its planner city, else the city tail of a "paying-in-<city>" slug. */
+/** ISO country of a post: its planner city, else the city tail of a "paying-in-<city>" slug, else a country tail. */
 export function postCountryCode(post: Pick<BlogPost, "slug" | "plannerCity">): string | undefined {
   const city = post.plannerCity ? getCityByName(post.plannerCity) : undefined;
   if (city) return city.countryCode;
   const tail = /^paying-in-([a-z]+(?:-[a-z]+)?)$/.exec(post.slug)?.[1];
-  return tail ? getCityBySlug(tail)?.countryCode : undefined;
+  const byCity = tail ? getCityBySlug(tail)?.countryCode : undefined;
+  if (byCity) return byCity;
+  // Country guides (e.g. "how-to-plan-a-trip-to-korea") link the plain planner; the slug's country tail maps them.
+  const country = /-([a-z]+)$/.exec(post.slug)?.[1];
+  return country ? HELP_COUNTRY_CODE[country] : undefined;
 }
 
 /** Push EF2: Journal posts for one country (help pages link them); "paying-in" posts first, then newest. */

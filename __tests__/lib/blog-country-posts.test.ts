@@ -18,6 +18,7 @@ describe("countryPosts (push EF2)", () => {
     expect(postCountryCode(posts[1])).toBe("JP");
     expect(postCountryCode(posts[2])).toBe("JP"); // no planner city: slug tail "tokyo"
     expect(postCountryCode(p("a-note", "2026-11-01"))).toBeUndefined();
+    expect(postCountryCode(p("how-to-plan-a-trip-to-korea", "2026-12-07"))).toBe("KR"); // country tail, plain planner link
   });
 
   it("puts paying-in posts first, then the newest other posts of that country", () => {
