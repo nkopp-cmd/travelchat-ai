@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cityAzDescription } from "@/lib/seo/hub-meta";
+import { cityAzDescription, cityAzTitle } from "@/lib/seo/hub-meta";
 import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const thin = !hubIndexable(rows, city.name);
   return {
     ...pageMeta({
-      title: `All ${entries.length} spots in ${city.name}, A–Z`,
+      title: cityAzTitle(city.name, entries.length),
       description: cityAzDescription(city.name, city.country),
       path: cityAzPath(city.slug),
       image: city.heroImage,
@@ -73,8 +73,8 @@ export default async function CitySpotsAzPage({ params }: Props) {
     <div className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:px-6">
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Spots", url: "/spots" }, { name: city.name, url: hubPath }, { name: "A–Z", url: cityAzPath(city.slug) }]} />
       <PageHeader eyebrow={<Link prefetch={false} href={hubPath} className="hover:underline">Hidden gems in {city.name}</Link>} eyebrowIcon={MapPin}
-        title={`All ${entries.length} spots in ${city.name}, A–Z`}
-        lede="Every place we list in this city. Open a spot for its Localley Score, local tips and the map, or go back to the city page to filter by category and score."
+        title={cityAzTitle(city.name, entries.length)}
+        lede={`Places in ${city.name} to eat, shop and hang out, from A to Z. Open a spot for its Localley Score, local tips and the map, or go back to the city page to filter by category and score.`}
         actions={
           <Button asChild className="min-h-11">
             <IntentLink href={planCity ? `/itineraries/new?${new URLSearchParams({ city: planCity })}` : "/itineraries/new"} data-testid="az-plan-trip">

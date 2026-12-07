@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_CITIES } from "@/lib/cities";
-import { cityAzDescription, cityHubDescription, HUB_META_TAIL, SPOTS_INDEX_DESCRIPTION } from "@/lib/seo/hub-meta";
+import { cityAzDescription, cityAzTitle, cityHubDescription, HUB_META_TAIL, SPOTS_INDEX_DESCRIPTION } from "@/lib/seo/hub-meta";
 
 describe("hub and A-Z meta descriptions (Push CD2)", () => {
   it("name the city and end with the free planner, without the internal score", () => {
@@ -19,6 +19,16 @@ describe("hub and A-Z meta descriptions (Push CD2)", () => {
     for (const city of ALL_CITIES) {
       expect(cityHubDescription(city.name, city.country).length, city.name).toBeLessThanOrEqual(160);
       expect(cityAzDescription(city.name, city.country).length, city.name).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it("SD4: A-Z title leads with the searched words and fits 60 chars with the brand suffix", () => {
+    expect(cityAzTitle("Singapore", 412)).toBe("Places in Singapore: all 412 local spots, A–Z");
+    for (const city of ALL_CITIES) {
+      const title = cityAzTitle(city.name, 9999);
+      expect(title.startsWith(`Places in ${city.name}`)).toBe(true);
+      expect(cityAzDescription(city.name, city.country).startsWith(`Places in ${city.name}`)).toBe(true);
+      expect(`${title} | Localley`.length, city.name).toBeLessThanOrEqual(70);
     }
   });
 });

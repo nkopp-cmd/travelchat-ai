@@ -14,6 +14,12 @@ export function cityHubDescription(city: string, country: string): string {
 export const SPOTS_INDEX_DESCRIPTION =
   `Local favorites in Seoul, Tokyo, Bangkok, Singapore and more Asian cities: cafes, food, bars and sights locals pick. ${HUB_META_TAIL}`;
 
+// Push SD4: GSC queries for the A-Z lists are "places in <city>", "places to hang out in kl", "<city> location list"
+// (positions 7-58, 0 clicks, 2026-09-07..2026-12-05). Title and snippet lead with those words.
+export function cityAzTitle(city: string, count: number): string {
+  return `Places in ${city}: all ${count} local spots, A–Z`;
+}
+
 export function cityAzDescription(city: string, country: string): string {
-  return `Every local spot in ${city}, ${country}, from A to Z. Open a spot for local tips and the map. ${HUB_META_TAIL}`;
+  return `Places in ${city}, ${country} to eat, shop and hang out: every local spot A to Z, with tips and the map. ${HUB_META_TAIL}`;
 }
