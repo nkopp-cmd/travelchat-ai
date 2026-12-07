@@ -401,6 +401,53 @@ function activityTimeMinutes(activity: GeneratedActivity): number {
   return hours * 60 + Number(value[2]);
 }
 
+const THEME_STOP_WORDS = new Set(["day", "the", "and", "local", "explore", "discoveries", "city"]);
+
+function themePhrases(theme: string): string[] {
+  return theme
+    .split(/\s*(?:,|&|\+|\/|:|;|—|–|\s-\s|\band\b|\bwith\b|\bthen\b|\bvia\b|\bto\b|\bin\b)\s*/i)
+    .map((phrase) => normalizedName(phrase))
+    .filter((phrase) => phrase.length >= 3 && !THEME_STOP_WORDS.has(phrase));
+}
+
+function mentionsPhrase(text: string, phrase: string): boolean {
+  return ` ${text} `.includes(` ${phrase} `);
+}
+
+function spotThemeText(spot: ItineraryGroundingSpot, withDescription = false): string {
+  return normalizedName([
+    localizedText(spot.name),
+    localizedText(spot.address),
+    withDescription ? localizedText(spot.description) : "",
+  ].join(" "));
+}
+
+function titleFromSpots(spots: ItineraryGroundingSpot[]): string {
+  const names = spots.map((spot) => localizedText(spot.name)).filter(Boolean).slice(0, 3);
+  if (names.length <= 1) return names[0] || "";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/**
+ * A model day theme like "Little India and Kampong Glam" must not name a place that grounding moved to another day
+ * or dropped. A theme phrase is stale when it names a spot outside this day (another day, the unused pool, or a
+ * model pick that grounding skipped) and nothing in this day. A stale theme is replaced by the day's own spot names
+ * (no theme for an empty day; the UI then shows its neutral day label).
+ */
+function themeForGroundedDay(
+  theme: string | undefined,
+  daySpots: ItineraryGroundingSpot[],
+  otherTexts: string[],
+): string | undefined {
+  if (!theme) return theme;
+  const dayTexts = daySpots.map((spot) => spotThemeText(spot, true));
+  const stale = themePhrases(theme).some((phrase) =>
+    !dayTexts.some((text) => mentionsPhrase(text, phrase)) &&
+    otherTexts.some((text) => mentionsPhrase(text, phrase)),
+  );
+  return stale ? titleFromSpots(daySpots) || undefined : theme;
+}
+
 export function groundGeneratedDailyPlans(
   dailyPlans: GeneratedDayPlan[],
   rankedSpots: ItineraryGroundingSpot[],
@@ -530,11 +577,23 @@ export function groundGeneratedDailyPlans(
       ...day,
       day: day.day || dayIndex + 1,
       activities: selected.map(({ activity }) => activity),
+      _groundedSpots: selected.map(({ spot }) => spot),
     };
   });
 
+  const titledPlans: GeneratedDayPlan[] = groundedPlans.map(({ _groundedSpots: daySpots, ...day }, dayIndex) => {
+    const dayIds = new Set(daySpots.map((spot) => spot.id));
+    const otherTexts = rankedSpots.filter((spot) => !dayIds.has(spot.id)).map((spot) => spotThemeText(spot));
+    for (const activity of dailyPlans[dayIndex]?.activities || []) {
+      if (activity.spotId && dayIds.has(activity.spotId)) continue;
+      const name = normalizedName(activity.name || "");
+      if (name && !daySpots.some((spot) => normalizedName(localizedText(spot.name)) === name)) otherTexts.push(name);
+    }
+    return { ...day, theme: themeForGroundedDay(day.theme, daySpots, otherTexts) };
+  });
+
   for (const interest of requestedGroups) {
-    const covered = groundedPlans.some((day) =>
+    const covered = titledPlans.some((day) =>
       (day.activities || []).some((activity) => {
         const spot = activity.spotId ? spotsById.get(activity.spotId) : undefined;
         return Boolean(spot && spotMatchesInterestGroup(spot, interest));
@@ -545,7 +604,7 @@ export function groundGeneratedDailyPlans(
     }
   }
 
-  return groundedPlans;
+  return titledPlans;
 }
 
 /**
