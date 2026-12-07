@@ -59,4 +59,18 @@ describe("help guide tours link (Push GC3)", () => {
     ];
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
+
+  it("Push PW2: the trending link uses src trending-top and sits under the first spot card, before the end box", async () => {
+    render(<PostToursInline city="Tokyo" source="trending-top" />);
+    expect(screen.getByTestId("trending-gyg-top-link").getAttribute("href")).toBe("/go/gyg?city=Tokyo&src=trending-top");
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("app/trending/[slug]/page.tsx", "utf8");
+    const card = src.indexOf("<SpotCard spot={spot}");
+    const top = src.indexOf('index === 0 && <PostToursInline');
+    const end = src.indexOf('<PostToursLink city=');
+    expect(card).toBeGreaterThan(-1);
+    expect(top).toBeGreaterThan(card);
+    expect(end).toBeGreaterThan(top);
+    expect(src.slice(card, top)).not.toContain("</li>");
+  });
 });
