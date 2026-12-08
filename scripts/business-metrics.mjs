@@ -253,7 +253,7 @@ export function authLeadNote(rows) {
 // Booking plan B8: affiliate clicks by partner + placement. BookableCard tracking ids end in the placement
 // (`viator-<code>-spot`); older ids have none and count as "legacy". Own accounts are left out.
 // Longest first: "itinerary-day" (Push DR2) itself contains a dash, so match whole suffixes.
-export const PLACEMENTS = ["spot-top", "itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
+export const PLACEMENTS = ["az-top", "help-top", "spot-top", "itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
 export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), days = 30) {
   if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
   const from = now - days * DAY;
@@ -275,7 +275,7 @@ export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), 
  * verified bots and automated clients never stored) -> "N (blog a, help b, trending c); cities seoul 2, tokyo 1".
  * 30 days, so GC4/GD4 judge each link source on more than the 7-day Worker log. Internal signed-in users left out.
  */
-export const GYG_GO_SOURCES = ["spot-top", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
+export const GYG_GO_SOURCES = ["az-top", "help-top", "spot-top", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
 export function gygGoD1Note(rows, internal = new Set(), now = Date.now(), days = 30) {
   if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
   const from = now - days * DAY;

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { IntentLink } from "@/components/navigation/intent-link";
 import { plannerCities } from "@/lib/cities-catalog";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
+import { PostToursInline } from "@/components/blog/post-tours-link";
 import { CitySpotAzList, cityAzPath } from "@/components/spots/city-spot-directory";
 import { getCityBySlug } from "@/lib/cities";
 import { cityDirectory } from "@/lib/spots/city-directory-store";
@@ -82,6 +83,8 @@ export default async function CitySpotsAzPage({ params }: Props) {
             </IntentLink>
           </Button>
         } />
+      {/* Push PZ1: the A-Z hubs (best-indexed hub pages) had no booking step at all. Server HTML, src az-top. */}
+      <PostToursInline city={city.name} source="az-top" />
       <CityTripStoryCard cityName={city.name} />
       {guides.length > 0 && (
         <section aria-labelledby="az-guides" className="mt-6" data-testid="az-guide-spots">

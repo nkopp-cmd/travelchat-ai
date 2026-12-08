@@ -188,7 +188,7 @@ export function gygCityToursUrl(city: string | null | undefined, partnerId: stri
  * Push PY1: "spot-top" = the compact link under the top plan button on a spot page (mobile).
  */
 /** Every /go/gyg src. The probe (scripts/business-metrics.mjs GYG_GO_SOURCES + PLACEMENTS) must bucket each one (Push PY4). */
-export const GYG_GO_SOURCE_VALUES = ["blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top"] as const;
+export const GYG_GO_SOURCE_VALUES = ["blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "az-top", "help-top"] as const;
 export type GygGoSource = (typeof GYG_GO_SOURCE_VALUES)[number];
 const GYG_GO_NON_DEFAULT: readonly string[] = GYG_GO_SOURCE_VALUES.filter((s) => s !== "blog");
 
