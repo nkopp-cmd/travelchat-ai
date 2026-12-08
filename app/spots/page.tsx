@@ -24,6 +24,7 @@ import { WeeklyTrendingSpots } from "@/components/spots/weekly-trending-spots";
 import { CitySpotDirectory, cityAzPath } from "@/components/spots/city-spot-directory";
 import { ViralSpots } from "@/components/spots/viral-spots";
 import { CityJournalLinks } from "@/components/blog/city-journal-links";
+import { PostToursInline } from "@/components/blog/post-tours-link";
 import { Images, MapPin, Plus } from "@/components/ui/icons";
 import { AppBackground } from "@/components/layout/app-background";
 import { GradientText } from "@/components/ui/gradient-text";
@@ -234,6 +235,8 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                                     {hubPlanCity ? `Plan a free ${hubPlanCity.name} trip` : "Plan a free trip"}
                                 </IntentLink>
                             </Button>
+                            {/* Push PX3: the hub's only booking step sat 9-22 phone screens down (Busan had none). Server HTML. */}
+                            {hub.city ? <PostToursInline city={hub.city.name} source="city-top" /> : null}
                             {socialSpotSubmissionsAvailable() && (
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     <Button asChild variant="secondary">
