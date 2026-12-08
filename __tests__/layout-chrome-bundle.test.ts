@@ -150,4 +150,10 @@ describe("planner first-screen bundle (Push CH1)", () => {
       .map(([spec, by]) => `${spec} <- ${by}`);
     expect(hits).toEqual([]);
   });
+
+  it("Push PY3: route error pages and the error boundary load Sentry only when an error happens", () => {
+    const files = ["app/spots/error.tsx", "app/profile/error.tsx", "app/settings/error.tsx", "app/templates/error.tsx", "app/itineraries/error.tsx", "components/error-boundary.tsx"];
+    const hits = [...staticGraph(files)].filter(([spec]) => spec === "@sentry/nextjs").map(([spec, by]) => `${spec} <- ${by}`);
+    expect(hits).toEqual([]);
+  });
 });

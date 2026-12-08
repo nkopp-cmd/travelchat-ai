@@ -4,7 +4,6 @@ import React from "react";
 import { AlertTriangle, RefreshCw } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import * as Sentry from "@sentry/nextjs";
 
 interface ErrorBoundaryProps {
     children: React.ReactNode;
@@ -29,14 +28,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
         console.error("Error caught by boundary:", error, errorInfo);
 
-        // Send error to Sentry
-        Sentry.captureException(error, {
-            contexts: {
-                react: {
-                    componentStack: errorInfo.componentStack,
-                },
-            },
-        });
+        // Send error to Sentry. Push PY3: loaded only when an error happens (keeps ~15 kB gz off every page).
+        void import("@sentry/nextjs")
+            .then((Sentry) => Sentry.captureException(error, { contexts: { react: { componentStack: errorInfo.componentStack } } }))
+            .catch(() => undefined);
     }
 
     handleReset = () => {
