@@ -10,7 +10,7 @@ import { ArrowLeft, Languages } from "@/components/ui/icons";
 import { HELP_COUNTRIES, helpCountry, helpPhrases, type HelpCountry } from "@/lib/help/phrases";
 import { helpCountryPosts } from "@/lib/blog/posts";
 import { HelpJournalLinks } from "@/components/help/journal-links";
-import { PostToursLink } from "@/components/blog/post-tours-link";
+import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
 
 // Static per country: the cards open with CSS :target only (no client JS), so they keep working without signal.
 export const dynamic = "force-static";
@@ -70,6 +70,8 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
       <Link prefetch={false} href={`/help/${country.slug}/open`} className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-surface p-4 font-semibold text-foreground shadow-surface hover:bg-raised">
         Find somewhere open nearby <span className="text-sm font-normal text-muted-foreground">Spots within 2 km, hours</span>
       </Link>
+      {/* Push PZ2: the guide's only booking step was the end box. Server HTML, src help-top. */}
+      <PostToursInline city={country.name} source="help-top" />
       {groups.map((group) => (
         <section key={group.id} aria-labelledby={`h-${group.id}`} className="mt-8">
           <h2 id={`h-${group.id}`} className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h2>

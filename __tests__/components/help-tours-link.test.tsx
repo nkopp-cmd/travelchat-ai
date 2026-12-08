@@ -40,6 +40,20 @@ describe("help guide tours link (Push GC3)", () => {
     expect(render(<PostToursInline />).container.innerHTML).toBe("");
   });
 
+  it("Push PZ1/PZ2: A-Z hub and help guide top links use their own src and test id, above the page body", async () => {
+    render(<PostToursInline city="Seoul" source="az-top" />);
+    expect(screen.getByTestId("az-gyg-top-link").getAttribute("href")).toBe("/go/gyg?city=Seoul&src=az-top");
+    render(<PostToursInline city="South Korea" source="help-top" />);
+    expect(screen.getByTestId("help-gyg-top-link").getAttribute("href")).toBe("/go/gyg?city=South+Korea&src=help-top");
+    const { readFileSync } = await import("node:fs");
+    const az = readFileSync("app/spots/a-z/[city]/page.tsx", "utf8");
+    expect(az.indexOf('source="az-top"')).toBeGreaterThan(az.indexOf("az-plan-trip"));
+    expect(az.indexOf('source="az-top"')).toBeLessThan(az.indexOf("<CitySpotAzList"));
+    const help = readFileSync("app/help/[country]/page.tsx", "utf8");
+    expect(help.indexOf('source="help-top"')).toBeGreaterThan(-1);
+    expect(help.indexOf('source="help-top"')).toBeLessThan(help.indexOf("{groups.map"));
+  });
+
   it("Push PW5: blog post money path in source order: lead < planner < top booking < end planner box < end booking box", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("app/blog/[slug]/page.tsx", "utf8");

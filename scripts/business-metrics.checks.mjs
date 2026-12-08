@@ -375,6 +375,9 @@ test("gyg go clicks by city (Push GC6): case folded, top 8 then '+N more'", () =
     "1 (city-top 1; cities Busan 1), own checks 0, verified bots 0 excluded");
   assert.equal(gygGoClicksNote([ev("city=Seoul&src=spot-top")]),
     "1 (spot-top 1; cities Seoul 1), own checks 0, verified bots 0 excluded");
+  // Push PZ1/PZ2: A-Z hub and help guide top links keep their own buckets.
+  assert.equal(gygGoClicksNote([ev("city=Seoul&src=az-top"), ev("city=South%20Korea&src=help-top"), ev("city=Japan&src=help")]),
+    "3 (az-top 1, help 1, help-top 1; cities Japan 1, Seoul 1, South Korea 1), own checks 0, verified bots 0 excluded");
   const many = "ABCDEFGHIJ".split("").map((c) => ev(`city=${c}`));
   assert.match(gygGoClicksNote(many), /cities A 1, B 1, C 1, D 1, E 1, F 1, G 1, H 1, \+2 more\)/);
 });
