@@ -187,8 +187,10 @@ export function gygCityToursUrl(city: string | null | undefined, partnerId: stri
  * Push PX3: "city-top" = the compact link under the plan button in a city hub header (/spots/city/<city>).
  * Push PY1: "spot-top" = the compact link under the top plan button on a spot page (mobile).
  */
-export type GygGoSource = "blog" | "blog-top" | "help" | "trending" | "trending-top" | "city-top" | "spot-top";
-const GYG_GO_NON_DEFAULT: readonly string[] = ["blog-top", "help", "trending", "trending-top", "city-top", "spot-top"];
+/** Every /go/gyg src. The probe (scripts/business-metrics.mjs GYG_GO_SOURCES + PLACEMENTS) must bucket each one (Push PY4). */
+export const GYG_GO_SOURCE_VALUES = ["blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top"] as const;
+export type GygGoSource = (typeof GYG_GO_SOURCE_VALUES)[number];
+const GYG_GO_NON_DEFAULT: readonly string[] = GYG_GO_SOURCE_VALUES.filter((s) => s !== "blog");
 
 export function gygGoSource(value: string | null | undefined): GygGoSource {
     return value && GYG_GO_NON_DEFAULT.includes(value) ? (value as GygGoSource) : "blog";
