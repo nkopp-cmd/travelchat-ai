@@ -268,6 +268,11 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                         <IntentLink href="/trending" className="font-semibold text-foreground underline underline-offset-2">
                             see the viral spots in the news this month
                         </IntentLink>
+                        . In Korea?{" "}
+                        {/* Push PG2: /help/korea was "unknown to Google" with no body link from the hub. */}
+                        <IntentLink href="/help/korea" className="font-semibold text-foreground underline underline-offset-2">
+                            Get help with paying, menus and opening hours
+                        </IntentLink>
                         .
                     </p>
                     {/* Push CL4 + DK3: the A-Z list of EVERY city chip (not only the 11 hubs) links from /spots, so each indexable

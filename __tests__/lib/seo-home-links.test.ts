@@ -49,7 +49,12 @@ describe("homeHubLinks", () => {
 describe("static home snapshot (release: '/' must stay a static prerender)", () => {
   it("home footer links the crawl-path pages (push EK1, EL2)", () => {
     const footer = readFileSync(resolve("app/page.tsx"), "utf8").split('aria-label="Footer"')[1].split("</nav>")[0];
-    for (const href of ["/blog", "/templates", "/newsletter", "/vs/wanderlog"]) expect(footer).toContain(`href="${href}"`);
+    for (const href of ["/blog", "/templates", "/help/korea", "/newsletter", "/vs/wanderlog"]) expect(footer).toContain(`href="${href}"`);
+  });
+
+  it("spots hub body line links the templates and Korea help (push BF2, PG2)", () => {
+    const line = readFileSync(resolve("app/spots/page.tsx"), "utf8").split('data-testid="hub-more-links"')[1].split("</p>")[0];
+    for (const href of ["/templates", "/trending", "/help/korea"]) expect(line).toContain(`href="${href}"`);
   });
 
   it("journal posts link the templates and trending pages (push EL3)", () => {
