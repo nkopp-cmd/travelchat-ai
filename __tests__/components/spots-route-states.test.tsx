@@ -9,7 +9,7 @@ const { captureException } = vi.hoisted(() => ({
 vi.mock("@sentry/nextjs", () => ({ captureException }));
 
 describe("spots route states", () => {
-  it("announces errors and keeps recovery controls mobile-friendly", () => {
+  it("announces errors and keeps recovery controls mobile-friendly", async () => {
     const reset = vi.fn();
     const error = Object.assign(new Error("spots failed"), { digest: "digest-123" });
     render(<SpotsError error={error} reset={reset} />);
@@ -24,7 +24,7 @@ describe("spots route states", () => {
     expect(screen.getByRole("button", { name: "Dashboard" }).className).toContain(
       "sm:w-auto",
     );
-    expect(captureException).toHaveBeenCalledWith(error);
+    await vi.waitFor(() => expect(captureException).toHaveBeenCalledWith(error));
 
     fireEvent.click(retry);
     expect(reset).toHaveBeenCalledTimes(1);

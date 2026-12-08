@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, Home } from "@/components/ui/icons";
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 export default function SettingsError({
@@ -13,7 +12,8 @@ export default function SettingsError({
     reset: () => void;
 }) {
     useEffect(() => {
-        Sentry.captureException(error);
+        // Push PY3: load Sentry only when an error happens (was ~15 kB gz on every page under this route).
+        void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error)).catch(() => undefined);
     }, [error]);
 
     return (
