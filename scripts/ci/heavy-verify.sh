@@ -195,6 +195,7 @@ VITEST_FILES=(
   __tests__/lib/booking-gyg.test.ts
   __tests__/lib/gyg-go-record.test.ts
   __tests__/lib/gyg-go-record.property.test.ts
+  __tests__/lib/booking-placement-buckets.property.test.ts
   __tests__/lib/booking-gaps.test.ts
   __tests__/api/go-gyg-route.test.ts
   __tests__/api/go-gyg-route.property.test.ts
@@ -569,6 +570,7 @@ ESLINT_FILES=(
   __tests__/lib/booking-gyg.test.ts
   __tests__/lib/gyg-go-record.test.ts
   __tests__/lib/gyg-go-record.property.test.ts
+  __tests__/lib/booking-placement-buckets.property.test.ts
   __tests__/lib/booking-gaps.test.ts
   __tests__/components/day-route-section.test.tsx
   __tests__/lib/booking-checklist.test.ts
