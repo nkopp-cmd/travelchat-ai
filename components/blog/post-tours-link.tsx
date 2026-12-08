@@ -34,7 +34,7 @@ export function PostToursLink({ city, placement = "blog" }: { city?: string; pla
  * Push PW1: the end box sat 7-11 phone screens down, yet blog readers click it. One compact text link right after
  * the post's first section (src blog-top, counted apart in the probe). Server HTML, no client chunk.
  */
-export function PostToursInline({ city, source = "blog-top" }: { city?: string; source?: "blog-top" | "trending-top" }) {
+export function PostToursInline({ city, source = "blog-top" }: { city?: string; source?: "blog-top" | "trending-top" | "city-top" }) {
   if (!city) return null;
   return (
     <p className="mt-4 text-base text-foreground">
@@ -42,7 +42,7 @@ export function PostToursInline({ city, source = "blog-top" }: { city?: string; 
         href={gygCityGoHref(city, source)}
         target="_blank"
         rel="sponsored nofollow noopener noreferrer"
-        data-testid={source === "blog-top" ? "post-gyg-top-link" : "trending-gyg-top-link"}
+        data-testid={source === "blog-top" ? "post-gyg-top-link" : source === "city-top" ? "hub-gyg-top-link" : "trending-gyg-top-link"}
         className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         Compare {city} tours and day trips →
