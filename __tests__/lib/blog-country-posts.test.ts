@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOG_POSTS, HELP_COUNTRY_CODE, countryPosts, helpCountryPosts, payingPosts, postCountryCode, type BlogPost } from "../../lib/blog/posts";
+import { BLOG_POSTS, HELP_COUNTRY_CODE, countryPosts, helpCountryPosts, payingPosts, postBookingCity, postCountryCode, type BlogPost } from "../../lib/blog/posts";
 import { HELP_COUNTRIES } from "../../lib/help/phrases";
 
 const p = (slug: string, published: string, plannerCity?: string): BlogPost => ({ slug, file: `${published}-${slug}.md`, title: slug, description: "", published, updated: published, body: "", plannerCity });
@@ -53,5 +53,18 @@ describe("countryPosts (push EF2)", () => {
     const slugs = payingPosts().map((x) => x.slug);
     expect(new Set(slugs)).toEqual(new Set(BLOG_POSTS.filter((x) => x.slug.startsWith("paying-in-")).map((x) => x.slug)));
     expect(payingPosts(posts).map((x) => x.slug)).toEqual(["paying-in-tokyo", "paying-in-singapore", "paying-in-bangkok", "paying-in-seoul"]);
+  });
+});
+
+describe("postBookingCity (push PX1)", () => {
+  it("uses the planner city, else the first enabled city of the post's country", () => {
+    expect(postBookingCity(p("kyoto-in-2-days", "2026-11-25", "Kyoto"))).toBe("Kyoto");
+    expect(postBookingCity(p("how-to-plan-a-trip-to-korea", "2026-12-07"))).toBe("Seoul");
+    expect(postBookingCity(p("paying-in-tokyo", "2026-11-23"))).toBe("Tokyo");
+    expect(postBookingCity(p("a-note", "2026-11-01"))).toBeUndefined();
+  });
+
+  it("every live post has a booking city, so every post shows the top and end booking links", () => {
+    expect(BLOG_POSTS.filter((post) => !postBookingCity(post)).map((post) => post.slug)).toEqual([]);
   });
 });

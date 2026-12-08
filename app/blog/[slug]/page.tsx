@@ -7,7 +7,7 @@ import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { PostPlannerLink } from "@/components/blog/post-planner-link";
 import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
 import { BlogMarkdown, TripStoryFigure, headingId } from "@/lib/blog/markdown";
-import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
+import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, postBookingCity, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
 import { spotPhotoSrcSet } from "@/lib/spots/own-photo";
 import { blogBreadcrumbJsonLd, blogFaqJsonLd, blogPostingJsonLd, jsonLdHtml, postImage, postUrl } from "@/lib/blog/seo";
 
@@ -77,7 +77,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         )}
         {first && <BlogMarkdown source={first} returnPath={`/blog/${post.slug}`} />}
         {/* Push PW1: booking step after the first section (the end box sat 7-11 phone screens down). */}
-        <PostToursInline city={post.plannerCity} />
+        <PostToursInline city={postBookingCity(post)} />
         {post.photo && (
           <figure className="mt-6">
             {/* eslint-disable-next-line @next/next/no-img-element -- own immutable R2 WebP with its 480/960 px copies; no image optimizer */}
@@ -124,7 +124,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </Link>
         </section>
       )}
-      <PostToursLink city={post.plannerCity} />
+      <PostToursLink city={postBookingCity(post)} />
       {related.length > 0 && (
         <nav aria-labelledby="more-journal" className="mt-10">
           <h2 id="more-journal" className="text-xl font-semibold text-foreground">More from the Journal</h2>
