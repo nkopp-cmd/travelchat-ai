@@ -38,7 +38,12 @@ export function splitLead(body: string): { lead: string; rest: string } {
 export function splitFirstSection(rest: string): { first: string; after: string } {
   const at = rest.slice(3).search(/^## /m);
   if (!rest.startsWith("## ") || at < 0) return { first: rest, after: "" };
-  return { first: rest.slice(0, at + 3).trimEnd(), after: rest.slice(at + 3) };
+  // Push PX2: a first section with several "###" parts (seoul-street-food: 4 markets) put the top booking link at
+  // 4.4 phone screens; cut it before its second "###" part, so the link follows the first part.
+  const section = rest.slice(0, at + 3);
+  const subs = [...section.matchAll(/^### /gm)];
+  const cut = subs.length > 1 ? subs[1].index : at + 3;
+  return { first: rest.slice(0, cut).trimEnd(), after: rest.slice(cut) };
 }
 
 /** Push BL2: the first planner link in the body names the post's city; none -> undefined. */

@@ -203,6 +203,11 @@ describe("Push CI1: photo after the first section", () => {
     expect(splitFirstSection("## A\n\nx\n\n## B\n\ny")).toEqual({ first: "## A\n\nx", after: "## B\n\ny" });
     expect(splitFirstSection("## A\n\nx ##tag")).toEqual({ first: "## A\n\nx ##tag", after: "" });
     expect(splitFirstSection("")).toEqual({ first: "", after: "" });
+    // Push PX2: a first section with several ### parts is cut before its second part (top booking link stays high).
+    expect(splitFirstSection("## A\n\nx\n\n### a1\n\np\n\n### a2\n\nq\n\n## B\n\ny")).toEqual({ first: "## A\n\nx\n\n### a1\n\np", after: "### a2\n\nq\n\n## B\n\ny" });
+    expect(splitFirstSection("## A\n\n### a1\n\np\n\n## B\n\ny")).toEqual({ first: "## A\n\n### a1\n\np", after: "## B\n\ny" });
+    const street = BLOG_POSTS.find((p) => p.slug === "seoul-street-food");
+    if (street) expect(splitFirstSection(splitLead(street.body).rest).first).not.toMatch(/Mangwon Market: /);
     for (const p of BLOG_POSTS) {
       const { rest } = splitLead(p.body);
       const { first, after } = splitFirstSection(rest);
