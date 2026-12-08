@@ -265,6 +265,8 @@ export default function LandingPage() {
             <Link href="/blog" className="hover:text-foreground">Journal</Link>
             {/* Push EK1: the indexed home page did not link the templates (a free-plan entry) or the newsletter. */}
             <Link href="/templates" prefetch={false} className="hover:text-foreground">Trip templates</Link>
+            {/* Push PG2: /help/korea was "unknown to Google"; the home page only linked its /menu, /pay, /open children. */}
+            <Link href="/help/korea" prefetch={false} className="hover:text-foreground">Korea travel help</Link>
             <Link href="/newsletter" prefetch={false} className="hover:text-foreground">Newsletter</Link>
             {/* Push EL2: no indexed page linked the comparison page. */}
             <Link href="/vs/wanderlog" prefetch={false} className="hover:text-foreground">Localley vs Wanderlog</Link>
