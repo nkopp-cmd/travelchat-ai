@@ -73,4 +73,17 @@ describe("help guide tours link (Push GC3)", () => {
     expect(end).toBeGreaterThan(top);
     expect(src.slice(card, top)).not.toContain("</li>");
   });
+
+  it("Push PX3: the city hub link uses src city-top and sits right under the hub plan button, before the spot grid", async () => {
+    render(<PostToursInline city="Busan" source="city-top" />);
+    expect(screen.getByTestId("hub-gyg-top-link").getAttribute("href")).toBe("/go/gyg?city=Busan&src=city-top");
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("app/spots/page.tsx", "utf8");
+    const plan = src.indexOf('data-testid="hub-plan-trip"');
+    const top = src.indexOf('<PostToursInline city={hub.city.name} source="city-top" />');
+    const grid = src.indexOf("<SpotsContent searchParams={params} />");
+    expect(plan).toBeGreaterThan(-1);
+    expect(top).toBeGreaterThan(plan);
+    expect(grid).toBeGreaterThan(top);
+  });
 });
