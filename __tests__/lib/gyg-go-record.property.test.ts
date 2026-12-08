@@ -8,7 +8,7 @@ import { bookingClicksNote, PLACEMENTS } from "../../scripts/business-metrics.mj
 
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 const BOTS = ["", "curl/8.5.0", "python-requests/2.32", "Googlebot/2.1 (+http://www.google.com/bot.html)"];
-const SOURCES: GygGoSource[] = ["blog", "blog-top", "help", "trending", "trending-top", "city-top"];
+const SOURCES: GygGoSource[] = ["blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top"];
 const URL_ = "https://www.getyourguide.com/s/?q=Seoul&partner_id=AB12CDE&cmp=localley-blog";
 
 const visit = fc.record({

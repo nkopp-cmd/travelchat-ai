@@ -118,6 +118,7 @@ describe("gygCityToursUrl (Push GC1)", () => {
     expect(gygCityGoHref("Seoul", "blog-top")).toBe("/go/gyg?city=Seoul&src=blog-top");
     expect(gygCityGoHref("Tokyo", "trending-top")).toBe("/go/gyg?city=Tokyo&src=trending-top");
     expect(gygCityGoHref("Busan", "city-top")).toBe("/go/gyg?city=Busan&src=city-top");
+    expect(gygCityGoHref("Seoul", "spot-top")).toBe("/go/gyg?city=Seoul&src=spot-top");
     expect(new URL(gygCityToursUrl("South Korea", "AB12CDE", "help")!).searchParams.get("cmp")).toBe("localley-help");
   });
 

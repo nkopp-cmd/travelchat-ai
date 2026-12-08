@@ -22,7 +22,7 @@ const cityArb = fc.oneof(
   fc.webUrl(),
   fc.constantFrom("//evil.example", "https://evil.example/s/", "javascript:alert(1)", "%0d%0aLocation: https://evil.example", "../../etc"),
 );
-const srcArb = fc.oneof(fc.string({ maxLength: 20 }), fc.constantFrom("blog", "blog-top", "help", "trending", "trending-top", "city-top", "HELP", "evil", ""));
+const srcArb = fc.oneof(fc.string({ maxLength: 20 }), fc.constantFrom("blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "HELP", "evil", ""));
 
 function request(city: string, src: string | null): NextRequest {
   const qs = new URLSearchParams({ city });

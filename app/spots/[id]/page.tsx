@@ -73,6 +73,7 @@ import { previewSavedSpotActor } from "@/lib/app-data/preview-saved-spot-actor";
 import { previewSpotPageData } from "@/lib/app-data/preview-spot-page";
 import { plannerCities } from "@/lib/cities-catalog";
 import { SpotJournalLinks } from "@/components/blog/spot-journal-links";
+import { PostToursInline } from "@/components/blog/post-tours-link";
 
 const LIQUID_CARD =
   "rounded-lg bg-surface/[0.86] backdrop-blur-xl";
@@ -700,6 +701,7 @@ export default async function SpotPage({
         {!candidate && (
           <div className="lg:hidden">
             <PlanTripButton spotId={spot.id} spotName={spot.name} href={plan.href} testId="spot-plan-trip-top" label={plan.label} />
+            {gygLink && knownCity && <PostToursInline city={knownCity} source="spot-top" />}
           </div>
         )}
 
