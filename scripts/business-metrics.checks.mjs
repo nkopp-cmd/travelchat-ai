@@ -373,6 +373,8 @@ test("gyg go clicks by city (Push GC6): case folded, top 8 then '+N more'", () =
     "2 (trending 1, trending-top 1; cities Tokyo 2), own checks 0, verified bots 0 excluded");
   assert.equal(gygGoClicksNote([ev("city=Busan&src=city-top")]),
     "1 (city-top 1; cities Busan 1), own checks 0, verified bots 0 excluded");
+  assert.equal(gygGoClicksNote([ev("city=Seoul&src=spot-top")]),
+    "1 (spot-top 1; cities Seoul 1), own checks 0, verified bots 0 excluded");
   const many = "ABCDEFGHIJ".split("").map((c) => ev(`city=${c}`));
   assert.match(gygGoClicksNote(many), /cities A 1, B 1, C 1, D 1, E 1, F 1, G 1, H 1, \+2 more\)/);
 });
@@ -403,6 +405,10 @@ test("Push YA2: /go/gyg clicks 30d from D1 per source and city; other partners, 
   assert.equal(gygGoD1Note(null, new Set(), now), "unknown: affiliate_clicks unreadable");
   // The trending placement no longer reads as legacy in the partner + placement note.
   assert.equal(bookingClicksNote(rows.slice(2, 3), new Set(), now), "1 (getyourguide trending 1)");
+  // Push PY1: a spot-top click keeps its own bucket in both notes (not "spot", not "blog").
+  const spotTop = [{ partner: "getyourguide", tracking_id: "gyg-go-seoul-spot-top", event_type: "click", clerk_user_id: null, created_at: "2026-10-30T01:00:00.000Z" }];
+  assert.equal(bookingClicksNote(spotTop, new Set(), now), "1 (getyourguide spot-top 1)");
+  assert.equal(gygGoD1Note(spotTop, new Set(), now), "1 (spot-top 1); cities seoul 1");
 });
 
 test("Push PU1: an empty or failed RUM read runs once more; a full first read is kept; never more than 2 reads", async () => {

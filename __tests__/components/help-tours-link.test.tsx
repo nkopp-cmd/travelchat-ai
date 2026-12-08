@@ -86,4 +86,17 @@ describe("help guide tours link (Push GC3)", () => {
     expect(top).toBeGreaterThan(plan);
     expect(grid).toBeGreaterThan(top);
   });
+
+  it("Push PY1: the spot link uses src spot-top and sits right under the top plan button, before the trending block", async () => {
+    render(<PostToursInline city="Seoul" source="spot-top" />);
+    expect(screen.getByTestId("spot-gyg-top-link").getAttribute("href")).toBe("/go/gyg?city=Seoul&src=spot-top");
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
+    const plan = src.indexOf('testId="spot-plan-trip-top"');
+    const top = src.indexOf('<PostToursInline city={knownCity} source="spot-top" />');
+    const trending = src.indexOf('data-testid="spot-trending"');
+    expect(plan).toBeGreaterThan(-1);
+    expect(top).toBeGreaterThan(plan);
+    expect(trending).toBeGreaterThan(top);
+  });
 });

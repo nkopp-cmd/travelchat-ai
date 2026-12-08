@@ -185,9 +185,10 @@ export function gygCityToursUrl(city: string | null | undefined, partnerId: stri
  * Push PW1: "blog-top" = the compact link after a post's first section; "blog" = the end box.
  * Push PW2: "trending-top" = the compact link under the first spot card's plan button on a trending page.
  * Push PX3: "city-top" = the compact link under the plan button in a city hub header (/spots/city/<city>).
+ * Push PY1: "spot-top" = the compact link under the top plan button on a spot page (mobile).
  */
-export type GygGoSource = "blog" | "blog-top" | "help" | "trending" | "trending-top" | "city-top";
-const GYG_GO_NON_DEFAULT: readonly string[] = ["blog-top", "help", "trending", "trending-top", "city-top"];
+export type GygGoSource = "blog" | "blog-top" | "help" | "trending" | "trending-top" | "city-top" | "spot-top";
+const GYG_GO_NON_DEFAULT: readonly string[] = ["blog-top", "help", "trending", "trending-top", "city-top", "spot-top"];
 
 export function gygGoSource(value: string | null | undefined): GygGoSource {
     return value && GYG_GO_NON_DEFAULT.includes(value) ? (value as GygGoSource) : "blog";
