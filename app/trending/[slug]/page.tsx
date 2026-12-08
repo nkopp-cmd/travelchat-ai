@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { PostToursLink } from "@/components/blog/post-tours-link";
+import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { SpotCard } from "@/components/spots/spot-card";
@@ -60,6 +60,8 @@ export default async function ViralEventPage({ params }: Props) {
             <li key={spot.id} className="flex min-w-0 flex-col gap-2">
               {note && <p className="text-sm text-muted-foreground">{note}</p>}
               <SpotCard spot={spot} priority={index === 0} />
+              {/* Push PW2: booking step under the first card's plan button (the end box sat 1.5-6.8 phone screens down). */}
+              {index === 0 && <PostToursInline city={event.city || undefined} source="trending-top" />}
             </li>
           ))}
         </ul>
