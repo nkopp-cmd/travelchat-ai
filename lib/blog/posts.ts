@@ -1,6 +1,6 @@
 import bundle from "./posts.generated.json";
 import { tripStoryAlt } from "./trip-story";
-import { getCityByName, getCityBySlug } from "@/lib/cities";
+import { ENABLED_CITIES, getCityByName, getCityBySlug } from "@/lib/cities";
 
 /** Weekly blog (shared/plans/weekly-blog.md): Markdown files in content/blog, bundled by scripts/blog-index.mjs. */
 export type BlogPost = {
@@ -218,6 +218,14 @@ export function postCountryCode(post: Pick<BlogPost, "slug" | "plannerCity">): s
   // Country guides (e.g. "how-to-plan-a-trip-to-korea") link the plain planner; the slug's country tail maps them.
   const country = /-([a-z]+)$/.exec(post.slug)?.[1];
   return country ? HELP_COUNTRY_CODE[country] : undefined;
+}
+
+/** Push PX1: city for the booking links: the planner city, else the first enabled city of the post's country
+ *  (a country guide such as "how-to-plan-a-trip-to-korea" links the plain planner and had no booking link). */
+export function postBookingCity(post: Pick<BlogPost, "slug" | "plannerCity">): string | undefined {
+  if (post.plannerCity) return post.plannerCity;
+  const code = postCountryCode(post);
+  return code ? ENABLED_CITIES.find((c) => c.countryCode === code)?.name : undefined;
 }
 
 /** Push EF2: Journal posts for one country (help pages link them); "paying-in" posts first, then newest. */
