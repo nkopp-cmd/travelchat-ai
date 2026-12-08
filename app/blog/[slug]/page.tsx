@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "@/components/ui/icons";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { PostPlannerLink } from "@/components/blog/post-planner-link";
-import { PostToursLink } from "@/components/blog/post-tours-link";
+import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
 import { BlogMarkdown, TripStoryFigure, headingId } from "@/lib/blog/markdown";
 import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
 import { spotPhotoSrcSet } from "@/lib/spots/own-photo";
@@ -76,6 +76,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </nav>
         )}
         {first && <BlogMarkdown source={first} returnPath={`/blog/${post.slug}`} />}
+        {/* Push PW1: booking step after the first section (the end box sat 7-11 phone screens down). */}
+        <PostToursInline city={post.plannerCity} />
         {post.photo && (
           <figure className="mt-6">
             {/* eslint-disable-next-line @next/next/no-img-element -- own immutable R2 WebP with its 480/960 px copies; no image optimizer */}

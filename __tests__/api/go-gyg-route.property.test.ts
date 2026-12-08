@@ -13,7 +13,7 @@ import { gygGoSource } from "@/lib/booking/gyg";
  *  - it is never cached or indexed.
  */
 const PARTNER = "AB12CDE";
-const KNOWN_CMP = /^localley-[a-z]+$/;
+const KNOWN_CMP = /^localley-[a-z]+(-[a-z]+)?$/;
 
 const cityArb = fc.oneof(
   fc.string({ maxLength: 60 }),
@@ -22,7 +22,7 @@ const cityArb = fc.oneof(
   fc.webUrl(),
   fc.constantFrom("//evil.example", "https://evil.example/s/", "javascript:alert(1)", "%0d%0aLocation: https://evil.example", "../../etc"),
 );
-const srcArb = fc.oneof(fc.string({ maxLength: 20 }), fc.constantFrom("blog", "help", "trending", "HELP", "evil", ""));
+const srcArb = fc.oneof(fc.string({ maxLength: 20 }), fc.constantFrom("blog", "blog-top", "help", "trending", "HELP", "evil", ""));
 
 function request(city: string, src: string | null): NextRequest {
   const qs = new URLSearchParams({ city });

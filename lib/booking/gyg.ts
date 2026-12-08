@@ -181,10 +181,11 @@ export function gygCityToursUrl(city: string | null | undefined, partnerId: stri
 }
 
 /** Which page sent the click (Push GC3: help country guides; TG1: viral event pages); sets the GetYourGuide campaign. */
-export type GygGoSource = "blog" | "help" | "trending";
+/** Push PW1: "blog-top" = the compact link after a post's first section; "blog" = the end box. */
+export type GygGoSource = "blog" | "blog-top" | "help" | "trending";
 
 export function gygGoSource(value: string | null | undefined): GygGoSource {
-    return value === "help" || value === "trending" ? value : "blog";
+    return value === "help" || value === "trending" || value === "blog-top" ? value : "blog";
 }
 
 /** The same-origin link a static page renders; /go/gyg turns it into the partner URL. */
