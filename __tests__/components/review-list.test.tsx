@@ -48,6 +48,16 @@ describe('Review loading', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
+    it('puts Helpful and Report review in one spaced action row', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(result('Nice view')));
+        render(<ReviewList spotId="spot-1" />);
+        expect(await screen.findByText('Nice view')).toBeTruthy();
+        const row = screen.getByTestId('review-actions');
+        expect(row.className).toContain('gap-x-4');
+        expect(row.textContent).toContain('Helpful (0)');
+        expect(row.querySelector('[data-testid="ugc-report"]')).toBeTruthy();
+    });
+
     it('shows the empty state only after a successful empty response', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(result()));
         render(<ReviewList spotId="spot-1" />);
