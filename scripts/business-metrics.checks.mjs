@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -478,4 +478,22 @@ test("UGC-first sign-ups count new accounts whose first post came within 60 min 
   ];
   assert.equal(ugcFirstSignups(customers, ugc, from, to), 2);
   assert.equal(ugcFirstSignups([], ugc, from, to), 0);
+});
+
+test("QJ1: the Worker log week is read in 1-day slices, retried once, merged; a slice that fails twice gives null", async () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const calls = [];
+  const fails = new Map([[now - DAY, 1]]); // the newest slice answers 504 once
+  const read = async (from, to) => {
+    calls.push([from, to]);
+    if (fails.get(from)) { fails.set(from, fails.get(from) - 1); return null; }
+    return [{ from }];
+  };
+  const events = await sliceEvents(read, now);
+  assert.equal(events.length, 7);
+  assert.equal(calls.length, 8);
+  assert.ok(calls.every(([from, to]) => to - from === DAY && from >= now - 7 * DAY && to <= now));
+  assert.equal(new Set(events.map((e) => e.from)).size, 7);
+  assert.equal(await sliceEvents(async (from) => (from === now - 3 * DAY ? null : []), now), null);
+  assert.deepEqual(await sliceEvents(async () => [], now), []);
 });

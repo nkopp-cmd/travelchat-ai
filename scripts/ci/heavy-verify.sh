@@ -1296,6 +1296,7 @@ lane_tsc() { npx tsc --noEmit; }
 lane_node() {
   set -e
   node --test scripts/check-embedded-borders.checks.mjs
+  node --test scripts/business-metrics.checks.mjs
   # Needs node_modules (zod via lib/spots/guide.ts), so it runs here after the install.
   NODE_NO_WARNINGS=1 node --test scripts/spot-guides.checks.mjs
   node scripts/check-borderless.mjs
