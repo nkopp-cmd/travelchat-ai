@@ -10,6 +10,7 @@ import { Star, Loader2, Calendar } from "@/components/ui/icons";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { reviewCandidateSuffix } from "@/lib/app-data/review-candidate-url";
+import { REVIEW_TEXT_MAX, REVIEW_TEXT_MIN, reviewText } from "@/lib/spots/review-rules";
 
 interface ReviewFormProps {
     spotId: string;
@@ -67,7 +68,7 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     rating,
-                    comment: comment.trim() || null,
+                    comment: comment.trim(),
                     visitDate: visitDate || null,
                 }),
             });
@@ -153,18 +154,22 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
 
                     {/* Comment */}
                     <div className="space-y-2">
-                        <Label htmlFor="comment">Your Review (optional)</Label>
+                        <Label htmlFor="comment">Your review</Label>
                         <Textarea
                             id="comment"
                             placeholder="Share your experience... What made this spot special? Any tips for visitors?"
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}
-                            maxLength={1000}
+                            minLength={REVIEW_TEXT_MIN}
+                            maxLength={REVIEW_TEXT_MAX}
+                            required
                             rows={4}
                             disabled={loading}
                         />
                         <p className="text-xs text-muted-foreground text-right">
-                            {comment.length}/1000
+                            {comment.trim().length < REVIEW_TEXT_MIN
+                                ? `${REVIEW_TEXT_MIN - comment.trim().length} more characters`
+                                : `${comment.length}/${REVIEW_TEXT_MAX}`}
                         </p>
                     </div>
 
@@ -189,7 +194,7 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
                     <Button
                         type="submit"
                         className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700"
-                        disabled={loading || rating === 0}
+                        disabled={loading || rating === 0 || !reviewText(comment)}
                     >
                         {loading ? (
                             <>

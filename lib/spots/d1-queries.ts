@@ -189,8 +189,11 @@ export async function d1SpotSource(id: string): Promise<(RawSpot & Record<string
   // Up to 8 stored photos in position order, with the credit fields their licence needs, in the same single read.
   const row = await appDataDb().prepare(`SELECT l.payload, (SELECT json_group_array(json_object('k', ph.r2_key, 's', ph.source,
         'l', ph.licence, 'a', ph.author, 'u', ph.source_url)) FROM (SELECT * FROM spot_photos WHERE spot_id = l.spotId ORDER BY position LIMIT 8) ph) AS stored_photos,
-      (SELECT s.city FROM spots s WHERE s.id = l.spotId) AS spot_city
-    FROM legacy_spot_source l WHERE l.spotId = ?`).bind(id.toLowerCase()).first<{ payload: string; stored_photos: string | null; spot_city: string | null }>();
+      (SELECT s.city FROM spots s WHERE s.id = l.spotId) AS spot_city,
+      (SELECT COUNT(*) FROM spot_reviews r WHERE r.spot_id = l.spotId AND r.hidden = 0) AS review_count,
+      (SELECT ROUND(AVG(r.rating), 1) FROM spot_reviews r WHERE r.spot_id = l.spotId AND r.hidden = 0) AS average_rating
+    FROM legacy_spot_source l WHERE l.spotId = ?`).bind(id.toLowerCase()).first<{ payload: string; stored_photos: string | null;
+      spot_city: string | null; review_count: number | null; average_rating: number | null }>();
   if (!row) return null;
   const spot: unknown = JSON.parse(row.payload);
   if (!spot || typeof spot !== "object" || Array.isArray(spot) || (spot as { id?: unknown }).id !== id.toLowerCase()) {
@@ -200,7 +203,9 @@ export async function d1SpotSource(id: string): Promise<(RawSpot & Record<string
   const base = spot as RawSpot & Record<string, unknown>;
   // The imported payload often has no city; the spots row has the curated one (the photo route's listing check needs it).
   const city = typeof base.city === "string" && base.city.trim() ? base.city : row.spot_city ?? null;
-  return { ...base, city, own_photo: storedPhotos[0]?.src ?? null, stored_photos: storedPhotos };
+  // Our own users' visible reviews only (item 6): the page's schema.org AggregateRating reads these, not the import payload.
+  return { ...base, city, own_photo: storedPhotos[0]?.src ?? null, stored_photos: storedPhotos,
+    review_count: row.review_count ?? 0, average_rating: row.average_rating ?? 0 };
 }
 
 export type D1CommunitySubmission = {

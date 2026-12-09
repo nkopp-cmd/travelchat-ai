@@ -5,8 +5,9 @@ import { createSupabaseAdmin } from "@/lib/supabase";
 import { appDataConfigured } from "@/lib/app-data/configured";
 import { readProductionReviewsForPreview } from "@/lib/source-public-reviews";
 import { Errors, handleApiError, apiError, ErrorCodes } from "@/lib/api-errors";
+import { parseReviewInput, REVIEW_TEXT_MAX, REVIEW_TEXT_MIN, type ReviewInput } from "@/lib/spots/review-rules";
 import { assertPreviewReviewUser, createPreviewSpotReview, isPreviewSpotReviewCandidate,
-    parseReviewInput, previewSpotReviews, type ReviewInput } from "@/lib/app-data/preview-spot-reviews";
+    previewSpotReviews } from "@/lib/app-data/preview-spot-reviews";
 
 const candidateHeaders = { "Cache-Control": "no-store", "X-Localley-Data-Source": "d1-preview" };
 
@@ -75,7 +76,8 @@ export async function GET(
                 created_at,
                 clerk_user_id
             `)
-            .eq("spot_id", spotId);
+            .eq("spot_id", spotId)
+            .eq("hidden", 0);
 
         // Apply sorting
         switch (sortBy) {
@@ -138,7 +140,8 @@ export async function GET(
         const { count, error: countError } = await supabase
             .from("spot_reviews")
             .select("*", { count: "exact", head: true })
-            .eq("spot_id", spotId);
+            .eq("spot_id", spotId)
+            .eq("hidden", 0);
 
         if (countError) {
             console.error("Error counting reviews:", countError);
@@ -149,7 +152,8 @@ export async function GET(
         const { data: stats, error: statsError } = await supabase
             .from("spot_reviews")
             .select("rating")
-            .eq("spot_id", spotId);
+            .eq("spot_id", spotId)
+            .eq("hidden", 0);
 
         if (statsError) {
             console.error("Error fetching review ratings:", statsError);
@@ -224,17 +228,9 @@ export async function POST(
                 return NextResponse.json({ error: "Reviews unavailable" }, { status: 503, headers: candidateHeaders });
             }
         }
-        const body = await request.json();
-        const { rating, comment, visitDate } = body;
-
-        // Validate rating
-        if (!rating || rating < 1 || rating > 5) {
-            return Errors.validationError("Rating must be between 1 and 5");
-        }
-
-        // Validate comment length
-        if (comment && comment.length > 1000) {
-            return Errors.validationError("Comment must be under 1000 characters");
+        const input = parseReviewInput(await request.json().catch(() => null)) as ReviewInput | null;
+        if (!input) {
+            return Errors.validationError(`Give 1-5 stars and ${REVIEW_TEXT_MIN}-${REVIEW_TEXT_MAX} characters of text`);
         }
 
         const supabase = await createSupabaseServerClient();
@@ -257,9 +253,9 @@ export async function POST(
             .insert({
                 spot_id: spotId,
                 clerk_user_id: userId,
-                rating,
-                comment: comment || null,
-                visit_date: visitDate || null,
+                rating: input.rating,
+                comment: input.comment,
+                visit_date: input.visitDate,
             })
             .select()
             .single();
@@ -284,7 +280,8 @@ async function updateSpotStats(spotId: string) {
     const { data: stats, error: statsError } = await supabase
         .from("spot_reviews")
         .select("rating")
-        .eq("spot_id", spotId);
+        .eq("spot_id", spotId)
+        .eq("hidden", 0);
     if (statsError) throw new Error("Spot statistics read failed");
 
     const count = stats?.length || 0;

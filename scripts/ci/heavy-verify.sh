@@ -514,6 +514,7 @@ VITEST_FILES=(
   __tests__/lib/app-data-preview-recommendations.test.ts
   __tests__/lib/app-data-preview-spot-page.test.ts
   __tests__/lib/app-data-preview-spot-reviews.test.ts
+  __tests__/lib/my-contributions.test.ts
   __tests__/lib/auth-guards.test.ts
   __tests__/lib/auth-migration-script.test.ts
   __tests__/lib/chat-formatting.test.ts
@@ -634,6 +635,9 @@ ESLINT_FILES=(
   app/og/shared/[shareCode]/route.tsx
   lib/spots/city-directory.ts
   lib/spots/city-context.ts
+  lib/spots/my-contributions.ts
+  lib/spots/review-rules.ts
+  __tests__/lib/my-contributions.test.ts
   lib/spots/plan-link.ts
   __tests__/lib/spot-plan-link.test.ts
   lib/spots/city-directory-store.ts

@@ -44,18 +44,20 @@ describe("preview spot reviews", () => {
   });
 
   it("validates rating, comment and visit date", () => {
-    expect(parseReviewInput({ rating: 5, comment: "Good", visitDate: "2026-09-30" }))
-      .toEqual({ rating: 5, comment: "Good", visitDate: "2026-09-30" });
+    expect(parseReviewInput({ rating: 5, comment: "Good food and a calm room at noon", visitDate: "2026-09-30" }))
+      .toEqual({ rating: 5, comment: "Good food and a calm room at noon", visitDate: "2026-09-30" });
+    expect(parseReviewInput({ rating: 5, comment: "  Good  " })).toBeNull();
     expect(parseReviewInput({ rating: 0 })).toBeNull();
-    expect(parseReviewInput({ rating: 5 })).toEqual({ rating: 5, comment: null, visitDate: null });
+    expect(parseReviewInput({ rating: 5 })).toBeNull();
     expect(parseReviewInput({ rating: 2.5 })).toBeNull();
-    expect(parseReviewInput({ rating: 5, comment: "x".repeat(1001) })).toBeNull();
+    expect(parseReviewInput({ rating: 5, comment: "x".repeat(2001) })).toBeNull();
     expect(parseReviewInput({ rating: 5, visitDate: "bad" })).toBeNull();
-    expect(parseReviewInput({ comment: null }, true)).toEqual({ comment: null });
+    expect(parseReviewInput({ comment: null }, true)).toBeNull();
+    expect(parseReviewInput({ rating: 4 }, true)).toEqual({ rating: 4 });
   });
 
   it("creates, lists, updates and deletes an exact-owner review", async () => {
-    const input = { rating: 4, comment: "Quiet", visitDate: "2026-09-30" };
+    const input = { rating: 4, comment: "Quiet corner seats, kind staff, fair prices", visitDate: "2026-09-30" };
     const first = await createPreviewSpotReview(spot, "alice", input);
     expect(first.state).toBe("created");
     if (first.state !== "created") throw new Error("Expected review");
@@ -68,8 +70,8 @@ describe("preview spot reviews", () => {
     });
     expect(await updatePreviewSpotReview(spot, id, "bob", { rating: 5 })).toEqual({ state: "forbidden" });
     expect(await updatePreviewSpotReview(otherSpot, id, "alice", { rating: 5 })).toEqual({ state: "missing" });
-    expect(await updatePreviewSpotReview(spot, id, "alice", { rating: 5, comment: null }))
-      .toMatchObject({ state: "updated", review: { rating: 5, comment: null } });
+    expect(await updatePreviewSpotReview(spot, id, "alice", { rating: 5 }))
+      .toMatchObject({ state: "updated", review: { rating: 5 } });
     expect((await previewSpotReviews(spot, null, "highest", 20, 0)).averageRating).toBe(5);
     expect(await deletePreviewSpotReview(spot, id, "bob")).toBe("forbidden");
     expect(await deletePreviewSpotReview(spot, id, "alice")).toBe("deleted");
