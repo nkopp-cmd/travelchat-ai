@@ -363,14 +363,13 @@ export function ReviewList({ spotId }: ReviewListProps) {
 
                                             <PhotoGrid photos={review.photos ?? []} parentId={review.id}
                                                 reportType={isOwnReview ? undefined : "review_image"} alt={`Photo from ${displayName}`} />
-                                            {!isOwnReview && <ReportButton targetType="review" targetId={review.id} label="Report review" />}
-
                                             {!isOwnReview && (
+                                                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="review-actions">
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
                                                     className={cn(
-                                                        "mt-3 -ml-2",
+                                                        "-ml-2",
                                                         review.user_voted && "text-violet-600"
                                                     )}
                                                     onClick={() => handleVote(review.id, !!review.user_voted)}
@@ -386,6 +385,8 @@ export function ReviewList({ spotId }: ReviewListProps) {
                                                     )}
                                                     Helpful ({review.helpful_count})
                                                 </Button>
+                                                <ReportButton targetType="review" targetId={review.id} label="Report review" />
+                                                </div>
                                             )}
                                         </div>
                                     </div>
