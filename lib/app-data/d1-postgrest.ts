@@ -366,6 +366,12 @@ for (const [table, generated] of Object.entries(GENERATED_SPECS)) {
   };
 }
 
+/** D1-only columns added after the Supabase exit (not in the generated fixture). 0052: review hide flag + AI review. */
+const D1_ONLY_COLUMNS: Record<string, Record<string, { kind: Kind }>> = {
+  spot_reviews: { hidden: { kind: "int" }, ai_reviewed_at: { kind: "text" }, ai_verdict: { kind: "text" }, ai_reason: { kind: "text" } },
+};
+for (const [table, columns] of Object.entries(D1_ONLY_COLUMNS)) Object.assign(TABLES[table].columns, columns);
+
 function spec(table: string): TableSpec {
   const found = TABLES[table];
   if (!found) throw new Error(`D1 facade: table ${table} is not migrated`);

@@ -3,8 +3,9 @@ import { auth } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { Errors, handleApiError } from "@/lib/api-errors";
+import { parseReviewInput, REVIEW_TEXT_MAX, REVIEW_TEXT_MIN } from "@/lib/spots/review-rules";
 import { assertPreviewReviewUser, deletePreviewSpotReview, isPreviewSpotReviewCandidate,
-    parseReviewInput, updatePreviewSpotReview } from "@/lib/app-data/preview-spot-reviews";
+    updatePreviewSpotReview } from "@/lib/app-data/preview-spot-reviews";
 
 const candidateHeaders = { "Cache-Control": "no-store", "X-Localley-Data-Source": "d1-preview" };
 
@@ -36,17 +37,9 @@ export async function PUT(
                 return NextResponse.json({ error: "Reviews unavailable" }, { status: 503, headers: candidateHeaders });
             }
         }
-        const body = await request.json();
-        const { rating, comment, visitDate } = body;
-
-        // Validate rating
-        if (rating && (rating < 1 || rating > 5)) {
-            return Errors.validationError("Rating must be between 1 and 5");
-        }
-
-        // Validate comment length
-        if (comment && comment.length > 1000) {
-            return Errors.validationError("Comment must be under 1000 characters");
+        const changes = parseReviewInput(await request.json().catch(() => null), true);
+        if (!changes) {
+            return Errors.validationError(`Give 1-5 stars and ${REVIEW_TEXT_MIN}-${REVIEW_TEXT_MAX} characters of text`);
         }
 
         const supabase = await createSupabaseServerClient();
@@ -69,9 +62,15 @@ export async function PUT(
 
         // Update review
         const updateData: Record<string, unknown> = { updated_at: new Date().toISOString() };
-        if (rating !== undefined) updateData.rating = rating;
-        if (comment !== undefined) updateData.comment = comment || null;
-        if (visitDate !== undefined) updateData.visit_date = visitDate || null;
+        if (changes.rating !== undefined) updateData.rating = changes.rating;
+        if (changes.visitDate !== undefined) updateData.visit_date = changes.visitDate;
+        if (changes.comment !== undefined) {
+            updateData.comment = changes.comment;
+            // New text goes back to the back-office AI review (0052 columns).
+            updateData.ai_reviewed_at = null;
+            updateData.ai_verdict = null;
+            updateData.ai_reason = null;
+        }
 
         const { data: review, error } = await supabase
             .from("spot_reviews")
@@ -166,7 +165,8 @@ async function updateSpotStats(spotId: string) {
     const { data: stats, error: statsError } = await supabase
         .from("spot_reviews")
         .select("rating")
-        .eq("spot_id", spotId);
+        .eq("spot_id", spotId)
+        .eq("hidden", 0);
     if (statsError) throw new Error("Spot statistics read failed");
 
     const count = stats?.length || 0;

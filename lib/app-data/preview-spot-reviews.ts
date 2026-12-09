@@ -4,9 +4,11 @@ import type { NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/server";
 import { ensureOwnerId, newOwnerId, ownerIds } from "./preview-conversations";
 import { previewAppDataReader } from "./preview-db";
+import { parseReviewInput, type ReviewInput } from "@/lib/spots/review-rules";
+
+export { parseReviewInput, type ReviewInput };
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-export type ReviewInput = { rating: number; comment: string | null; visitDate: string | null };
 type ReviewRow = { id: string; spotId: string; ownerId: string; rating: number; comment: string | null;
   visitDate: string | null; createdAt: string; updatedAt: string; helpfulCount: number; userVoted: number };
 
@@ -22,25 +24,6 @@ export async function assertPreviewReviewUser(userId: string): Promise<void> {
   if (user?.id !== userId || !user.emailVerified
     || !user.primaryEmailAddress?.emailAddress.toLowerCase().endsWith("@preview.localley.test")
     || (await ownerIds(userId)).legacy) throw new Error("Historical reviews unavailable");
-}
-
-export function parseReviewInput(body: unknown, partial = false): Partial<ReviewInput> | null {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const value = body as Record<string, unknown>;
-  if (!partial || value.rating !== undefined) {
-    if (!Number.isInteger(value.rating) || (value.rating as number) < 1 || (value.rating as number) > 5) return null;
-  }
-  if (value.comment !== undefined && value.comment !== null
-    && (typeof value.comment !== "string" || value.comment.length > 1000)) return null;
-  if (value.visitDate !== undefined && value.visitDate !== null
-    && (typeof value.visitDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.visitDate)
-      || Number.isNaN(Date.parse(value.visitDate)))) return null;
-  if (!partial) return { rating: value.rating as number,
-    comment: (value.comment as string | null | undefined) ?? null,
-    visitDate: (value.visitDate as string | null | undefined) ?? null };
-  return { ...(value.rating !== undefined ? { rating: value.rating as number } : {}),
-    ...(value.comment !== undefined ? { comment: value.comment as string | null } : {}),
-    ...(value.visitDate !== undefined ? { visitDate: value.visitDate as string | null } : {}) };
 }
 
 function format(row: ReviewRow, userId: string | null) {
