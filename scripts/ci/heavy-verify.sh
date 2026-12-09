@@ -32,6 +32,7 @@ VITEST_FILES=(
   __tests__/components/map-text-safety.test.tsx
   __tests__/lib/spot-analytics.test.ts
   __tests__/lib/spot-event-store.test.ts
+  __tests__/lib/checkout-paid.property.test.ts
   __tests__/lib/check-traffic.test.ts
   __tests__/lib/admin-revenue.test.ts
   __tests__/lib/referral-point.test.ts
@@ -853,6 +854,8 @@ ESLINT_FILES=(
   lib/stripe.ts
   app/api/subscription/checkout/route.ts
   app/api/subscription/webhook/route.ts
+  lib/checkout-paid.ts
+  __tests__/lib/checkout-paid.property.test.ts
   app/api/connect/webhook/route.ts
   __tests__/api/subscription-checkout-live.test.ts
   __tests__/api/subscription-portal-live.test.ts

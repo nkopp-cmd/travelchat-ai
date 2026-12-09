@@ -356,6 +356,8 @@ on:
       - 'components/spots/save-spot-button.tsx'
       - 'lib/spot-analytics.ts'
       - 'lib/spot-event-store.ts'
+      - 'lib/checkout-paid.ts'
+      - '__tests__/lib/checkout-paid.property.test.ts'
       - 'app/api/events/**'
       - 'migrations/auth/**'
       - '__tests__/lib/spot-event-store.test.ts'
