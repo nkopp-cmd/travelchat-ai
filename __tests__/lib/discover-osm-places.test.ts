@@ -9,7 +9,7 @@ import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { isListed, kakaoAddress, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
+import { isListed, kakaoAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
 import { buildCandidateRows, candidateStatements, gateCandidate, parseCities } from "../../scripts/promote-candidates.mjs";
 // @ts-expect-error plain ESM script without types
@@ -110,9 +110,33 @@ describe("discover-osm-places", () => {
     it("picks the watch cities with the fewest new spots, skipping recent queries", () => {
         const now = new Date("2026-11-16T05:00:00Z");
         const fresh = { Seoul: 24, Tokyo: 51, Singapore: 29 };
-        expect(pickCities(list, fresh, {}, now).map((c: { slug: string }) => c.slug)).toEqual(["bangkok", "taipei", "osaka"]);
-        expect(pickCities(list, fresh, { bangkok: "2026-11-15", taipei: "2026-11-01" }, now).map((c: { slug: string }) => c.slug))
+        expect(pickCities(list, fresh, {}, now, 3).map((c: { slug: string }) => c.slug)).toEqual(["bangkok", "taipei", "osaka"]);
+        expect(pickCities(list, fresh, { bangkok: "2026-11-15", taipei: "2026-11-01" }, now, 3).map((c: { slug: string }) => c.slug))
             .toEqual(["taipei", "osaka", "kyoto"]);
+    });
+
+    it("covers every city of lib/cities.ts within a week, not only the watch cities", () => {
+        const now = new Date("2026-12-09T04:30:00Z");
+        const fresh = Object.fromEntries(["Seoul", "Tokyo", "Singapore", "Bangkok", "Taipei", "Osaka", "Kyoto", "Hong Kong", "Busan", "Kuala Lumpur"].map((n) => [n, 9]));
+        const state: Record<string, string> = {};
+        const seen = new Set<string>();
+        for (let day = 0; day < 7; day++) {
+            const date = new Date(now.getTime() + day * 86400000);
+            for (const c of pickCities(list, fresh, state, date)) { seen.add(c.slug); state[c.slug] = date.toISOString().slice(0, 10); }
+        }
+        expect(CITIES_PER_RUN * 7).toBeGreaterThanOrEqual(Object.keys(list).length);
+        expect(seen.size).toBe(Object.keys(list).length);
+        expect(pickCities(list, fresh, {}, now).map((c: { slug: string }) => c.slug)).not.toContain("seoul");
+    });
+
+    it("takes a Korean address from Kakao keyword search only for the same name nearby", () => {
+        const seoul = list.seoul;
+        const c = { name: "Jogyesa", localName: "조계사" };
+        const doc = { place_name: "조계사", distance: "40", road_address_name: "서울 종로구 우정국로 55", address_name: "서울 종로구 견지동 45" };
+        expect(kakaoKeywordAddress({ documents: [doc] }, c, seoul)).toBe("서울 종로구 우정국로 55, Seoul, South Korea");
+        expect(kakaoKeywordAddress({ documents: [{ ...doc, distance: "900" }] }, c, seoul)).toBe("");
+        expect(kakaoKeywordAddress({ documents: [{ ...doc, place_name: "스타벅스" }] }, c, seoul)).toBe("");
+        expect(kakaoKeywordAddress({ documents: [doc] }, c, bkk)).toBe("");
     });
 
     it("finds an existing spot by name within 300 m (English or local name)", () => {

@@ -1127,8 +1127,13 @@ export async function refreshWeeklySocialTrends(
   if (process.env.WEEKLY_SOCIAL_TRENDS_ENABLED !== "true") {
     throw new Error("Weekly social trends are disabled.");
   }
-  const token = process.env.APIFY_API_TOKEN?.trim();
-  if (!token) throw new Error("APIFY_API_TOKEN is not configured.");
+  // Paid Apify collection needs APIFY_PAID_SOURCES_ENABLED=true (not bound in production since Nils 2026-12-09).
+  // Without it the agent-host collector (scripts/social-trends-free.mjs: TikTok via yt-dlp, YouTube Data API when a
+  // key exists) writes weekly_social_content and the weekly_social_trend_runs rows; this route only applies
+  // retention and builds the city rankings from those rows, and never calls Apify.
+  const paid = process.env.APIFY_PAID_SOURCES_ENABLED === "true";
+  const token = paid ? process.env.APIFY_API_TOKEN?.trim() : undefined;
+  if (paid && !token) throw new Error("APIFY_API_TOKEN is not configured.");
 
   const weekStart = getWeekStart(now);
   const summary: WeeklyTrendRefreshSummary = {
@@ -1141,6 +1146,11 @@ export async function refreshWeeklySocialTrends(
     rankings: 0,
     builtCities: [],
   };
+  if (!token) {
+    await cleanupSocialTrendData(now);
+    await buildRemainingCities(weekStart, summary);
+    return summary;
+  }
   // Process BEFORE cleaning. Cleanup fails any run still marked `running` past
   // the safety window. With cleanup first, a run that finished since the last
   // invocation is failed and its results are thrown away unread; the slot then

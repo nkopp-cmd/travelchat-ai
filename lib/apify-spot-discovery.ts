@@ -42,6 +42,16 @@ export type ApifySpotDiscoverySummary = {
 };
 
 const APIFY_API_BASE = "https://api.apify.com/v2";
+
+/**
+ * Paid Apify calls need APIFY_PAID_SOURCES_ENABLED=true on top of the route flag. The binding is not set in
+ * production (Nils 2026-12-09: free sources replace Apify; the agent-host OSM/KTO jobs find new places), so the
+ * monthly route only applies candidate retention. Re-enable: add the secret AND list it in
+ * config/production-bindings.json.
+ */
+export function apifyPaidSourcesEnabled(): boolean {
+  return process.env.APIFY_PAID_SOURCES_ENABLED === "true";
+}
 const APIFY_MAPS_ACTOR_ID = "compass~crawler-google-places";
 const APIFY_REQUEST_TIMEOUT_MS = 20_000;
 const MAX_TOTAL_CHARGE_USD = "1";
@@ -557,7 +567,7 @@ async function processDailyRun(token: string, run: DiscoveryRun): Promise<ApifyS
 /** Collect an existing run only. Never starts or aborts an actor, or imports public spots. */
 export async function collectActiveApifySpotDiscovery(now: Date = new Date()): Promise<ApifySpotDiscoverySummary> {
   const empty = { date: now.toISOString().slice(0, 10), citySlug: null, candidates: 0, skippedExisting: 0 };
-  if (process.env.APIFY_SPOT_DISCOVERY_ENABLED !== "true") return { ...empty, state: "disabled" };
+  if (process.env.APIFY_SPOT_DISCOVERY_ENABLED !== "true" || !apifyPaidSourcesEnabled()) return { ...empty, state: "disabled" };
   const token = process.env.APIFY_API_TOKEN?.trim();
   if (!token) throw new Error("APIFY_API_TOKEN is not configured.");
   const { data, error } = await createSupabaseAdmin()
@@ -577,8 +587,9 @@ export async function refreshApifySpotDiscovery(now: Date = new Date()): Promise
   if (process.env.APIFY_SPOT_DISCOVERY_ENABLED !== "true") {
     throw new Error("Apify spot discovery is disabled.");
   }
+  const paid = apifyPaidSourcesEnabled();
   const token = process.env.APIFY_API_TOKEN?.trim();
-  if (!token) throw new Error("APIFY_API_TOKEN is not configured.");
+  if (paid && !token) throw new Error("APIFY_API_TOKEN is not configured.");
   const date = now.toISOString().slice(0, 10);
   const supabase = createSupabaseAdmin();
   const staleBefore = new Date(now.getTime() - STALE_RUN_HOURS * 60 * 60 * 1_000).toISOString();
@@ -603,6 +614,8 @@ export async function refreshApifySpotDiscovery(now: Date = new Date()): Promise
     .in("state", ["succeeded", "failed"])
     .lt("discovery_date", runBefore);
   if (runRetentionError) throw new Error(`Could not enforce Apify run retention: ${runRetentionError.message}`);
+  // Free sources only: retention above still runs (it also covers OSM/KTO candidates); no actor is read, started or aborted.
+  if (!paid || !token) return { date, citySlug: null, state: "disabled", candidates: 0, skippedExisting: 0 };
 
   const { data: activeRun, error: activeRunError } = await supabase
     .from("apify_spot_discovery_runs")

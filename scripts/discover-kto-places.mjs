@@ -2,7 +2,7 @@
 // Localley free new-places source for Korea (shared/plans/localley-mobile-map-ux-asia-growth.md item 6). OSM + Wikidata
 // ran dry for Busan (0 new spots a week); the Korea Tourism Organization's KorService2 (Korean TourAPI, free,
 // DATA_GO_KR_PROJECT_KEY, 1,000 calls/day) lists ~1,000 Busan places with a KTO photo. This job reads areaBasedList2 per
-// content type (attractions, culture venues, restaurants) for the Korean watch cities, keeps places with a free KOGL
+// content type (attractions, culture venues, restaurants) for the Korean cities in REGION, keeps places with a free KOGL
 // photo on KTO's own host and an exact road address ("... 로/길 <number>"), drops places already listed (same name within
 // SAME_PLACE_M, or any spot within NEAR_ANY_M: a KTO title is Korean and many spots only have an English name) and
 // inserts at most MAX_PER_CITY rows per city per run into apify_spot_candidates (source_type 'map_discovery',
@@ -14,7 +14,7 @@
 import { dirname, join, resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { distanceKm, WATCH_CITIES, WATCH_DAYS } from "./promote-candidates.mjs";
+import { distanceKm, WATCH_DAYS } from "./promote-candidates.mjs";
 import { parseCityList } from "./discover-new-places.mjs";
 import { d1, dayRunId, INSERT_CANDIDATE_SQL, isListed, knownIds, SOURCE_TYPE } from "./discover-osm-places.mjs";
 import { KTO_IMAGE_HOST } from "./photos/osm-spot-photo.mjs";
@@ -22,8 +22,11 @@ import { KTO_IMAGE_HOST } from "./photos/osm-spot-photo.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const KOR = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2";
 
-/** Legal-dong region code (lDongRegnCd) per Korean watch city; areaCode 6 returns only a stale subset. */
-export const REGION = { Seoul: "11", Busan: "26" };
+/** Legal-dong region code (lDongRegnCd) per Korean city; areaCode 6 returns only a stale subset. Jeju + Gyeongju since
+ * 2026-12-09 (free sources replace the paid Apify crawl for every city). */
+export const REGION = { Seoul: "11", Busan: "26", Jeju: "50", Gyeongju: "47" };
+/** Legal-dong district code (lDongSignguCd) where the region is a whole province: Gyeongju = 47130. */
+export const SIGNGU = { Gyeongju: "130" };
 /** KorService2 content types we list, in pick order; `max` keeps variety (restaurants are half of the list). */
 /** `keep` = KorService2 lclsSystm2 prefixes we list. 12: nature (NA), history (HS), sightseeing venues (VE); not the
  * EX experience class (yoga studios, workshops, small firms). 14: museums/galleries/performance (VE01-06), not
@@ -87,10 +90,15 @@ export function isFresh(c, known, spots) {
   return !isListed({ ...c, ...point }, spots);
 }
 
-async function korList(lDongRegnCd, contentTypeId, pageNo) {
+/** KorService2 areaBasedList2 query for one city, type and page (no key). */
+export function korParams(cityName, contentTypeId, pageNo) {
+  return { MobileOS: "ETC", MobileApp: "Localley", _type: "json", arrange: "R", numOfRows: String(PAGE_ROWS), pageNo: String(pageNo),
+    lDongRegnCd: REGION[cityName], ...(SIGNGU[cityName] ? { lDongSignguCd: SIGNGU[cityName] } : {}), contentTypeId };
+}
+
+async function korList(cityName, contentTypeId, pageNo) {
   const url = new URL(KOR);
-  for (const [k, v] of Object.entries({ MobileOS: "ETC", MobileApp: "Localley", _type: "json", arrange: "R", numOfRows: String(PAGE_ROWS),
-    pageNo: String(pageNo), lDongRegnCd, contentTypeId })) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries(korParams(cityName, contentTypeId, pageNo))) url.searchParams.set(k, v);
   // The key is appended last so errors and logs never contain it.
   const response = await fetch(`${url}&serviceKey=${process.env.DATA_GO_KR_PROJECT_KEY}`, { signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error(`KorService2 HTTP ${response.status}`);
@@ -105,7 +113,7 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
   const date = now.toISOString().slice(0, 10);
   const cities = parseCityList(readFileSync(join(ROOT, "lib/cities.ts"), "utf8"));
   const since = new Date(now.getTime() - WATCH_DAYS * 86400000).toISOString();
-  const korean = Object.values(cities).filter((c) => REGION[c.name] && WATCH_CITIES.includes(c.name) && (!onlyCity || c.slug === onlyCity));
+  const korean = Object.values(cities).filter((c) => REGION[c.name] && (!onlyCity || c.slug === onlyCity));
   const out = { date, cities: {}, inserted: 0 };
   let runId = null;
   for (const city of korean) {
@@ -125,7 +133,7 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       for (const type of TYPES) {
         const usable = [];
         for (let page = 1; page <= MAX_PAGES; page++) {
-          const { items, total } = await korList(REGION[city.name], type.id, page);
+          const { items, total } = await korList(city.name, type.id, page);
           stat.found += items.length;
           usable.push(...items.map((item) => normalizeKor(item, city, type)).filter(Boolean));
           if (page * PAGE_ROWS >= total) break;

@@ -9,6 +9,10 @@
 // One run row per date (UNIQUE discovery_date): the job skips a date that already has a run (e.g. the monthly
 // Cloudflare cron on day 1). The true Apify charge is appended to shared/plans/SPEND.md after every paid run.
 //
+// PAID SOURCE, OFF BY DEFAULT (Nils 2026-12-09 "go": free sources replace Apify). The daily run uses the free
+// discover-osm-places.mjs (every city) + discover-kto-places.mjs (Korea) instead. This job does nothing unless
+// LOCALLEY_APIFY_PLACES_ENABLED=true is set in its environment.
+//
 // Usage: node scripts/discover-new-places.mjs [--apply] [--city <slug>]   (dry run = no paid call, no writes)
 
 import { execFileSync } from "node:child_process";
@@ -175,8 +179,12 @@ async function insertCandidate(p) {
     p.totalScore, p.reviewsCount, p.price, p.primaryImageUrl, p.discoveryQuery, p.recommendedLocalleyScore]);
 }
 
-export async function run({ apply = false, city: onlyCity = null, now = new Date(), log = console.log } = {}) {
+/** The paid crawl runs only with LOCALLEY_APIFY_PLACES_ENABLED=true (default off: free sources only). */
+export const apifyPlacesEnabled = (env = process.env) => env.LOCALLEY_APIFY_PLACES_ENABLED === "true";
+
+export async function run({ apply = false, city: onlyCity = null, now = new Date(), log = console.log, env = process.env } = {}) {
   const date = now.toISOString().slice(0, 10);
+  if (!apifyPlacesEnabled(env)) return { date, state: "apify_off" };
   if ((await d1("SELECT id FROM apify_spot_discovery_runs WHERE discovery_date = ?", [date])).length) return { date, state: "already_ran" };
   const cities = parseCityList(readFileSync(join(ROOT, "lib/cities.ts"), "utf8"));
   const last = Object.fromEntries((await d1("SELECT city_slug, max(discovery_date) d FROM apify_spot_discovery_runs GROUP BY city_slug")).map((r) => [r.city_slug, r.d]));
@@ -232,6 +240,7 @@ async function recordSpend(date, city, inserted, actorRunId, log) {
 async function main() {
   const args = process.argv.slice(2);
   const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+  if (!apifyPlacesEnabled()) { console.log(`${new Date().toISOString()} new-places discovery: {"state":"apify_off"} (free sources only)`); return; }
   if (!process.env.CLOUDFLARE_API_TOKEN) { console.error("CLOUDFLARE_API_TOKEN missing"); process.exitCode = 1; return; }
   const out = await run({ apply: args.includes("--apply"), city: opt("--city") });
   console.log(`${new Date().toISOString()} new-places discovery: ${JSON.stringify(out)}`);

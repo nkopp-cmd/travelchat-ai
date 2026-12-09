@@ -8,7 +8,7 @@ import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { exactKoreanAddress, INSERT_KTO_SQL, isFresh, normalizeKor, pickKor, TYPES } from "../../scripts/discover-kto-places.mjs";
+import { exactKoreanAddress, korParams, REGION, INSERT_KTO_SQL, isFresh, normalizeKor, pickKor, TYPES } from "../../scripts/discover-kto-places.mjs";
 // @ts-expect-error plain ESM script without types
 import { SOURCE_TYPE } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
@@ -25,6 +25,13 @@ const item = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("discover-kto-places", () => {
+    it("covers all four Korean cities; Gyeongju by its district code inside the province", () => {
+        expect(Object.keys(REGION).sort()).toEqual(["Busan", "Gyeongju", "Jeju", "Seoul"]);
+        expect(korParams("Gyeongju", "12", 1)).toMatchObject({ lDongRegnCd: "47", lDongSignguCd: "130", contentTypeId: "12" });
+        expect(korParams("Seoul", "39", 2)).toMatchObject({ lDongRegnCd: "11", pageNo: "2" });
+        expect(korParams("Seoul", "39", 2)).not.toHaveProperty("lDongSignguCd");
+    });
+
     it("keeps a road address with a building number and drops the dong suffix", () => {
         expect(exactKoreanAddress("부산광역시 해운대구 센텀중앙로 55 (우동)")).toBe("부산광역시 해운대구 센텀중앙로 55");
         expect(exactKoreanAddress("부산광역시 수영구 광남로48번길 29")).toBe("부산광역시 수영구 광남로48번길 29");

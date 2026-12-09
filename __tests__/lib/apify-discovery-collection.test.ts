@@ -8,7 +8,7 @@ import { collectActiveApifySpotDiscovery } from "@/lib/apify-spot-discovery";
 describe("existing discovery collection", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
   function setup(data: unknown, error: unknown = null) {
-    vi.stubEnv("APIFY_SPOT_DISCOVERY_ENABLED", "true"); vi.stubEnv("APIFY_API_TOKEN", "test-only");
+    vi.stubEnv("APIFY_SPOT_DISCOVERY_ENABLED", "true"); vi.stubEnv("APIFY_PAID_SOURCES_ENABLED", "true"); vi.stubEnv("APIFY_API_TOKEN", "test-only");
     const query = { select: vi.fn(), in: vi.fn(), order: vi.fn(), limit: vi.fn(), maybeSingle: vi.fn() };
     for (const method of [query.select, query.in, query.order, query.limit]) method.mockReturnValue(query);
     query.maybeSingle.mockResolvedValue({ data, error });
@@ -45,7 +45,7 @@ describe("existing discovery collection", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
   it("collects a delayed successful actor without starting, aborting or publishing spots", async () => {
-    vi.stubEnv("APIFY_SPOT_DISCOVERY_ENABLED", "true"); vi.stubEnv("APIFY_API_TOKEN", "test-only");
+    vi.stubEnv("APIFY_SPOT_DISCOVERY_ENABLED", "true"); vi.stubEnv("APIFY_PAID_SOURCES_ENABLED", "true"); vi.stubEnv("APIFY_API_TOKEN", "test-only");
     const run = { id: "run", state: "running", actor_run_id: "actor-1", started_at: "2026-10-01T02:23:00Z",
       discovery_date: "2026-10-01", city_slug: "jeju" };
     const update = vi.fn();

@@ -8,7 +8,7 @@
 // 3. Each place resolves with Naver local search (name + city + district must agree), then a Google Text Search that
 //    returns IDs only (free SKU; storing a place ID is allowed). An existing spot gets the event; a new venue becomes
 //    a spot with our own copy (second codex pass), no photo reference (the listing photo loads at runtime).
-// 4. Social boost (step 4): for one event with unnamed places, an Instagram hashtag run on Apify (<= $0.20 a run, 2 runs a
+// 4. Social boost (step 4), OFF since 2026-12-09 (LOCALLEY_APIFY_SOCIAL_BOOST_ENABLED=true turns it on): for one event with unnamed places, an Instagram hashtag run on Apify (<= $0.20 a run, 2 runs a
 //    day, $4 a month, and only when spend-guard + apify-guard pass). Captions go into the same extraction as news; a
 //    place named only by social posts needs 2 different accounts. Posts are evidence only: never published or shown.
 // 5. Publishes R2 viral/events.json (event label, our summary, source links, spot ids) for the app.
@@ -798,9 +798,12 @@ async function resolveLeads(state, { dryRun, log }) {
   return out;
 }
 
-/** Paid call allowed: the scout's own month/day ceilings and both shared guards (SPEND.md, Apify cap) exit 0. */
-function socialAllowed(state) {
-  if (!process.env.APIFY_API_TOKEN) return null;
+/** Step 4 is a paid Apify source: off unless LOCALLEY_APIFY_SOCIAL_BOOST_ENABLED=true (Nils 2026-12-09, free sources only). */
+export const socialBoostEnabled = (env = process.env) => env.LOCALLEY_APIFY_SOCIAL_BOOST_ENABLED === "true";
+
+/** Paid call allowed: the flag, the scout's own month/day ceilings and both shared guards (SPEND.md, Apify cap) exit 0. */
+export function socialAllowed(state, env = process.env) {
+  if (!socialBoostEnabled(env) || !env.APIFY_API_TOKEN) return null;
   const budget = socialBudget(state.social);
   if (!budget) return null;
   try { for (const guard of SPEND_GUARDS) execFileSync(guard, [], { stdio: "ignore", timeout: 60000 }); } catch { return null; }

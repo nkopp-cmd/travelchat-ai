@@ -81,6 +81,8 @@ VITEST_FILES=(
   __tests__/lib/discover-kto-places.test.ts
   __tests__/lib/osm-spot-photo.test.ts
   __tests__/lib/discover-new-places.test.ts
+  __tests__/lib/social-trends-free.test.ts
+  __tests__/lib/apify-paid-sources-off.test.ts
   __tests__/lib/viral-feed.test.ts
   __tests__/lib/spot-guide.test.ts
   __tests__/lib/viral-events.test.ts
@@ -884,6 +886,9 @@ ESLINT_FILES=(
   __tests__/lib/discover-kto-places.test.ts
   __tests__/lib/osm-spot-photo.test.ts
   __tests__/lib/discover-new-places.test.ts
+  __tests__/lib/social-trends-free.test.ts
+  __tests__/lib/apify-paid-sources-off.test.ts
+  scripts/social-trends-free.mjs
   __tests__/lib/viral-feed.test.ts
   __tests__/lib/spot-guide.test.ts
   __tests__/lib/viral-events.test.ts
