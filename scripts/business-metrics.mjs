@@ -118,12 +118,25 @@ export function plannerErrorsNote(events) {
  * the click beacon (JS off, click before hydration). Only localley.io hosts and 302 answers count. null = log unreadable.
  * Push GC6: real clicks also by city ("; cities Tokyo 2, Japan 1"; top 8, case-folded like /go/gyg), so GC4/GD4 can
  * drop links that earn nothing per city.
+ * Push QD2: of the real clicks, "likely human" = a referrer page on localley.io (not /go/ itself) and a full browser
+ * header set (>= 10 names). On 2026-12-09 the 5 such clicks came from home ISPs with 18-19 headers; the other 12 had no
+ * referrer or /go/gyg as referrer and 4-9 headers (one NL host walked every placement in one minute).
  */
+export function isLikelyHumanGo(request) {
+  const names = request?.cf?.requestHeaderNames;
+  if (!Array.isArray(names) || names.length < 10) return false;
+  let ref;
+  try { ref = new URL(request.headers?.referer ?? ""); } catch { return false; }
+  if (ref.hostname !== "localley.io" && !ref.hostname.endsWith(".localley.io")) return false;
+  return !ref.pathname.startsWith("/go/");
+}
+
 export function gygGoClicksNote(events) {
   if (!Array.isArray(events)) return "unknown: Worker log unreadable";
   let real = 0, own = 0, bots = 0;
   const bySrc = new Map();
   const byCity = new Map();
+  const humanBySrc = new Map();
   for (const e of events) {
     const request = e?.$workers?.event?.request;
     if (!request?.cf || request.method !== "GET") continue;
@@ -137,6 +150,7 @@ export function gygGoClicksNote(events) {
     const rawSrc = url.searchParams.get("src");
     const src = GYG_GO_SOURCES.includes(rawSrc) ? rawSrc : "blog";
     bySrc.set(src, (bySrc.get(src) ?? 0) + 1);
+    if (isLikelyHumanGo(request)) humanBySrc.set(src, (humanBySrc.get(src) ?? 0) + 1);
     const city = (url.searchParams.get("city") ?? "").trim().toLowerCase().split(/\s+/)
       .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ") || "none";
     byCity.set(city, (byCity.get(city) ?? 0) + 1);
@@ -146,7 +160,11 @@ export function gygGoClicksNote(events) {
   const cityList = ranked(byCity);
   const cities = cityList.slice(0, 8).map(([k, n]) => `${k} ${n}`).join(", ") + (cityList.length > 8 ? `, +${cityList.length - 8} more` : "");
   const capped = events.length >= LOG_LIMIT ? " (log capped, at least)" : "";
-  return `${real}${parts ? ` (${parts}; cities ${cities})` : ""}, own checks ${own}, verified bots ${bots} excluded${capped}`;
+  const human = [...humanBySrc.values()].reduce((a, n) => a + n, 0);
+  const humanParts = ranked(humanBySrc).map(([k, n]) => `${k} ${n}`).join(", ");
+  return `${real}${parts ? ` (${parts}; cities ${cities})` : ""}, own checks ${own}, verified bots ${bots} excluded${capped}`
+    + `; of these likely human ${human}${humanParts ? ` (${humanParts})` : ""}, unverified bots ${real - human}`
+    + " (no localley.io page referrer or < 10 headers)";
 }
 
 /**
