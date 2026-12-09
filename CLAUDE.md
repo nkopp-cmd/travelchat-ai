@@ -238,6 +238,11 @@ User triggers story → POST /api/images/story-background (generate + store)
   no small framed stock photo.
 - Before a review preview goes to Telegram, put it next to the last posted Localley carousel and check it reads as the
   same brand. If no renderer fits the idea, do not send a draft: extend a renderer in a PR first.
+- Who renders (Nils 2026-12-10, NEEDS 121 closed): the renderer reads ~/secrets/keys.env (house login, D1, Telegram).
+  Lane 1 (service access) runs it. Lane 2 (no secrets) never writes a NEED for a render: it appends one push item to
+  CyberLink `shared/plans/push-localley.md`, e.g.
+  `- [ ] Rn. [wait: lane1 render] social.mjs render --city Seoul --days 2 --reel, then preview — why: <brief/page>`.
+  Lane 2 skips `[wait:` items (Gravity second-lane.mjs); Lane 1 renders, sends the preview and ticks the line.
 
 ### City Configuration
 - Ring 1 (enabled): Seoul, Tokyo, Bangkok, Singapore
