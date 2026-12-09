@@ -38,8 +38,17 @@ const ownCall = (cf) => OWN_ASNS.has(Number(cf.asn)) || (cf.requestHeaderNames ?
 const UGC_TABLES = [
   ["community_questions", "user_id", "created_at"], ["community_answers", "user_id", "created_at"],
   ["spot_reviews", "clerk_user_id", "created_at"], ["spot_tips", "user_id", "created_at"],
-  ["social_spot_submissions", "clerk_user_id", "created_at"],
+  ["social_spot_submissions", "clerk_user_id", "created_at"], ["spot_messages", "user_id", "created_at"],
 ];
+// D1 refuses a compound SELECT with more than 5 terms ("too many terms in compound SELECT").
+const COMPOUND_MAX = 5;
+export function ugcQueries(tables = UGC_TABLES) {
+  const out = [];
+  for (let i = 0; i < tables.length; i += COMPOUND_MAX) {
+    out.push(tables.slice(i, i + COMPOUND_MAX).map(([t, u, c]) => `SELECT ${u} AS uid, ${c} AS at FROM ${t}`).join(" UNION ALL "));
+  }
+  return out;
+}
 
 export function isInternal(email) {
   const value = String(email || "").trim().toLowerCase();
@@ -417,7 +426,7 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (bookingGaps === undefined ? "" : `spot pages without a booking step (D1 visible spots, lib/booking/gyg rules): ${bookingGapsNote(bookingGaps)}; `)
       + `revenue/prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
       + `proprietary = ${events ? `${events.length} viral events + ${places} resolved places` : "viral archive missing"} + ${ranked} weekly rankings; `
-      + `ugc = questions/answers/reviews/tips/social submissions; owned_audience = ${audience
+      + `ugc = questions/answers/reviews/tips/social submissions/spot-room messages; owned_audience = ${audience
         ? `confirmed Localley newsletter subscribers, own addresses excluded (${audience.signups30} signups 30d${audience.signups30 ? ` by source: ${audienceBySource()}` : ""})` : "null: newsletter table unreadable"}; in_person null: no in-person service`,
   };
 }
@@ -532,7 +541,7 @@ async function main() {
     select(APP_DB, `SELECT l.authUserId, s.tier, s.status, s.stripeSubscriptionId FROM legacy_subscriptions s
       LEFT JOIN identity_links l ON l.ownerId = s.ownerId`, auth),
     select(APP_DB, "SELECT authUserId, ownerId FROM identity_links", auth),
-    select(APP_DB, UGC_TABLES.map(([t, u, c]) => `SELECT ${u} AS uid, ${c} AS at FROM ${t}`).join(" UNION ALL "), auth),
+    Promise.all(ugcQueries().map((sql) => select(APP_DB, sql, auth))).then((parts) => parts.flat()),
     select(APP_DB, "SELECT created_at FROM weekly_city_spot_rankings", auth),
     // Unknown (null), not zero, when the table is not there yet or the read fails.
     select(APP_DB, "SELECT email, status, source, created_at FROM newsletter_subscribers", auth).catch(() => null),

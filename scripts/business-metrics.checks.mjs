@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -450,4 +450,11 @@ test("Push PU1: an empty or failed RUM read runs once more; a full first read is
   r = reader([[], []]);
   assert.equal(externalArrivalsNote(await rumRetry(r.read)), "unknown (RUM empty)");
   assert.equal(r.calls(), 2);
+});
+
+test("ugc queries stay within D1's 5-term compound SELECT limit and count spot-room messages", () => {
+  const queries = ugcQueries();
+  for (const sql of queries) assert.ok(sql.split(" UNION ALL ").length <= 5, sql);
+  assert.ok(queries.join(" ").includes("FROM spot_messages"));
+  assert.equal(ugcQueries(Array.from({ length: 11 }, (_, i) => [`t${i}`, "u", "c"])).length, 3);
 });
