@@ -53,6 +53,7 @@ const PUBLIC_ROUTES = [
     '/api/places/photo',  // Public spot image proxy; API key stays server-side
     '/api/spots/pins',  // Map pin index: public catalog coordinates for one filter, edge-cached
     '/api/spots/pins/:key',  // One map pin's card: public spot fields, fetched on tap
+    '/api/spots/:id/here-now',  // "Here now" count per spot (GET anonymous); POST check-in checks the session in the route
     '/api/spots/near',  // "My location" on the map: nearest public spot cards, rate-limited in the route, no user data
     '/api/spots/social-submissions(.*)',  // Public intake/status; server routes handle validation and rate limits
     '/api/cron/cleanup-stories',  // Cron; route enforces CRON_SECRET

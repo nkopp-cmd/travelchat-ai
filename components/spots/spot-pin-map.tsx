@@ -9,6 +9,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { X } from "@/components/ui/icons";
 import { TONE_ICONS } from "@/components/spots/category-tone";
 import { EdgeDockLayer } from "@/components/spots/edge-dock-layer";
+import { HereNow } from "@/components/spots/here-now";
 import { getDirectVenuePhotos } from "@/components/spots/venue-photo-provider";
 import { cardSpotPhotos, spotPhotoPinPath } from "@/lib/spots/own-photo";
 import { SCORE_LABELS } from "@/lib/spots/types";
@@ -584,6 +585,7 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
                     className={expanded ? "min-h-11 text-sm font-medium text-primary" : "ll-pin-card-wide min-h-11 text-sm font-medium text-primary"}>
                     {expanded ? "Show less" : "More about this spot"}
                 </button>
+                <HereNow spotId={spot.id} spot={hasCoords ? spot.location : null} user={user} />
                 <div className="flex gap-2 pt-1">
                     {href && (
                         <Link href={href} prefetch={false}
