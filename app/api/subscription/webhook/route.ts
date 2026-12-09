@@ -1,4 +1,4 @@
-import { recordFunnelSteps } from "@/lib/spot-event-store";
+import { recordCheckoutPaid } from "@/lib/spot-event-store";
 import { checkoutPaidSource } from "@/lib/checkout-source";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
@@ -77,9 +77,10 @@ export async function POST(req: NextRequest) {
             case "checkout.session.completed": {
                 const session = event.data.object as Stripe.Checkout.Session;
                 await handleCheckoutComplete(supabase, session);
-                // Trusted paid step (server only). Never throws; a Stripe retry may count twice.
+                // Trusted paid step (server only). Never throws; counted once per checkout session (Push N2),
+                // so a Stripe retry does not count twice.
                 // Push BX1: source = the page the checkout started on (session metadata), else "stripe".
-                await recordFunnelSteps([{ step: "checkout_paid", source: checkoutPaidSource(session.metadata?.funnel_source), count: 1 }]);
+                await recordCheckoutPaid(session.id, checkoutPaidSource(session.metadata?.funnel_source));
                 break;
             }
 
