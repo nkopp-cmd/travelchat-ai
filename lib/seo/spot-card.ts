@@ -11,11 +11,29 @@ export function scoreLabel(score: number): string {
 // Push CC1: the spot page <title>. People search "<place> <city>", so the title names the city once and the
 // task ("local tips and map"); the score tier stays on the page, not in the title. pageMeta adds " | Localley",
 // so the result fits in `max` chars. The city survives a long name: the name is cut, never the city.
-export function spotPageTitle(name: string, city: string | null, max = 54): string {
+// Push QC1: the task follows the stored category ("what to eat and tips" for Food), so ~1,000 spot titles stop
+// reading the same in Google. An unknown category, or a name too long for its tail, falls back to the CC1 tail.
+export const SPOT_TITLE_TAILS: Record<string, string> = {
+  food: "what to eat and tips",
+  cafe: "cafe guide and tips",
+  culture: "visit guide and tips",
+  historic: "visit guide and tips",
+  outdoor: "visit tips and map",
+  nature: "visit tips and map",
+  nightlife: "nightlife tips and map",
+  shopping: "what to buy and tips",
+  market: "market guide and tips",
+  entertainment: "visit tips and map",
+};
+const DEFAULT_SPOT_TITLE_TAIL = "local tips and map";
+
+export function spotPageTitle(name: string, city: string | null, category?: string | null, max = 54): string {
   const place = name.replace(/\s+/g, " ").trim();
   const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const suffix = city && !fold(place).includes(fold(city)) ? `, ${city}` : "";
-  for (const text of [`${place}${suffix}: local tips and map`, `${place}${suffix}`]) {
+  const tail = SPOT_TITLE_TAILS[(category || "").trim().toLowerCase()];
+  const tails = tail ? [tail, DEFAULT_SPOT_TITLE_TAIL] : [DEFAULT_SPOT_TITLE_TAIL];
+  for (const text of [...tails.map((value) => `${place}${suffix}: ${value}`), `${place}${suffix}`]) {
     if (text.length <= max) return text;
   }
   return `${clean(place, max - suffix.length)}${suffix}`;
