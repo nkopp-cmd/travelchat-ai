@@ -173,6 +173,8 @@ VITEST_FILES=(
   __tests__/api/spot-room.test.ts
   __tests__/cloudflare-spot-room-do.test.ts
   __tests__/components/spot-room.test.tsx
+  __tests__/api/spot-ugc-photos.test.ts
+  __tests__/components/ugc-photo-report.test.tsx
   __tests__/api/spot-here-now.test.ts
   __tests__/api/ugc-routes.test.ts
   __tests__/lib/ugc-safety.test.ts
@@ -755,6 +757,16 @@ ESLINT_FILES=(
   __tests__/api/spot-room.test.ts
   __tests__/cloudflare-spot-room-do.test.ts
   __tests__/components/spot-room.test.tsx
+  lib/spots/review-photos.ts
+  lib/spots/review-guard.ts
+  lib/ugc/upload.ts
+  app/api/spots/[id]/reviews/[reviewId]/photos/route.ts
+  components/ugc/report-button.tsx
+  components/ugc/photo-grid.tsx
+  components/ugc/photo-picker.tsx
+  components/spots/review-form.tsx
+  __tests__/api/spot-ugc-photos.test.ts
+  __tests__/components/ugc-photo-report.test.tsx
   e2e/spot-detail.ts
   components/chat/source-chat-page.tsx
   __tests__/components/source-chat-viewport.test.tsx

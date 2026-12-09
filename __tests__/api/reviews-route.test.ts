@@ -49,7 +49,7 @@ describe('Review GET schema alignment', () => {
         const response = await get();
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({
-            reviews: [{ ...review, user: { name: 'Visitor', avatar_url: null }, user_voted: false }],
+            reviews: [{ ...review, user: { name: 'Visitor', avatar_url: null }, user_voted: false, photos: [] }],
             total: 1, averageRating: 4, ratingDistribution: [0, 0, 0, 1, 0],
         });
         expect(reviews.select.mock.calls[0][0].replace(/\s/g, '')).toBe(
@@ -69,7 +69,7 @@ describe('Review GET schema alignment', () => {
         query({ data: [{ rating: 4 }], error: null });
         const response = await get();
         expect(response.status).toBe(200);
-        expect((await response.json()).reviews[0]).toEqual({ ...review, user: null, user_voted: false });
+        expect((await response.json()).reviews[0]).toEqual({ ...review, user: null, user_voted: false, photos: [] });
     });
 
     it('returns a real empty result without querying authors or votes', async () => {

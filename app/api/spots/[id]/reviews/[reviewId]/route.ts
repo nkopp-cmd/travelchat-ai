@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { Errors, handleApiError } from "@/lib/api-errors";
+import { reviewTextProblem } from "@/lib/spots/review-guard";
 import { parseReviewInput, REVIEW_TEXT_MAX, REVIEW_TEXT_MIN } from "@/lib/spots/review-rules";
 import { assertPreviewReviewUser, deletePreviewSpotReview, isPreviewSpotReviewCandidate,
     updatePreviewSpotReview } from "@/lib/app-data/preview-spot-reviews";
@@ -41,6 +42,8 @@ export async function PUT(
         if (!changes) {
             return Errors.validationError(`Give 1-5 stars and ${REVIEW_TEXT_MIN}-${REVIEW_TEXT_MAX} characters of text`);
         }
+        const problem = await reviewTextProblem(changes.comment);
+        if (problem) return Errors.validationError(problem);
 
         const supabase = await createSupabaseServerClient();
 

@@ -5,6 +5,10 @@ import { createSupabaseAdmin } from "@/lib/supabase";
 import { appDataConfigured } from "@/lib/app-data/configured";
 import { readProductionReviewsForPreview } from "@/lib/source-public-reviews";
 import { Errors, handleApiError, apiError, ErrorCodes } from "@/lib/api-errors";
+import { appDataDb } from "@/lib/app-data/backend";
+import { reviewPhotos, type ReviewPhotoDb } from "@/lib/spots/review-photos";
+import type { PhotoView } from "@/lib/spots/room";
+import { reviewTextProblem } from "@/lib/spots/review-guard";
 import { parseReviewInput, REVIEW_TEXT_MAX, REVIEW_TEXT_MIN, type ReviewInput } from "@/lib/spots/review-rules";
 import { assertPreviewReviewUser, createPreviewSpotReview, isPreviewSpotReviewCandidate,
     previewSpotReviews } from "@/lib/app-data/preview-spot-reviews";
@@ -24,6 +28,7 @@ interface ReviewWithUser {
         avatar_url: string | null;
     } | null;
     user_voted?: boolean;
+    photos: PhotoView[];
 }
 
 // sort/limit/offset from the query string; null = invalid (400). A bad value used to reach range() and give a 500.
@@ -171,6 +176,14 @@ export async function GET(
             ? totalRating / stats.length
             : 0;
 
+        // Review photos live in D1 only (0052); without them the list still works.
+        let photos = new Map<string, PhotoView[]>();
+        try {
+            photos = await reviewPhotos(appDataDb() as unknown as ReviewPhotoDb, (reviews || []).map((r) => r.id));
+        } catch {
+            photos = new Map();
+        }
+
         // Format response
         const formattedReviews: ReviewWithUser[] = (reviews || []).map((review) => {
             return {
@@ -186,6 +199,7 @@ export async function GET(
                     avatar_url: null,
                 } : null,
                 user_voted: userVotes.includes(review.id),
+                photos: photos.get(review.id) ?? [],
             };
         });
 
@@ -232,6 +246,8 @@ export async function POST(
         if (!input) {
             return Errors.validationError(`Give 1-5 stars and ${REVIEW_TEXT_MIN}-${REVIEW_TEXT_MAX} characters of text`);
         }
+        const problem = await reviewTextProblem(input.comment);
+        if (problem) return Errors.validationError(problem);
 
         const supabase = await createSupabaseServerClient();
 

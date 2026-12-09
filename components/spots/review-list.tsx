@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { PhotoGrid, type PhotoView } from "@/components/ugc/photo-grid";
+import { ReportButton } from "@/components/ugc/report-button";
 import { useAuth } from "@/lib/auth/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -42,6 +44,7 @@ interface Review {
         avatar_url: string | null;
     } | null;
     user_voted?: boolean;
+    photos?: PhotoView[];
 }
 
 interface ReviewListProps {
@@ -357,6 +360,10 @@ export function ReviewList({ spotId }: ReviewListProps) {
                                                     {review.comment}
                                                 </p>
                                             )}
+
+                                            <PhotoGrid photos={review.photos ?? []} parentId={review.id}
+                                                reportType={isOwnReview ? undefined : "review_image"} alt={`Photo from ${displayName}`} />
+                                            {!isOwnReview && <ReportButton targetType="review" targetId={review.id} label="Report review" />}
 
                                             {!isOwnReview && (
                                                 <Button
