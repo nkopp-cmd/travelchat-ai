@@ -506,8 +506,9 @@ test("QK1: money page loads 7d split by referrer (site, out, direct); dev hosts,
     row("/sign-up", "localley.io", 5), row("/sign-up", "chatgpt.com", 1), row("/sign-in", "", 2),
     row("/itineraries/preview", "localley.io", 1), row("/newsletter", "bing.com", 1),
     row("/spots/abc", "google.com", 7), row("/pricing-old", "localley.io", 4),
+    row("/pricing/upgrade?limit=itineraries&resets=2026-12-01", "localley.io", 3), row("/pricing/upgrade", "", 1),
   ];
-  assert.equal(moneyPagesNote(rows), "/pricing 8 (site 5, out 2, direct 1), /sign-up 6 (site 5, out 1, direct 0), "
+  assert.equal(moneyPagesNote(rows), "/pricing 8 (site 5, out 2, direct 1), /pricing/upgrade 4 (site 3, out 0, direct 1), /sign-up 6 (site 5, out 1, direct 0), "
     + "/sign-in 2 (site 0, out 0, direct 2), /itineraries/preview 1 (site 1, out 0, direct 0), /newsletter 1 (site 0, out 1, direct 0)");
   assert.equal(moneyPagesNote([]), "unknown (RUM empty)");
   assert.equal(moneyPagesNote(null), "unknown");
