@@ -238,6 +238,29 @@ export function externalArrivalsNote(rows) {
     + `${pages.length ? `, landing ${pages.map((p) => `${p} ${landing[p]}`).join(", ")}` : ""}${dev ? `, dev ${dev}` : ""}`;
 }
 
+/** Push QK1: the paid path as page loads 7d from the same CF RUM rows as the arrivals (no new query). Each money page is
+ * split by referrer: "site" = came from a localley.io page, "out" = another site, "direct" = no referrer (typed links,
+ * bookmarks and our own browser checks). Dev and preview hosts are left out. checkout_start (funnel) is the next step. */
+export const MONEY_PAGES = ["/pricing", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter"];
+export function moneyPagesNote(rows) {
+  if (!Array.isArray(rows)) return "unknown";
+  if (!rows.length) return "unknown (RUM empty)";
+  const counts = Object.fromEntries(MONEY_PAGES.map((p) => [p, { site: 0, out: 0, direct: 0 }]));
+  for (const row of rows) {
+    const path = String(row?.dimensions?.requestPath ?? "").split(/[?#]/)[0].replace(/(.)\/+$/, "$1");
+    if (!counts[path]) continue;
+    const host = String(row?.dimensions?.refererHost ?? "").trim().toLowerCase().replace(/^www\./, "");
+    const n = Number(row?.count || 0);
+    if (!host) counts[path].direct += n;
+    else if (host === "localley.io" || host.endsWith(".localley.io")) counts[path].site += n;
+    else if (!isDevHost(host)) counts[path].out += n;
+  }
+  return MONEY_PAGES.map((p) => {
+    const c = counts[p];
+    return `${p} ${c.site + c.out + c.direct} (site ${c.site}, out ${c.out}, direct ${c.direct})`;
+  }).join(", ");
+}
+
 /** Push DE1: an outside visitor's landing path grouped by page type: /spots/<slug> -> /spots/*, one-segment paths and
  * the planner stay exact, query strings and trailing slashes dropped. Slugs never reach the note. */
 export function landingGroup(path) {
@@ -440,6 +463,8 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (generateLog === undefined ? "" : `real trip generate calls 7d (Worker log): ${generateCallsNote(generateLog)}; planner no-spots errors 7d by city: ${plannerErrorsNote(generateLog)}; `)
       // Push CM3: search arrivals next to sign-ups, so "no visitors" and "visitors who do not pay" look different.
       + (arrivals === undefined ? "" : `external arrivals 7d (CF RUM, referrer not localley.io): ${externalArrivalsNote(arrivals)}; `)
+      // Push QK1: the paid path page by page, so a 0 checkout_start shows which step loses the visitors.
+      + (arrivals === undefined ? "" : `money page loads 7d (CF RUM, by referrer; RUM is sampled and the localley.io site is "lite", so EU visitors are not counted): ${moneyPagesNote(arrivals)}; `)
       // Push CN1: the sign-up step: visitors who try the account form, next to the arrivals above.
       + (authLog === undefined ? "" : `real auth attempts 7d (Worker log, POST /api/auth sign-up/sign-in): ${authAttemptsNote(authLog)}; `)
       // Push DB1: the auth-page lead link to the free planner, read at the 2026-12-19 offer check.
