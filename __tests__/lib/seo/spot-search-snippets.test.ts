@@ -32,7 +32,7 @@ describe("spot search snippets", () => {
       expect(s.description.length).toBeLessThanOrEqual(160);
     }
   });
-  it("QB1+QB3: spot snippets name the spot, fit the limits and keep FAQ answers clean", () => {
+  it("QB1+QB3+QC2: spot snippets name the spot, fit the limits and keep FAQ answers clean", () => {
     const sg: [string, string][] = [
       ["39d9136c-ffc7-487b-a4c1-16ba59972f58", "bedok mall"],
       ["151e1445-1a0e-4ac8-9253-c420dd3f3ce3", "pioneer mall"],
@@ -47,6 +47,12 @@ describe("spot search snippets", () => {
       ["5fb16bb3-eb18-4348-b084-7deda7e09493", "jin feng lu rou fan"],
       ["b4f284c2-df77-4744-a6de-79aec7b582e5", "tim ho wan"],
       ["85e9f222-6a4f-4a74-b68a-a087c8f0f7c1", "soi rambuttri"],
+      // QC2
+      ["0e6ea773-043c-4dc5-bb33-774383212d53", "bedok reservoir park"],
+      ["15186257-a2a5-441e-8680-90cb399631f3", "taipei 101"],
+      ["39ae8bb8-6273-4f75-9ade-88b57d950822", "redhill market"],
+      ["45dc723e-71b7-44bc-bc85-efcd35debf10", "tampines central park"],
+      ["d545228b-534b-47fa-bdc1-9a0e39ee2298", "everton park hdb food centre"],
     ];
     for (const [id, name] of sg) {
       const s = spotSearchSnippet(id)!;

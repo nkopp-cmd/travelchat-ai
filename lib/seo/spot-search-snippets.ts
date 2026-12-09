@@ -171,6 +171,67 @@ const snippets = new Map<string, SpotSearchSnippet>([
         answer: "Go in the evening after dark and allow about an hour for the loop, longer for a meal. Check happy-hour times before you sit down; beer and shots start at about 100 baht." },
     ],
   }],
+  // Push QC2 (2026-12-09): next 5 spot pages with GSC impressions; facts only from the live page.
+  ["0e6ea773-043c-4dc5-bb33-774383212d53", {
+    title: "Bedok Reservoir Park, Singapore: 4.3 km Loop and Kayaking",
+    description: "Bedok Reservoir Park has a 4.3 km loop by the water, open 24 hours and 200 m from Bedok Reservoir MRT. Go early in the morning; bring water and a hat.",
+    faq: [
+      { question: "How long is the loop at Bedok Reservoir Park?",
+        answer: "The track around the reservoir is 4.3 km and flat. Plan about an hour for one lap at a relaxed pace, longer if you also paddle." },
+      { question: "How do I get to Bedok Reservoir Park?",
+        answer: "Take the MRT to Bedok Reservoir station; the park is about 200 m away. It is open 24 hours, and early morning is the coolest, quietest time." },
+      { question: "Can you kayak at Bedok Reservoir?",
+        answer: "Kayak rentals have been listed from around $10 for 2 hours, but rentals can be limited. Check availability and price with the operator before you go." },
+    ],
+  }],
+  ["15186257-a2a5-441e-8680-90cb399631f3", {
+    title: "Taipei 101: Observatory Hours, Tickets and Tips",
+    description: "Taipei 101's 89th-floor observatory is open 10:00-21:00, last entry about 20:15. Tickets cost about NT$600; go near sunset for day and night views.",
+    faq: [
+      { question: "What are the Taipei 101 observatory opening hours?",
+        answer: "The 89th-floor observatory is open 10:00-21:00, and the last entry is around 20:15. Plan about 1.5 hours for the visit." },
+      { question: "How much is a Taipei 101 ticket?",
+        answer: "The 89th floor costs about NT$600, and the 101st-floor level is an extra NT$380. Children 115 cm or under enter free. Check the official site for current prices." },
+      { question: "When is the best time to visit Taipei 101?",
+        answer: "Go near sunset to see the city in daylight and then lit up. Book online ahead to cut the ticket queue, and eat at the basement food court after." },
+    ],
+  }],
+  ["39ae8bb8-6273-4f75-9ade-88b57d950822", {
+    title: "Redhill Market, Singapore: Pork Porridge and Kaya Toast",
+    description: "Redhill Market at 85 Redhill Lane is a quiet hawker centre for breakfast. Redhill Pork Porridge (#01-46) opens at 6am; 108 Cafe serves kaya toast.",
+    faq: [
+      { question: "What should I eat at Redhill Market?",
+        answer: "Start with Redhill Pork Porridge at stall #01-46: sliced pork, meatballs, liver or fried dough sticks on a rice base. For kaya toast and coffee, go to 108 Cafe at #01-08." },
+      { question: "When should I go to Redhill Market?",
+        answer: "Come in the morning. The porridge stall starts at 6am and serves until stocks run out, so go early. Allow 45 minutes to an hour for breakfast." },
+      { question: "Where is Redhill Market?",
+        answer: "The food centre is at 85 Redhill Lane in Singapore. Abundance (Redhill) is about 400 m away, and 5 more rated spots are within a 10-minute walk." },
+    ],
+  }],
+  ["45dc723e-71b7-44bc-bc85-efcd35debf10", {
+    title: "Tampines Central Park, Singapore: Walks, Events and Tips",
+    description: "Tampines Central Park is a big green space in Tampines town with jogging paths, a Ng Eng Teng sculpture and community events. Go early or late.",
+    faq: [
+      { question: "What can you do at Tampines Central Park?",
+        answer: "Walk the jogging paths, find the sculpture by Ng Eng Teng, and catch a community, food or music event. Families use the playgrounds and exercise stations." },
+      { question: "When is the best time to visit Tampines Central Park?",
+        answer: "Come in the early morning or late afternoon, when the heat eases and residents are out. Plan about an hour, and bring water." },
+      { question: "What is near Tampines Central Park?",
+        answer: "The park is next to the Tampines town centre, so pair it with a meal nearby. Tampines Mall is about 870 m away." },
+    ],
+  }],
+  ["d545228b-534b-47fa-bdc1-9a0e39ee2298", {
+    title: "Everton Park HDB Food Centre, Singapore: What to Eat",
+    description: "Everton Park HDB Food Centre is a local hawker centre where Singaporeans eat. Try the char kway teow, bring cash and come for breakfast, 7-10 AM.",
+    faq: [
+      { question: "What should I eat at Everton Park HDB Food Centre?",
+        answer: "Try the char kway teow. It is a local hawker centre with real prices, where residents eat rather than tourists." },
+      { question: "Do Everton Park hawker stalls take cards?",
+        answer: "Plan on cash only. Go early: breakfast time, between 7 and 10 AM, is the best time to come." },
+      { question: "What is near Everton Park HDB Food Centre?",
+        answer: "Nylon Coffee Roasters is about 60 m away and NUS Baba House about 220 m away, so add a coffee or a heritage house visit to your meal." },
+    ],
+  }],
 ]);
 
 export function spotSearchSnippet(id: string): SpotSearchSnippet | undefined {
