@@ -15,7 +15,7 @@ export const tokens = {
 };
 
 export const SITE = "https://www.localley.io";
-export const CONTACT = "nkopp@my-goodlife.com";
+export const CONTACT = "hello@localley.io";
 
 const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 

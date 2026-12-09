@@ -178,7 +178,7 @@ export function SubscriptionEmail(props: SubscriptionEmailProps) {
                     <Section style={helpSection}>
                         <Text style={helpText}>
                             Questions about your subscription?{" "}
-                            <Link href="mailto:support@localley.io" style={helpLink}>
+                            <Link href="mailto:hello@localley.io" style={helpLink}>
                                 Contact us
                             </Link>
                         </Text>
