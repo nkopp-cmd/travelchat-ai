@@ -547,7 +547,7 @@ export async function generateMetadata({
   return {
     ...pageMeta({
       // pageMeta adds " | Localley" (11 chars); keep the full title within 65 chars (Push CC1: city, no tier).
-      title: snippet?.title ?? spotPageTitle(spot.name, city),
+      title: snippet?.title ?? spotPageTitle(spot.name, city, spot.category),
       socialTitle: spot.name,
       description,
       path: `/spots/${id}`,

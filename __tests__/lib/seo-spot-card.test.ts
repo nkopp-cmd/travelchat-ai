@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headlineSize, scoreLabel, spotCardText, spotMetaDescription, SPOT_META_TAIL, spotPageTitle } from "@/lib/seo/spot-card";
+import { headlineSize, scoreLabel, spotCardText, spotMetaDescription, SPOT_META_TAIL, SPOT_TITLE_TAILS, spotPageTitle } from "@/lib/seo/spot-card";
 
 describe("per-spot share card text", () => {
   it("uses the spot name, score label and city", () => {
@@ -94,6 +94,27 @@ describe("spot page meta description (Push CD1)", () => {
       const out = spotMetaDescription({ name: "N".repeat(n % 90 + 1), category: "Cafe", city: "Tokyo", text: "a ".repeat(n) });
       expect(out.length).toBeLessThanOrEqual(160);
       expect(out.endsWith(SPOT_META_TAIL)).toBe(true);
+    }
+  });
+
+  it("QC1: picks the tail from the category and falls back to the CC1 tail", () => {
+    expect(spotPageTitle("Gwangjang Market", "Seoul", "Food")).toBe("Gwangjang Market, Seoul: what to eat and tips");
+    expect(spotPageTitle("Cafe Onion Anguk", "Seoul", "Cafe")).toBe("Cafe Onion Anguk, Seoul: cafe guide and tips");
+    expect(spotPageTitle("Gillman Barracks", "Singapore", " culture ")).toBe("Gillman Barracks, Singapore: visit guide and tips");
+    expect(spotPageTitle("Seoul Forest", "Seoul", "Outdoor")).toBe("Seoul Forest: visit tips and map");
+    expect(spotPageTitle("Le Noir", "Bangkok", "Nightlife")).toBe("Le Noir, Bangkok: nightlife tips and map");
+    expect(spotPageTitle("Blue Door", "Tokyo", "Transportation")).toBe("Blue Door, Tokyo: local tips and map");
+    expect(spotPageTitle("Blue Door", "Tokyo", null)).toBe("Blue Door, Tokyo: local tips and map");
+    // Category tail too long -> shorter CC1 tail -> bare name.
+    expect(spotPageTitle("Shinsekai Kushikatsu Daruma", "Osaka", "Nightlife")).toBe("Shinsekai Kushikatsu Daruma, Osaka: local tips and map");
+    expect(spotPageTitle("Gwangjang Traditional Market Food Alley", "Seoul", "Food")).toBe("Gwangjang Traditional Market Food Alley, Seoul");
+  });
+
+  it("QC1: never exceeds the limit for any category", () => {
+    for (const category of [...Object.keys(SPOT_TITLE_TAILS), "", "Other"]) {
+      for (let n = 1; n < 70; n += 3) {
+        expect(spotPageTitle("x".repeat(n), "Kuala Lumpur", category).length).toBeLessThanOrEqual(54);
+      }
     }
   });
 });
