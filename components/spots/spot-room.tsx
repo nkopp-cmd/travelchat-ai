@@ -6,10 +6,12 @@ import { currentPagePath, signUpGateHref } from "@/lib/auth/gate-href";
 import { PhotoGrid, type PhotoView } from "@/components/ugc/photo-grid";
 import { PhotoPicker } from "@/components/ugc/photo-picker";
 import { ReportButton } from "@/components/ugc/report-button";
+import { saveDraft, takeDraft } from "@/lib/ugc/draft";
 
 // Spot room chat (item 4). One GET for the last 50 messages, then a read-only WebSocket to the spot's Durable
 // Object for new ones. Reconnects with backoff, at most MAX_RECONNECTS times per page view, then stays on the
-// last list. Posting is POST /api/spots/<id>/room; a 401 shows the sign-up link.
+// last list. Posting is POST /api/spots/<id>/room; a 401 keeps the typed text (Push QE1) and shows the sign-up link;
+// the text comes back into the box after sign-up.
 export interface RoomMessage { id: string; author: string; body: string; createdAt: string; photos?: PhotoView[] }
 const ROOM_PHOTOS_MAX = 4;
 export const MAX_RECONNECTS = 5;
@@ -92,6 +94,13 @@ export function SpotRoom({ spotId }: { spotId: string }) {
         };
     }, [spotId, valid, load]);
 
+    // Push QE1: restore the text a signed-out visitor typed before sign-up.
+    useEffect(() => {
+        if (!valid) return;
+        const kept = takeDraft("room", spotId);
+        if (kept) setDraft(kept.text);
+    }, [spotId, valid]);
+
     const send = async (event: FormEvent) => {
         event.preventDefault();
         const body = draft.trim();
@@ -106,7 +115,7 @@ export function SpotRoom({ spotId }: { spotId: string }) {
                     body: JSON.stringify({ body }),
                 }),
             });
-            if (response.status === 401) { setNeedsSignIn(true); return; }
+            if (response.status === 401) { saveDraft("room", spotId, { text: draft }); setNeedsSignIn(true); return; }
             const data = await response.json().catch(() => ({})) as { status?: string; message?: RoomMessage; error?: string };
             if (!response.ok || data.status !== "ok" || !data.message) {
                 setError(data.error ?? "Could not send. Try again.");
@@ -145,7 +154,7 @@ export function SpotRoom({ spotId }: { spotId: string }) {
                 ? (
                     <Link data-testid="spot-room-signin" href={signUpGateHref(currentPagePath())}
                         className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
-                        Sign in to join the chat
+                        {draft.trim() ? "Sign up to send your message" : "Sign in to join the chat"}
                     </Link>
                 )
                 : (
