@@ -14,9 +14,9 @@ export function photoKind(head: Uint8Array): PhotoKind | null {
   return null;
 }
 
-export function checkPhoto(size: number, head: Uint8Array): { ok: true; kind: PhotoKind } | { ok: false; error: string } {
+export function checkPhoto(size: number, head: Uint8Array, maxBytes = PHOTO_MAX_BYTES): { ok: true; kind: PhotoKind } | { ok: false; error: string } {
   if (size === 0) return { ok: false, error: "The photo is empty." };
-  if (size > PHOTO_MAX_BYTES) return { ok: false, error: "Keep the photo under 5 MB." };
+  if (size > maxBytes) return { ok: false, error: `Keep the photo under ${Math.round(maxBytes / 1048576)} MB.` };
   const kind = photoKind(head);
   return kind ? { ok: true, kind } : { ok: false, error: "Use a JPEG, PNG, WebP or HEIC photo." };
 }

@@ -102,6 +102,8 @@ const routes = [
   "/api/test-app-data/story-background",
   "/api/test-auth/outbox",
   "/api/translate",
+  "/api/ugc/media/[...key]",
+  "/api/ugc/report",
   "/api/user/email-preferences",
   "/api/user/saved-itineraries",
   "/api/user/tier",
