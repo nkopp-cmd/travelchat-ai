@@ -16,6 +16,7 @@ import { SpotInteractions } from "@/components/spots/spot-interactions";
 import { SpotActivities } from "@/components/spots/spot-activities";
 import { gygPartnerId, gygSpotLink } from "@/lib/booking/gyg";
 import { LazyReviewList } from "@/components/spots/lazy-review-list";
+import { LazySpotRoom } from "@/components/spots/lazy-spot-room";
 import { VenueHeroPhoto, VenuePhotoThumbnails, VenueCardPhoto } from "@/components/spots/spot-photo-image";
 import { VenuePhotoProvider, type DirectPhotoCredit } from "@/components/spots/venue-photo-provider";
 import { SpotDetailMap } from "@/components/spots/spot-detail-map";
@@ -876,6 +877,8 @@ export default async function SpotPage({
         )}
 
         {!candidate && <LocalleySignup source="spot" city={citySlug ?? undefined} heading={knownCity ? `More ${knownCity} picks by email` : "The Localley newsletter"} />}
+
+        {!candidate && communityPublic() && <LazySpotRoom spotId={spot.id} />}
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

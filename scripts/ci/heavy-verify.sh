@@ -170,6 +170,9 @@ VITEST_FILES=(
   __tests__/lib/indexnow-changed.test.ts
   __tests__/api/help-open.test.ts
   __tests__/api/spots-near.test.ts
+  __tests__/api/spot-room.test.ts
+  __tests__/cloudflare-spot-room-do.test.ts
+  __tests__/components/spot-room.test.tsx
   __tests__/api/spot-here-now.test.ts
   __tests__/lib/driver-card.test.ts
   __tests__/components/spot-activities.test.tsx
@@ -729,6 +732,16 @@ ESLINT_FILES=(
   __tests__/components/spot-here-now.test.tsx
   __tests__/components/spot-live-location.test.tsx
   app/api/spots/near/route.ts
+  app/api/spots/[id]/room/route.ts
+  lib/spots/room.ts
+  lib/spots/room-broadcast.ts
+  components/spots/spot-room.tsx
+  components/spots/lazy-spot-room.tsx
+  cloudflare/opennext/spot-room-route.ts
+  cloudflare/spot-room/worker.ts
+  __tests__/api/spot-room.test.ts
+  __tests__/cloudflare-spot-room-do.test.ts
+  __tests__/components/spot-room.test.tsx
   e2e/spot-detail.ts
   components/chat/source-chat-page.tsx
   __tests__/components/source-chat-viewport.test.tsx
