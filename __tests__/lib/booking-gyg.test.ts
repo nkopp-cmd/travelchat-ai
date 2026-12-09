@@ -235,11 +235,13 @@ describe("isBookableRide / gygSpotLink (Push UA1)", () => {
     }
   });
 
-  it("gives stations, stops, escalators and commuter lines no link", () => {
+  it("gives stations, stops, escalators and commuter lines no named ride search, only the city tour (Push QD3)", () => {
     for (const name of ["Nankai Namba Station", "Sumiyoshi Taisha Tram Stop",
       "Tuas Second Link", "Central–Mid-Levels Escalator", "Hankyu Railway", "Keihan Railway", "Taipei Main Station"]) {
       expect(isBookableRide({ name, category: "Transportation" })).toBe(false);
-      expect(gygSpotLink({ name, category: "Transportation", city: "Osaka" }, "AB12CDE")).toBeNull();
+      const link = gygSpotLink({ name, category: "Transportation", city: "Osaka" }, "AB12CDE");
+      expect(link?.kind).toBe("transport");
+      expect(new URL(link!.url).searchParams.get("q")).toBe("Osaka city tour");
     }
     // The ride words count only for a transport spot, never for a cafe named after a tram.
     expect(isBookableRide({ name: "Tram Cafe", category: "Cafe" })).toBe(false);

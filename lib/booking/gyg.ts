@@ -88,8 +88,8 @@ const NOT_SHOPPING_CATEGORY = /\b(coffee|cafe|café|tea|barber|repair|tattoo|wor
 /** Push UA3: a pier or ferry terminal is where boat trips start; a station or road link is not. */
 const BOAT_START_NAME = /\b(pier|piers|ferry terminal|ferry pier|wharf|jetty)\b/;
 
-export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping" | "boat";
-type GygCitySearchKind = "night" | "outdoor" | "shopping" | "boat";
+export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping" | "boat" | "transport";
+type GygCitySearchKind = "night" | "outdoor" | "shopping" | "boat" | "transport";
 
 /** City-wide search per spot kind: a nightlife spot or a trail has no ticket, so the city tour search fits it. */
 const CITY_SEARCH: Record<GygCitySearchKind, { matches: (category: string, name: string) => boolean; query: (city: string) => string; cmp: string; freeStopOk?: boolean }> = {
@@ -100,6 +100,9 @@ const CITY_SEARCH: Record<GygCitySearchKind, { matches: (category: string, name:
     shopping: { matches: (text) => SHOPPING_CATEGORY.test(text) && !NOT_SHOPPING_CATEGORY.test(text), query: (city) => `${city} shopping tour`, cmp: "localley-spot-shopping", freeStopOk: true },
     // Push UA3: a pier is free to stand on; the city boat trip that leaves from it is the bookable product.
     boat: { matches: (text, name) => text.includes("transport") && BOAT_START_NAME.test(name), query: (city) => `${city} boat tour`, cmp: "localley-spot-boat", freeStopOk: true },
+    // Push QD3: a station or terminal has no ticket of its own; a city tour is the first paid thing a new arrival books.
+    // Checked after "boat", so a pier keeps the boat search.
+    transport: { matches: (text) => text.includes("transport"), query: (city) => `${city} city tour`, cmp: "localley-spot-transport", freeStopOk: true },
 };
 
 /** Push GD2/GD3/TG2: one city nightlife, day-trip or shopping-tour search for that kind of spot. Null otherwise. */
@@ -117,7 +120,7 @@ export function gygCitySearchUrl(
     return `https://www.getyourguide.com/s/?${params.toString()}`;
 }
 
-/** The spot page link: the named search first, else the city food tour, nightlife tour, day trip, shopping or boat tour. */
+/** The spot page link: the named search first, else the city food tour, nightlife tour, day trip, shopping, boat or city tour. */
 export function gygSpotLink(
     spot: { name?: string | null; category?: string | null; city?: string | null },
     partnerId: string | null,
@@ -126,7 +129,7 @@ export function gygSpotLink(
     if (named) return { url: named, kind: "spot" };
     const food = gygFoodTourUrl(spot, partnerId);
     if (food) return { url: food, kind: "food" };
-    for (const kind of ["night", "outdoor", "shopping", "boat"] as const) {
+    for (const kind of ["night", "outdoor", "shopping", "boat", "transport"] as const) {
         const url = gygCitySearchUrl(kind, spot, partnerId);
         if (url) return { url, kind };
     }

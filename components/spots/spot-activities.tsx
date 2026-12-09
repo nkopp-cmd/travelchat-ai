@@ -119,6 +119,13 @@ export function gygSpotLinkCopy(kind: GygSpotLinkKind, spotName?: string, city?:
             detail: "River cruises, harbour trips and island ferries with a guide, compared on GetYourGuide",
         };
     }
+    if (kind === "transport") {
+        return {
+            heading: `Just arrived in ${city || "the city"}?`,
+            title: `City tours${city ? ` in ${city}` : ""}`,
+            detail: "Guided walks and hop-on hop-off buses that cover the main sights in one day, compared on GetYourGuide",
+        };
+    }
     if (kind === "food") {
         const where = city ? ` in ${city}` : "";
         return {
