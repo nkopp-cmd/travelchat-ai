@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcQueries } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -457,4 +457,22 @@ test("ugc queries stay within D1's 5-term compound SELECT limit and count spot-r
   for (const sql of queries) assert.ok(sql.split(" UNION ALL ").length <= 5, sql);
   assert.ok(queries.join(" ").includes("FROM spot_messages"));
   assert.equal(ugcQueries(Array.from({ length: 11 }, (_, i) => [`t${i}`, "u", "c"])).length, 3);
+});
+
+test("UGC-first sign-ups count new accounts whose first post came within 60 min (Push QF1)", () => {
+  const from = Date.parse("2026-10-01T00:00:00Z"), to = Date.parse("2026-11-01T00:00:00Z");
+  const customers = [
+    { id: "a", createdAt: "2026-10-10T10:00:00Z" }, // first post 20 min later -> counts
+    { id: "b", createdAt: "2026-10-10T10:00:00Z" }, // first post 2 h later -> no
+    { id: "c", createdAt: "2026-09-10T10:00:00Z" }, // account outside the window -> no
+    { id: "d", createdAt: "2026-10-12T10:00:00Z" }, // no post -> no
+    { id: "e", createdAt: "2026-10-15T10:00:00Z" }, // earliest post 10 min later, a later one too -> counts once
+  ];
+  const ugc = [
+    { uid: "a", at: "2026-10-10T10:20:00Z" }, { uid: "b", at: "2026-10-10T12:00:00Z" },
+    { uid: "c", at: "2026-09-10T10:05:00Z" }, { uid: "e", at: "2026-10-15T12:00:00Z" },
+    { uid: "e", at: "2026-10-15T10:10:00Z" }, { uid: null, at: "2026-10-10T10:01:00Z" },
+  ];
+  assert.equal(ugcFirstSignups(customers, ugc, from, to), 2);
+  assert.equal(ugcFirstSignups([], ugc, from, to), 0);
 });

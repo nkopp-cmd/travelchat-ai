@@ -334,6 +334,27 @@ export function bookingGapsNote(result) {
   return `${missing} of ${result.total}${missing ? ` (${entries.map(([k, n]) => `${k} ${n}`).join(", ")})` : ""}`;
 }
 
+/**
+ * Push QF1: new accounts (created in the window) whose first UGC row came within 60 min of account creation.
+ * Shows whether the spot chat / review sign-up path (QE1) brings accounts, without a new funnel source.
+ */
+export function ugcFirstSignups(customers, ugc, from, to, windowMs = 60 * 60 * 1000) {
+  const firstPost = new Map();
+  for (const r of ugc) {
+    const ms = at(r.at);
+    if (!r.uid || ms === null) continue;
+    if (!firstPost.has(r.uid) || ms < firstPost.get(r.uid)) firstPost.set(r.uid, ms);
+  }
+  let n = 0;
+  for (const u of customers) {
+    const created = at(u.createdAt);
+    const first = firstPost.get(u.id);
+    if (created === null || created < from || created >= to || first === undefined) continue;
+    if (first >= created && first - created <= windowMs) n++;
+  }
+  return n;
+}
+
 export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined }, now = Date.now()) {
   const from30 = now - 30 * DAY;
   const internal = new Set(users.filter((u) => isInternal(u.email)).map((u) => u.id));
@@ -426,6 +447,7 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (bookingGaps === undefined ? "" : `spot pages without a booking step (D1 visible spots, lib/booking/gyg rules): ${bookingGapsNote(bookingGaps)}; `)
       + `revenue/prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
       + `proprietary = ${events ? `${events.length} viral events + ${places} resolved places` : "viral archive missing"} + ${ranked} weekly rankings; `
+      + `UGC-first sign-ups 30d (first post within 60 min of account creation): ${ugcFirstSignups(customers, ugc, from30, now + DAY)}; `
       + `ugc = questions/answers/reviews/tips/social submissions/spot-room messages; owned_audience = ${audience
         ? `confirmed Localley newsletter subscribers, own addresses excluded (${audience.signups30} signups 30d${audience.signups30 ? ` by source: ${audienceBySource()}` : ""})` : "null: newsletter table unreadable"}; in_person null: no in-person service`,
   };
