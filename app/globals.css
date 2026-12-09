@@ -1334,3 +1334,10 @@ body:has([data-fullscreen-card][aria-modal="true"]:target) :not([data-fullscreen
 [data-fullscreen-card][aria-modal="true"]:target {
     visibility: visible;
 }
+
+/* Push PG3: the planner intro sits above the city grid on desktop only while the wizard shows step 0. */
+@media (min-width: 1024px) {
+  .planner-page:not(:has([data-planner-step="0"])) .planner-intro {
+    display: none;
+  }
+}

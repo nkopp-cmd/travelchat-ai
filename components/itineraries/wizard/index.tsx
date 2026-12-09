@@ -277,7 +277,7 @@ function WizardContent({
   // never moves while the city list replaces its skeleton (live CLS 0.12-0.17 when it was in
   // the flow); the step area keeps room for it.
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col" data-planner-step={currentStep}>
       <WizardProgress />
 
       {templateApplied && !compactTemplateFooter && (

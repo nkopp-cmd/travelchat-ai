@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
 import { plannerCities, type PlannerCity } from "@/lib/cities-catalog";
 import { pageMeta, SITE_URL } from "@/lib/seo/meta";
-import { PlannerGuide } from "@/components/itineraries/planner-guide";
+import { PlannerGuide, PlannerIntro } from "@/components/itineraries/planner-guide";
 import { NewItineraryClient } from "./planner-client";
 
 // Rendered per request like /spots: the destination list is in the HTML (no client fetch on the first
@@ -42,8 +42,20 @@ export default async function NewItineraryPage() {
   return (
     <>
       <JsonLd data={plannerJsonLd} />
-      <NewItineraryClient initialCities={cities?.length ? cities : null} />
-      <PlannerGuide cities={cities?.length ? cities : null} />
+      {/* Push PG3: the intro + sample day come first in the HTML. Phones keep the wizard first (order-1);
+          desktop shows the intro above the city grid while the wizard is on its first step (globals.css
+          .planner-page rule hides it on later steps so the next step does not move down). */}
+      <div className="planner-page flex flex-col">
+        <div className="planner-intro order-2 lg:order-1">
+          <PlannerIntro cities={cities?.length ? cities : null} />
+        </div>
+        <div className="order-1 lg:order-2">
+          <NewItineraryClient initialCities={cities?.length ? cities : null} />
+        </div>
+        <div className="order-3">
+          <PlannerGuide cities={cities?.length ? cities : null} />
+        </div>
+      </div>
     </>
   );
 }
