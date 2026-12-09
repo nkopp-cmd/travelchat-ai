@@ -246,13 +246,16 @@ test("planner lead (Push DB1/DG1/FC2): planner loads from /, /blog/<slug>, /sign
     row(10, "www.localley.io", "/sign-in"), row(3, "localley.io", "/sign-up/"), row(2, "www.localley.io", "/sign-up"),
     row(7, "www.localley.io", "/"), row(1, "localley.io", ""), row(2, "www.localley.io", "/blog/x"), row(3, "localley.io", "/blog/seoul-in-winter/"), row(9, "www.localley.io", "/blog"), row(4, "google.com", "/blog/x"), row(6, "google.com", "/"), row(5, "bing.com", "/sign-in"), row(4, "www.localley.io", "/sign-in", "/spots"),
     row(1, "evil-localley.io", "/sign-in"),
+    row(6, "www.localley.io", "/spots/abc-123"), row(1, "localley.io", "/spots/xyz?from=map"), row(2, "www.localley.io", "/spots/city/seoul"),
+    row(3, "www.localley.io", "/trending"), row(1, "localley.io", "/trending/seoul-cafes/"), row(2, "www.localley.io", "/spots/a-z"),
+    row(5, "www.localley.io", "/itineraries/new"),
   ];
-  assert.equal(authLeadNote(rows), "home 8, blog 5, sign-in 10, sign-up 5");
-  assert.equal(authLeadNote([]), "home 0, blog 0, sign-in 0, sign-up 0");
+  assert.equal(authLeadNote(rows), "home 8, blog 5, sign-in 10, sign-up 5, spot 7, city 2, trending 4, other 11");
+  assert.equal(authLeadNote([]), "home 0, blog 0, sign-in 0, sign-up 0, spot 0, city 0, trending 0, other 0");
   assert.equal(authLeadNote(null), "unknown");
   const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], authLead: rows }, now);
-  assert.match(line.notes, /planner loads from home, Journal posts and the auth-page lead 7d \(CF RUM refererPath\): home 8, blog 5, sign-in 10, sign-up 5; /);
-  assert.doesNotMatch(summarize({ users, sessions: [], subscriptions: [], funnel: [] }, now).notes, /auth-page lead/);
+  assert.match(line.notes, /planner loads by same-origin referring page 7d \(CF RUM refererPath\): home 8, blog 5, sign-in 10, sign-up 5, spot 7, city 2, trending 4, other 11; /);
+  assert.doesNotMatch(summarize({ users, sessions: [], subscriptions: [], funnel: [] }, now).notes, /planner loads by/);
 });
 
 test("external arrivals (Push DC1): dev and preview referrers count as dev, not as visitors", () => {

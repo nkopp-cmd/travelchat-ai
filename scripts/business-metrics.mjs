@@ -262,18 +262,25 @@ export function isDevHost(host) {
  * counts loads from any Journal post (/blog/<slug>), so the SEO articles show whether they feed the free plan. */
 export function authLeadNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
-  const counts = { home: 0, blog: 0, "sign-in": 0, "sign-up": 0 };
+  const counts = { home: 0, blog: 0, "sign-in": 0, "sign-up": 0, spot: 0, city: 0, trending: 0, other: 0 };
   for (const row of rows) {
     const d = row?.dimensions ?? {};
     if (String(d.requestPath ?? "") !== "/itineraries/new") continue;
     const host = String(d.refererHost ?? "").trim().toLowerCase().replace(/^www\./, "");
     if (host !== "localley.io") continue;
-    const from = String(d.refererPath ?? "").replace(/\/+$/, "");
-    if (from === "/sign-in" || from === "/sign-up") counts[from.slice(1)] += Number(row?.count || 0);
-    else if (from === "") counts.home += Number(row?.count || 0);
-    else if (from.startsWith("/blog/")) counts.blog += Number(row?.count || 0);
+    const from = String(d.refererPath ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
+    const n = Number(row?.count || 0);
+    if (from === "/sign-in" || from === "/sign-up") counts[from.slice(1)] += n;
+    else if (from === "") counts.home += n;
+    else if (from.startsWith("/blog/")) counts.blog += n;
+    // Push QH1: the outside landing pages (spot pages, city hubs, trending) carry plan buttons to the free planner.
+    else if (from.startsWith("/spots/city/")) counts.city += n;
+    else if (/^\/spots\/[^/]+$/.test(from) && !["/spots/a-z", "/spots/submit", "/spots/submissions"].includes(from)) counts.spot += n;
+    else if (from === "/trending" || from.startsWith("/trending/")) counts.trending += n;
+    else if (from !== "/itineraries/new") counts.other += n;
   }
-  return `home ${counts.home}, blog ${counts.blog}, sign-in ${counts["sign-in"]}, sign-up ${counts["sign-up"]}`;
+  return `home ${counts.home}, blog ${counts.blog}, sign-in ${counts["sign-in"]}, sign-up ${counts["sign-up"]}, `
+    + `spot ${counts.spot}, city ${counts.city}, trending ${counts.trending}, other ${counts.other}`;
 }
 
 /** Pure: rows from the two databases -> the probe line. */
@@ -436,7 +443,7 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       // Push CN1: the sign-up step: visitors who try the account form, next to the arrivals above.
       + (authLog === undefined ? "" : `real auth attempts 7d (Worker log, POST /api/auth sign-up/sign-in): ${authAttemptsNote(authLog)}; `)
       // Push DB1: the auth-page lead link to the free planner, read at the 2026-12-19 offer check.
-      + (authLead === undefined ? "" : `planner loads from home, Journal posts and the auth-page lead 7d (CF RUM refererPath): ${authLeadNote(authLead)}; `)
+      + (authLead === undefined ? "" : `planner loads by same-origin referring page 7d (CF RUM refererPath): ${authLeadNote(authLead)}; `)
       // Booking plan B8: which booking placement earns clicks (bookings themselves live in partner reports).
       + (clicks === undefined ? "" : `booking clicks 30d by partner + placement (D1 affiliate_clicks): ${bookingClicksNote(clicks, internal, now)}; `)
       // Push PJ1: GetYourGuide redirects from the static blog/help links, counted server-side (no browser JS needed).
