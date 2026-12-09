@@ -88,6 +88,36 @@ export async function recordFunnelSteps(
     }
 }
 
+/**
+ * Push N2: count checkout_paid once per Stripe checkout session. The receipt insert and the count run in one
+ * D1 batch (one transaction): a retried webhook hits the receipt's primary key, the batch rolls back and the
+ * count stays unchanged ("duplicate"). Never throws.
+ */
+export async function recordCheckoutPaid(
+    sessionId: string,
+    source: FunnelSource,
+    db: SpotEventDatabase | undefined = spotEventDatabase(),
+    now = new Date(),
+): Promise<"stored" | "duplicate" | "limited" | "unavailable"> {
+    if (!db) return "unavailable";
+    if (!sessionId || sessionId.length > 255) return "unavailable";
+    const day = now.toISOString().slice(0, 10);
+    try {
+        const seen = await db.prepare("SELECT 1 AS seen FROM stripe_funnel_receipts WHERE session_id = ?")
+            .bind(sessionId).first<{ seen: number }>();
+        if (seen) return "duplicate";
+        if (!await reserveBudget(db, day, 1)) return "limited";
+        await db.batch([
+            db.prepare("INSERT INTO stripe_funnel_receipts (session_id, day) VALUES (?, ?)").bind(sessionId, day),
+            db.prepare(`INSERT INTO funnel_events_daily (day, step, source, count) VALUES (?, 'checkout_paid', ?, 1)
+            ON CONFLICT(day, step, source) DO UPDATE SET count = funnel_events_daily.count + 1`).bind(day, source),
+        ]);
+        return "stored";
+    } catch (error) {
+        return /UNIQUE|PRIMARY KEY/i.test(String((error as Error)?.message ?? error)) ? "duplicate" : "unavailable";
+    }
+}
+
 /** "stored" | "limited" (daily ceiling reached) | "unavailable" (no D1 or a D1 error). */
 export async function recordSpotEvents(
     rows: SpotEventCount[],

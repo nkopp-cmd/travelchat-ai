@@ -73,6 +73,34 @@ describe("collector route", () => {
 });
 
 describe("planner funnel", () => {
+  // Push N2: a Stripe retry of the same checkout session must not count checkout_paid twice.
+  it("counts checkout_paid once per Stripe checkout session (retries are duplicates)", async () => {
+    const { recordCheckoutPaid } = await import("@/lib/spot-event-store");
+    const db = createAuthTestDatabase();
+    const store = db as unknown as SpotEventDatabase;
+    expect(await recordCheckoutPaid("cs_test_a", "pricing", store, day)).toBe("stored");
+    expect(await recordCheckoutPaid("cs_test_a", "pricing", store, day)).toBe("duplicate");
+    expect(await recordCheckoutPaid("cs_test_a", "stripe", store, new Date("2026-10-24T08:00:00Z"))).toBe("duplicate");
+    expect(await recordCheckoutPaid("cs_test_b", "pricing", store, day)).toBe("stored");
+    expect(db.sqlite.prepare("SELECT day, step, source, count FROM funnel_events_daily").all()).toEqual([
+      { day: "2026-10-23", step: "checkout_paid", source: "pricing", count: 2 },
+    ]);
+    expect(db.sqlite.prepare("SELECT session_id, day FROM stripe_funnel_receipts ORDER BY session_id").all()).toEqual([
+      { session_id: "cs_test_a", day: "2026-10-23" }, { session_id: "cs_test_b", day: "2026-10-23" },
+    ]);
+    expect(await recordCheckoutPaid("", "pricing", store, day)).toBe("unavailable");
+    expect(await recordCheckoutPaid("cs_x", "pricing", undefined, day)).toBe("unavailable");
+  });
+  it("rolls the receipt back when the count fails, so a retry can still count", async () => {
+    const { recordCheckoutPaid } = await import("@/lib/spot-event-store");
+    const db = createAuthTestDatabase();
+    const store = db as unknown as SpotEventDatabase;
+    db.sqlite.exec("ALTER TABLE funnel_events_daily RENAME TO funnel_events_daily_gone");
+    expect(await recordCheckoutPaid("cs_test_c", "stripe", store, day)).toBe("unavailable");
+    expect(db.sqlite.prepare("SELECT COUNT(*) AS n FROM stripe_funnel_receipts").get()).toEqual({ n: 0 });
+    db.sqlite.exec("ALTER TABLE funnel_events_daily_gone RENAME TO funnel_events_daily");
+    expect(await recordCheckoutPaid("cs_test_c", "stripe", store, day)).toBe("stored");
+  });
   it("accepts browser steps with coarse sources, never the paid step or the stripe source", async () => {
     const { parseFunnelSteps } = await import("@/lib/spot-event-store");
     expect(parseFunnelSteps({ funnel: [{ step: "planner_start", source: "home" }, { step: "planner_start", source: "home" }] }))

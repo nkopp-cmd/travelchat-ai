@@ -6,7 +6,7 @@ vi.mock("@/lib/stripe", () => ({ stripe: { subscriptions: { retrieve: m.retrieve
 vi.mock("@/lib/subscription-mail", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/subscription-mail")>()), sendSubscriptionMail: m.mail,
 }));
-vi.mock("@/lib/spot-event-store", () => ({ recordFunnelSteps: m.funnel }));
+vi.mock("@/lib/spot-event-store", () => ({ recordCheckoutPaid: m.funnel }));
 vi.mock("@/lib/cache", () => ({ invalidateUserCache: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ createSupabaseAdmin: m.source }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "stripe-signature": "signature" }) }));
@@ -27,14 +27,14 @@ afterEach(() => vi.unstubAllEnvs());
 describe("live subscription webhook compatibility", () => {
   // Push BW3: paying_30d's partner number. One paid step per completed checkout, none for renewals or plan updates.
   it("records exactly one checkout_paid (source stripe) for a completed checkout", async () => {
-    m.verify.mockResolvedValue(event("checkout.session.completed", { metadata: { clerk_user_id: "a" }, customer: "cus_owned", subscription: "sub_owned" }));
+    m.verify.mockResolvedValue(event("checkout.session.completed", { id: "cs_live_1", metadata: { clerk_user_id: "a" }, customer: "cus_owned", subscription: "sub_owned" }));
     expect((await post(request())).status).toBe(200);
-    expect(m.funnel.mock.calls).toEqual([[[{ step: "checkout_paid", source: "stripe", count: 1 }]]]);
+    expect(m.funnel.mock.calls).toEqual([["cs_live_1", "stripe"]]);
   });
   it.each([["pricing", "pricing"], ["preview", "preview"], ["other", "other"], ["home", "stripe"], [undefined, "stripe"]])("Push BX1: metadata funnel_source %s records checkout_paid source %s", async (stored, source) => {
-    m.verify.mockResolvedValue(event("checkout.session.completed", { metadata: { clerk_user_id: "a", ...(stored ? { funnel_source: stored } : {}) }, customer: "cus_owned", subscription: "sub_owned" }));
+    m.verify.mockResolvedValue(event("checkout.session.completed", { id: "cs_live_1", metadata: { clerk_user_id: "a", ...(stored ? { funnel_source: stored } : {}) }, customer: "cus_owned", subscription: "sub_owned" }));
     expect((await post(request())).status).toBe(200);
-    expect(m.funnel.mock.calls).toEqual([[[{ step: "checkout_paid", source, count: 1 }]]]);
+    expect(m.funnel.mock.calls).toEqual([["cs_live_1", source]]);
   });
   it.each(["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_succeeded", "invoice.payment_failed"])("records no funnel step for %s", async type => {
     m.verify.mockResolvedValue(event(type, type.startsWith("invoice") ? { subscription: "sub_owned" } : sub));
@@ -92,7 +92,7 @@ describe("live subscription webhook compatibility", () => {
     expect((await post(request())).status).toBe(200); expect(m.upsert.mock.calls[0][0].status).toBe("canceled");
   });
   it("does not promote payment status from a checkout completion alone", async () => {
-    m.verify.mockResolvedValue(event("checkout.session.completed", { metadata: { clerk_user_id: "a" }, customer: "cus_owned", subscription: "sub_owned" }));
+    m.verify.mockResolvedValue(event("checkout.session.completed", { id: "cs_live_1", metadata: { clerk_user_id: "a" }, customer: "cus_owned", subscription: "sub_owned" }));
     expect((await post(request())).status).toBe(200); expect(m.upsert.mock.calls[0][0]).not.toHaveProperty("status"); expect(m.upsert.mock.calls[0][0]).not.toHaveProperty("tier");
   });
   it("restricts a deletion to its exact subscription", async () => {

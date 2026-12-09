@@ -8,7 +8,7 @@ import Stripe from "stripe";
 const SECRET = "whsec_offline_ck4";
 const m = vi.hoisted(() => ({ signature: "", mail: vi.fn(), funnel: vi.fn(), rows: [] as Record<string, unknown>[] }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "stripe-signature": m.signature }) }));
-vi.mock("@/lib/spot-event-store", () => ({ recordFunnelSteps: m.funnel }));
+vi.mock("@/lib/spot-event-store", () => ({ recordCheckoutPaid: m.funnel }));
 vi.mock("@/lib/cache", () => ({ invalidateUserCache: vi.fn() }));
 vi.mock("@/lib/subscription-mail", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/subscription-mail")>()), sendSubscriptionMail: m.mail,
