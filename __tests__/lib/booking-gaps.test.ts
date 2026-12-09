@@ -10,7 +10,18 @@ describe("bookingGaps (Push UA2)", () => {
             { name: "Seoul Station", category: "Transportation" },
             { name: "Gimpo Airport Station", category: "transportation" },
             { name: "Mystery", category: null },
-        ])).toEqual({ total: 4, gaps: { transportation: 2, none: 1 } });
+        ])).toEqual({ total: 4, gaps: { none: 1 } });
+    });
+
+    it("Push QD3: every visible kind on 2026-12-09 gets a link; transport spots get the city tour", () => {
+        const kinds = ["Museum", "Culture", "Entertainment", "Historic", "Restaurant", "Cafe", "Nightlife", "Outdoor",
+            "Shopping", "Market", "Transportation", "transportation"];
+        expect(bookingGaps(kinds.map((category) => ({ name: "Seoul Station", category })))).toEqual({ total: kinds.length, gaps: {} });
+        const link = gygSpotLink({ name: "Gimpo Airport Station", category: "Transportation", city: "Seoul" }, "P1");
+        expect(link?.kind).toBe("transport");
+        expect(new URL(link!.url).searchParams.get("q")).toBe("Seoul city tour");
+        expect(new URL(link!.url).searchParams.get("cmp")).toBe("localley-spot-transport");
+        expect(gygSpotLink({ name: "Saphan Taksin Pier", category: "Transportation", city: "Bangkok" }, "P1")?.kind).toBe("boat");
     });
 
     it("property: gaps + linked spots = total, and a gap is exactly a spot the page gives no link", () => {

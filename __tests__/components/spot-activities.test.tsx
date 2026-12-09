@@ -19,7 +19,7 @@ describe("SpotActivities", () => {
   });
 
   it("no booking heading names the spot as the tour seller, and heading and card title differ (Push SB1)", () => {
-    for (const kind of ["spot", "food", "night", "outdoor", "shopping", "boat"] as const) {
+    for (const kind of ["spot", "food", "night", "outdoor", "shopping", "boat", "transport"] as const) {
       const copy = gygSpotLinkCopy(kind, "Three Kings Monument", "Chiang Mai");
       expect(copy.heading).not.toMatch(/\bwith Three Kings Monument\b/);
       expect(copy.heading).not.toBe(copy.title);
