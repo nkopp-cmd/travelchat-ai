@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { PlannerGuide, plannerFaq, PLANNER_MAX_DAYS } from "@/components/itineraries/planner-guide";
+import { PlannerGuide, PlannerIntro, plannerFaq, plannerSampleDayHref, PLANNER_MAX_DAYS, PLANNER_SAMPLE_DAY } from "@/components/itineraries/planner-guide";
+import { getTemplateById, getTemplateSampleCity } from "@/lib/templates";
 import { TIER_CONFIGS } from "@/lib/subscription";
 import type { PlannerCity } from "@/lib/cities-catalog";
 
@@ -11,11 +12,10 @@ const cities: PlannerCity[] = [
 ];
 
 describe("PG1 planner guide (server-rendered under the wizard)", () => {
-  it("renders an h2, never a second h1, and names the planner cities", () => {
+  it("renders an h2, never a second h1", () => {
     const { container } = render(<PlannerGuide cities={cities} />);
     expect(container.querySelectorAll("h1")).toHaveLength(0);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Free trip planner for Asia");
-    expect(container.textContent).toContain("Tokyo, Seoul, and Bangkok");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("How the free planner works");
   });
 
   it("shows 5 FAQ items and the FAQPage schema carries the same text", () => {
@@ -58,5 +58,29 @@ describe("PG1 planner guide (server-rendered under the wizard)", () => {
   it("points to the picker when the catalog is missing", () => {
     render(<PlannerGuide cities={null} />);
     expect(screen.getByText("Check the destination picker above for the cities you can plan.")).toBeTruthy();
+  });
+});
+
+describe("PG3 planner intro + sample day (first in the HTML)", () => {
+  it("renders an h2, never an h1, and names the planner cities", () => {
+    const { container } = render(<PlannerIntro cities={cities} />);
+    expect(container.querySelectorAll("h1")).toHaveLength(0);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Free trip planner for Asia");
+    expect(container.textContent).toContain("Tokyo, Seoul, and Bangkok");
+  });
+
+  it("the sample day is day 1 of a real template in that template's sample city", () => {
+    const template = getTemplateById(PLANNER_SAMPLE_DAY.templateId);
+    expect(template?.name).toBe(PLANNER_SAMPLE_DAY.templateName);
+    expect(template && getTemplateSampleCity(template)).toBe(PLANNER_SAMPLE_DAY.city);
+    expect(PLANNER_SAMPLE_DAY.stops.length).toBeLessThanOrEqual(template?.activitiesPerDay ?? 0);
+  });
+
+  it("links every stop to its spot page and the CTA prefills the template", () => {
+    const { container } = render(<PlannerIntro cities={cities} />);
+    const hrefs = [...container.querySelectorAll('[data-testid="planner-sample-day"] a')].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual([...PLANNER_SAMPLE_DAY.stops.map((s) => `/spots/${s.spotId}`), plannerSampleDayHref()]);
+    expect(plannerSampleDayHref()).toBe("/itineraries/new?template=foodie-tour&city=Bangkok");
+    expect(container.textContent).toContain(`Plan all ${getTemplateById("foodie-tour")?.days} days`);
   });
 });
