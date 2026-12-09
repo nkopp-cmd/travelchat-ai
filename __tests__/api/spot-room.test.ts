@@ -128,6 +128,25 @@ describe("room route", () => {
     });
 });
 
+describe("room Turnstile (push N3)", () => {
+    afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+    it("refuses a post without a valid X-Turnstile-Token once the secret exists", async () => {
+        vi.stubEnv("TURNSTILE_SECRET_KEY", "s3cret");
+        const fetcher = vi.fn(async () => new Response(JSON.stringify({ success: true, action: "spot-chat", hostname: "www.localley.io" })));
+        vi.stubGlobal("fetch", fetcher);
+        mocks.user = { id: "u1", firstName: "Ann", lastName: null };
+        expect((await POST(post(A, { body: "hi" }), params(A))).status).toBe(403);
+        expect(fetcher).not.toHaveBeenCalled();
+        const withToken = post(A, { body: "hi" });
+        withToken.headers.set("x-turnstile-token", "good");
+        expect((await POST(withToken, params(A))).status).toBe(201);
+        fetcher.mockResolvedValueOnce(new Response(JSON.stringify({ success: true, action: "newsletter-signup", hostname: "www.localley.io" })));
+        const wrongAction = post(A, { body: "hi again" });
+        wrongAction.headers.set("x-turnstile-token", "reused");
+        expect((await POST(wrongAction, params(A))).status).toBe(403);
+    });
+});
+
 describe("websocket entry", () => {
     const ws = (origin: string | null, path = `/ws/spot-room/${A}`) => new Request(`https://www.localley.io${path}`, {
         headers: { Upgrade: "websocket", ...(origin ? { Origin: origin } : {}), "cf-connecting-ip": "1.2.3.4" },
