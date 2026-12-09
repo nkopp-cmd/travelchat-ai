@@ -63,19 +63,31 @@ test("serviceAccountJwt is a valid RS256 token for the key", () => {
   assert.ok(createVerify("RSA-SHA256").update(`${h}.${p}`).verify(publicKey, Buffer.from(sig, "base64url")));
 });
 
-test("Push DI1: sitemaps list -> read day + web submitted/indexed, shown in the index note", () => {
+test("Push DI1+QD1: sitemaps list -> read day + web submitted on the canonical host, shown in the index note", () => {
   const body = { sitemap: [
     { path: "https://www.localley.io/sitemap.xml", lastDownloaded: "2026-11-24T05:12:00.000Z",
       contents: [{ type: "web", submitted: "1714", indexed: "0" }, { type: "image", submitted: "40", indexed: "0" }] },
     { path: "https://www.localley.io/old.xml", lastDownloaded: "2026-10-01T00:00:00Z", contents: [{ type: "web", submitted: "6", indexed: "2" }] },
+    // QD1: the same sitemap registered on the apex host must not count twice, and its later read day is not ours.
+    { path: "https://localley.io/sitemap.xml", lastDownloaded: "2026-11-30T00:00:00Z", contents: [{ type: "web", submitted: "1714", indexed: "0" }] },
   ] };
-  assert.deepEqual(parseSitemaps(body), { read: "2026-11-24", submitted: 1720, indexed: 2 });
+  assert.deepEqual(parseSitemaps(body), { read: "2026-11-24", submitted: 1720 });
+  // Only an apex sitemap -> still counted (better than nothing).
+  assert.deepEqual(parseSitemaps({ sitemap: [body.sitemap[2]] }), { read: "2026-11-30", submitted: 1714 });
+  // The live 2026-12-09 shape: apex + www, 334 each -> 334, not 668.
+  const live = { sitemap: [
+    { path: "https://localley.io/sitemap.xml", lastDownloaded: "2026-12-07T08:05:28Z", contents: [{ type: "web", submitted: "334", indexed: "0" }] },
+    { path: "https://www.localley.io/sitemap.xml", lastDownloaded: "2026-12-08T10:29:49Z", contents: [{ type: "web", submitted: "334", indexed: "0" }] },
+  ] };
+  assert.deepEqual(parseSitemaps(live), { read: "2026-12-08", submitted: 334 });
   assert.equal(parseSitemaps({}), null);
-  assert.deepEqual(parseSitemaps({ sitemap: [] }), { read: null, submitted: 0, indexed: 0 });
+  assert.deepEqual(parseSitemaps({ sitemap: [] }), { read: null, submitted: 0 });
   const now = Date.parse("2026-11-25T00:00:00Z");
   const state = { summary: { at: "2026-11-23T06:40:00Z", line: "indexed 4/20" }, sitemap: parseSitemaps(body) };
-  assert.equal(indexNote(state, now), "google index of money/entry pages: indexed 4/20 (URL Inspection 2026-11-23); sitemap read 2026-11-24, 1720 submitted, 2 indexed");
-  assert.equal(indexNote({ ...state, sitemap: { read: null, submitted: 0, indexed: 0 } }, now), "google index of money/entry pages: indexed 4/20 (URL Inspection 2026-11-23)");
+  assert.equal(indexNote(state, now), "google index of money/entry pages: indexed 4/20 (URL Inspection 2026-11-23); sitemap read 2026-11-24, 1720 submitted");
+  // An old state file still holding the deprecated `indexed` count never shows it.
+  assert.equal(indexNote({ ...state, sitemap: { read: "2026-12-06", submitted: 859, indexed: 0 } }, now), "google index of money/entry pages: indexed 4/20 (URL Inspection 2026-11-23); sitemap read 2026-12-06, 859 submitted");
+  assert.equal(indexNote({ ...state, sitemap: { read: null, submitted: 0 } }, now), "google index of money/entry pages: indexed 4/20 (URL Inspection 2026-11-23)");
 });
 
 // ---- Push DK1 ----

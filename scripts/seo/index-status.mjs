@@ -58,7 +58,7 @@ async function main() {
   const sitemap = await sitemaps(token);
   writeFileSync(out, `${JSON.stringify({ summary, sitemap, rows }, null, 1)}\n`);
   for (const r of rows) console.log(`${r.path} | ${r.error ?? `${r.coverage} | crawled ${r.lastCrawl ?? "-"}`}`);
-  console.log(`${summary.line}${summary.errors ? ` (${summary.errors} errors)` : ""}${sitemap?.read ? `; sitemap read ${sitemap.read}, ${sitemap.submitted} submitted, ${sitemap.indexed} indexed` : ""}`);
+  console.log(`${summary.line}${summary.errors ? ` (${summary.errors} errors)` : ""}${sitemap?.read ? `; sitemap read ${sitemap.read}, ${sitemap.submitted} submitted` : ""}`);
   if (summary.checked === 0) process.exit(1);
 }
 
