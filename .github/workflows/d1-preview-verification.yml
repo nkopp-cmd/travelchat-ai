@@ -102,6 +102,8 @@ on:
       - 'scripts/trip-story/**'
       - 'migrations/app-preview/0051_newsletter_subscribers.sql'
       - '__tests__/lib/newsletter-store.test.ts'
+      - 'migrations/app-preview/0052_spot_live_community.sql'
+      - '__tests__/lib/spot-live-community-schema.test.ts'
       - '__tests__/api/newsletter-routes.test.ts'
       - '__tests__/api/auth-get-session-anonymous.test.ts'
       - '__tests__/scripts/cpu-per-route.test.ts'
