@@ -45,7 +45,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const { lead, rest } = splitLead(post.body);
   // Push CI1: lead + first section come before the photo, so the phone LCP is text (the lazy photo starts below the fold).
   const { first, after } = splitFirstSection(rest);
-  const related = relatedPosts(post, undefined, 6);
+  const related = relatedPosts(post, undefined, 8);
   const toc = postToc(post.body, headingId);
   const faq = blogFaqJsonLd(post);
   const hero = post.hero;

@@ -196,7 +196,9 @@ export function relatedPosts(post: BlogPost, posts: readonly BlogPost[] = BLOG_P
   if (max === 0 || others.length === 0) return [];
   // Push 2026-11-30 internal links: the other guides for the same planner city come first (each Seoul post links
   // the Seoul articles), then the series; both leave one slot for the "next older" post.
-  const city = post.plannerCity ? others.filter((p) => p.plannerCity === post.plannerCity).slice(0, max - 1) : [];
+  // Guides (no trip-story illustration) come before trip stories, so a daily trip story never pushes a guide out.
+  const sameCity = post.plannerCity ? others.filter((p) => p.plannerCity === post.plannerCity) : [];
+  const city = [...sameCity.filter((p) => !p.illustration), ...sameCity.filter((p) => p.illustration)].slice(0, max - 1);
   const series = postSeries(post.slug);
   const same = series
     ? others.filter((p) => !city.includes(p) && postSeries(p.slug) === series).slice(0, Math.max(0, max - 1 - city.length))
