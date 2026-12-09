@@ -241,7 +241,8 @@ export function externalArrivalsNote(rows) {
 /** Push QK1: the paid path as page loads 7d from the same CF RUM rows as the arrivals (no new query). Each money page is
  * split by referrer: "site" = came from a localley.io page, "out" = another site, "direct" = no referrer (typed links,
  * bookmarks and our own browser checks). Dev and preview hosts are left out. checkout_start (funnel) is the next step. */
-export const MONEY_PAGES = ["/pricing", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter"];
+// /pricing/upgrade is the planner limit notice (lib/pricing-checkout.ts PLANNER_UPGRADE_PATH): free accounts that hit the monthly trip cap (QK4).
+export const MONEY_PAGES = ["/pricing", "/pricing/upgrade", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter"];
 export function moneyPagesNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
   if (!rows.length) return "unknown (RUM empty)";
