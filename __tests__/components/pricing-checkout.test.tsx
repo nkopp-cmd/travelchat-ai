@@ -97,6 +97,28 @@ describe("pricing checkout intent", () => {
     }));
     expect(withoutCheckoutParam("https://x.io/pricing?checkout=pro-monthly&a=1#f")).toBe("/pricing?a=1#f");
   });
+  it("rejects every near miss of a paid plan (case, spaces, free, extra parts, other separators)", () => {
+    const PAID = ["pro-monthly", "pro-yearly", "premium-monthly", "premium-yearly"];
+    const nearMiss = fc.oneof(
+      fc.tuple(fc.constantFrom(...PAID), fc.constantFrom(" ", "\t", "\n", "-", "-x", "-monthly", "/", ".")).map(([v, s]) => v + s),
+      fc.tuple(fc.constantFrom(" ", "\t", "\n", "x", "-", "free-"), fc.constantFrom(...PAID)).map(([s, v]) => s + v),
+      fc.constantFrom(...PAID).map((v) => v.toUpperCase()),
+      fc.constantFrom(...PAID).map((v) => v[0].toUpperCase() + v.slice(1)),
+      fc.constantFrom(...PAID).map((v) => v.replace("-", "_")),
+      fc.constantFrom(...PAID).map((v) => v.replace("-", "")),
+      fc.tuple(fc.constantFrom("free", "basic", "enterprise", "lifetime", ""), fc.constantFrom("monthly", "yearly", "weekly", "")).map(([t, c]) => `${t}-${c}`),
+      fc.tuple(fc.constantFrom("pro", "premium"), fc.constantFrom("weekly", "annual", "month", "year", "")).map(([t, c]) => `${t}-${c}`),
+    );
+    fc.assert(fc.property(nearMiss, (value) => {
+      expect(PAID).not.toContain(value);
+      expect(parseCheckoutIntent(`?checkout=${encodeURIComponent(value)}`)).toBeNull();
+    }));
+    // A repeated parameter reads only the first value, and a missing value is null.
+    expect(parseCheckoutIntent("?checkout=free-monthly&checkout=pro-monthly")).toBeNull();
+    expect(parseCheckoutIntent("?checkout=pro-monthly&checkout=free-monthly")).toEqual({ tier: "pro", cycle: "monthly" });
+    expect(parseCheckoutIntent("?checkout=")).toBeNull();
+    expect(parseCheckoutIntent("")).toBeNull();
+  });
 });
 
 describe("/pricing subscribe flow", () => {
