@@ -70,6 +70,7 @@ on:
       - 'scripts/public-catalog-preview.checks.mjs'
       - 'scripts/check-route-review*.mjs'
       - 'scripts/check-embedded-borders.checks.mjs'
+      - 'scripts/business-metrics*.mjs'
       - 'scripts/planner-city-check*.mjs'
       - 'scripts/checkout-live-check*.mjs'
       - 'scripts/seo/index-status-lib*.mjs'

@@ -488,11 +488,31 @@ async function authEvents(auth, now = Date.now()) {
   return up && inn ? [...up, ...inn] : null;
 }
 
+/** Push QJ1: one 7-day telemetry query answers HTTP 504 after ~5.5 s (2026-12-09; 5 days 200, 3 days 200).
+ * Read the window in 1-day slices, one after another, with one retry per slice; merge the events.
+ * null when a slice fails twice, so a partial week never reads as a real (too low) count. */
+export async function sliceEvents(readWindow, now, days = 7) {
+  const events = [];
+  for (let i = 0; i < days; i += 1) {
+    const from = now - (i + 1) * DAY;
+    const to = now - i * DAY;
+    let slice = await readWindow(from, to);
+    if (!slice) slice = await readWindow(from, to);
+    if (!slice) return null;
+    events.push(...slice);
+  }
+  return events;
+}
+
 async function logEvents(auth, path, now) {
+  return sliceEvents((from, to) => logWindow(auth, path, from, to), now);
+}
+
+async function logWindow(auth, path, from, to) {
   try {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/observability/telemetry/query`, {
       method: "POST", headers: { authorization: `Bearer ${auth}`, "content-type": "application/json" },
-      body: JSON.stringify({ queryId: "adhoc", view: "events", limit: LOG_LIMIT, timeframe: { from: now - 7 * DAY, to: now },
+      body: JSON.stringify({ queryId: "adhoc", view: "events", limit: LOG_LIMIT, timeframe: { from, to },
         parameters: { filters: [
           // One filter only: on 2026-11-22 a second filter (method or scriptName) cut 24 matching calls to 4.
           { key: "$workers.event.request.url", operation: "includes", value: path, type: "string" },
