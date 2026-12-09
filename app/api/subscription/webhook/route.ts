@@ -1,4 +1,5 @@
 import { recordCheckoutPaid } from "@/lib/spot-event-store";
+import { checkoutSessionCountsAsPaid } from "@/lib/checkout-paid";
 import { checkoutPaidSource } from "@/lib/checkout-source";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
@@ -80,7 +81,10 @@ export async function POST(req: NextRequest) {
                 // Trusted paid step (server only). Never throws; counted once per checkout session (Push N2),
                 // so a Stripe retry does not count twice.
                 // Push BX1: source = the page the checkout started on (session metadata), else "stripe".
-                await recordCheckoutPaid(session.id, checkoutPaidSource(session.metadata?.funnel_source));
+                // Push QJ3: a pending delayed payment ("unpaid") is not a payment yet.
+                if (checkoutSessionCountsAsPaid(session)) {
+                    await recordCheckoutPaid(session.id, checkoutPaidSource(session.metadata?.funnel_source));
+                }
                 break;
             }
 
