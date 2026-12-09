@@ -395,3 +395,10 @@ test("Push VR2: Asia spot rows use the Google address and an English-only name",
   assert.equal(rows.spot.city, "Tokyo");
   assert.equal(rows.spot.google_place_id, "ChIJS8rj");
 });
+
+test("social boost (paid Apify) is off unless its flag is set, even with a token", async () => {
+  const { socialAllowed, socialBoostEnabled } = await import("./viral-scout.mjs");
+  assert.equal(socialBoostEnabled({}), false);
+  assert.equal(socialAllowed({ social: {} }, { APIFY_API_TOKEN: "x" }), null);
+  assert.equal(socialBoostEnabled({ LOCALLEY_APIFY_SOCIAL_BOOST_ENABLED: "true" }), true);
+});

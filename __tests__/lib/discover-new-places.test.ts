@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase", () => ({ createSupabaseAdmin: vi.fn() }));
 
 import { normalizeApifySpotCandidate } from "@/lib/apify-spot-discovery";
 // @ts-expect-error plain ESM script without types
-import { actorInput, freshPlaces, MAX_CHARGE_USD, MAX_PLACES, normalizePlace, parseCityList, pickCity, spendLine } from "../../scripts/discover-new-places.mjs";
+import { apifyPlacesEnabled, run as runDiscovery, actorInput, freshPlaces, MAX_CHARGE_USD, MAX_PLACES, normalizePlace, parseCityList, pickCity, spendLine } from "../../scripts/discover-new-places.mjs";
 
 const cities = parseCityList(readFileSync("lib/cities.ts", "utf8"));
 const base = {
@@ -17,6 +17,15 @@ const base = {
 };
 
 describe("discover-new-places", () => {
+  it("is off unless LOCALLEY_APIFY_PLACES_ENABLED=true: no D1 read, no Apify call", async () => {
+    expect(apifyPlacesEnabled({})).toBe(false);
+    expect(apifyPlacesEnabled({ LOCALLEY_APIFY_PLACES_ENABLED: "true" })).toBe(true);
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    expect(await runDiscovery({ apply: true, env: {}, now: new Date("2026-12-09T04:30:00Z") })).toEqual({ date: "2026-12-09", state: "apify_off" });
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it("parses country codes for the ten watch cities", () => {
     expect(cities.seoul).toMatchObject({ name: "Seoul", countryCode: "KR" });
     expect(cities["kuala-lumpur"]).toMatchObject({ countryCode: "MY" });

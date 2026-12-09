@@ -7,12 +7,13 @@
 // source_type 'map_discovery' (the column CHECK allows only map_discovery|social_trend; the "osm:" place_id prefix marks
 // OSM rows); promote-candidates.mjs runs the same gate (wikipedia link = signal, hotel filter,
 // dedupe, subscription copy, exact address) and its 30-per-city cap.
-// Cities: the watch cities with the fewest new visible spots in 14 days, CITIES_PER_RUN per day, each at most once per
-// REQUERY_DAYS. Candidates hang on the day's apify_spot_discovery_runs row (UNIQUE discovery_date): the Apify row when it
+// Cities: since 2026-12-09 (free sources replace the paid Apify crawl, Nils "go") EVERY city in lib/cities.ts, not only
+// the 10 watch cities: the ones with the fewest new visible spots in 14 days first (watch cities win ties),
+// CITIES_PER_RUN per day, each at most once per REQUERY_DAYS, so all 30 cities get one query a week. Candidates hang on the day's apify_spot_discovery_runs row (UNIQUE discovery_date): the Apify row when it
 // ran, else one 'osm-overpass' row. Dry run unless --apply.
 //
-// Address fallbacks when OSM tags and Nominatim give no number: Wikidata P6375 (Japan), Kakao coord2address (Korea,
-// needs KAKAO_REST_API_KEY).
+// Address order: OSM addr:* tags; in Korea Kakao Local keyword search (same name within SAME_PLACE_M, free key
+// KAKAO_REST_API_KEY) before Nominatim; then Nominatim; then Wikidata P6375 (Japan) or Kakao coord2address (Korea).
 // Usage: node scripts/discover-osm-places.mjs [--apply] [--city <slug>]
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,7 +34,7 @@ const UA = "localley-new-places/1.0 (+https://localley.io)";
 export const SOURCE_TYPE = "map_discovery"; // D1 CHECK (source_type IN ('map_discovery', 'social_trend'))
 export const ACTOR_ID = "osm-overpass";
 export const RADIUS_M = 15000;
-export const CITIES_PER_RUN = 3;
+export const CITIES_PER_RUN = 5; // 30 cities / 7 days
 export const REQUERY_DAYS = 7;
 export const MAX_CONSIDER = 200; // ranked places looked at per city
 export const MAX_PER_CITY = 30; // inserts per city per run (the promoter cap)
@@ -115,10 +116,12 @@ export function rankCandidates(list) {
   return [...uniq.filter((c) => c.categories[0] !== "place_of_worship"), ...worship].slice(0, MAX_CONSIDER);
 }
 
-/** Watch cities sorted by fewest new spots in WATCH_DAYS, skipping cities queried in the last REQUERY_DAYS. */
+/** All cities (watch cities first, then lib/cities.ts order) sorted by fewest new spots in WATCH_DAYS, skipping cities
+ * queried in the last REQUERY_DAYS. */
 export function pickCities(cities, newByCity, lastQueried, now = new Date(), n = CITIES_PER_RUN) {
   const cutoff = new Date(now.getTime() - REQUERY_DAYS * 86400000).toISOString().slice(0, 10);
-  return WATCH_CITIES.map((name) => Object.values(cities).find((c) => c.name === name)).filter(Boolean)
+  const watch = WATCH_CITIES.map((name) => Object.values(cities).find((c) => c.name === name)).filter(Boolean);
+  return [...watch, ...Object.values(cities).filter((c) => !watch.includes(c))]
     .filter((c) => !(lastQueried[c.slug] > cutoff))
     .map((c, i) => ({ c, i, n: newByCity[c.name] ?? 0 }))
     .sort((a, b) => a.n - b.n || a.i - b.i).slice(0, n).map((x) => x.c);
@@ -169,6 +172,21 @@ export function kakaoAddress(data, city) {
   const doc = data?.documents?.[0];
   const a = str(doc?.road_address?.address_name) || str(doc?.address?.address_name);
   return /\d/.test(a) ? [a, city.name, city.country].join(", ") : "";
+}
+
+/** Kakao keyword search result (near the place) -> "<Korean road or lot address>, <city>, South Korea" for the document
+ * with the same compact name within SAME_PLACE_M, or "". */
+export function kakaoKeywordAddress(data, c, city) {
+  if (city.countryCode !== "KR") return "";
+  const want = [compactName(c.localName), compactName(c.name)].filter((w) => w.length >= 2);
+  for (const doc of data?.documents ?? []) {
+    const have = compactName(doc?.place_name);
+    if (!have || !(Number(doc?.distance) <= SAME_PLACE_M)) continue;
+    if (!want.some((w) => have.includes(w) || w.includes(have))) continue;
+    const a = str(doc?.road_address_name) || str(doc?.address_name);
+    if (/\d/.test(a)) return [a, city.name, city.country].join(", ");
+  }
+  return "";
 }
 
 // ---------- I/O ----------
@@ -248,6 +266,15 @@ async function kakaoReverse(c, city) {
   return response.ok ? kakaoAddress(await response.json(), city) : (await response.body?.cancel(), "");
 }
 
+/** Kakao Local keyword search by the local name around the place (free key, Korea only); "" without key or on error. */
+async function kakaoKeyword(c, city) {
+  const key = process.env.KAKAO_REST_API_KEY;
+  if (!key || city.countryCode !== "KR") return "";
+  const q = new URLSearchParams({ query: c.localName || c.name, x: String(c.longitude), y: String(c.latitude), radius: String(SAME_PLACE_M), sort: "distance", size: "5" });
+  const response = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?${q}`, { headers: { authorization: `KakaoAK ${key}` }, signal: AbortSignal.timeout(15000) });
+  return response.ok ? kakaoKeywordAddress(await response.json(), c, city) : (await response.body?.cancel(), "");
+}
+
 async function reverse(c, city) {
   await pause(1100); // Nominatim usage policy: max 1 request per second
   const u = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat=${c.latitude}&lon=${c.longitude}`;
@@ -295,8 +322,9 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
   const date = now.toISOString().slice(0, 10);
   const cities = parseCityList(readFileSync(join(ROOT, "lib/cities.ts"), "utf8"));
   const since = new Date(now.getTime() - WATCH_DAYS * 86400000).toISOString();
+  const names = Object.values(cities).map((c) => c.name); // 30 cities: under the 100 bind-variable limit
   const newByCity = Object.fromEntries((await d1(`SELECT city, count(*) n FROM spots WHERE visible = 1 AND created_at >= ?
-    AND city IN (${WATCH_CITIES.map(() => "?").join(", ")}) GROUP BY city`, [since, ...WATCH_CITIES])).map((r) => [r.city, r.n]));
+    AND city IN (${names.map(() => "?").join(", ")}) GROUP BY city`, [since, ...names])).map((r) => [r.city, r.n]));
   const state = readState();
   const picked = onlyCity ? [cities[onlyCity]].filter(Boolean) : pickCities(cities, newByCity, state);
   const out = { date, cities: {}, inserted: 0 };
@@ -325,6 +353,7 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
     let lookups = 0;
     for (const c of withPhoto) {
       if (stat.exact >= MAX_PER_CITY) break;
+      if (!c.address && city.countryCode === "KR") c.address = await kakaoKeyword(c, city).catch(() => "");
       if (!c.address && lookups < MAX_REVERSE_PER_CITY) { lookups++; c.address = await reverse(c, city).catch(() => ""); }
       if (!c.address) c.address = wikidataAddress(streets[wikidataId(c)], city) || await kakaoReverse(c, city).catch(() => "");
       if (!c.address) continue;
