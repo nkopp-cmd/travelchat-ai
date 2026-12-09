@@ -218,6 +218,10 @@
    "type": "secret_text"
   },
   {
+   "name": "SPOT_ROOM",
+   "type": "durable_object_namespace"
+  },
+  {
    "name": "STORY_MEDIA_R2",
    "type": "r2_bucket"
   },

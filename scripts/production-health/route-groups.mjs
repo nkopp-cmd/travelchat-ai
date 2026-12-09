@@ -81,6 +81,7 @@ const routes = [
   "/api/recommendations",
   "/api/spots/[id]/photos",
   "/api/spots/[id]/reviews",
+  "/api/spots/[id]/room",
   "/api/spots/[id]/reviews/[reviewId]",
   "/api/spots/[id]/reviews/[reviewId]/helpful",
   "/api/spots/pins",

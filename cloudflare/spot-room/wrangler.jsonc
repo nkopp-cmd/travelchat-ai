@@ -1,0 +1,16 @@
+{
+  // Spot room broadcast hub (item 4 of shared/plans/localley-spot-live-community.md). Deployed with
+  // `wrangler deploy --config cloudflare/spot-room/wrangler.jsonc` (a Durable Object class migration cannot ship
+  // through `versions upload`, which the app release lane uses). The app Worker binds SPOT_ROOM to this script.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "localley-spot-room",
+  "main": "worker.ts",
+  "account_id": "664f242340bcec2f32daaeee15f58bde",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "durable_objects": { "bindings": [{ "name": "SPOT_ROOM", "class_name": "SpotRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SpotRoom"] }],
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 }
+}

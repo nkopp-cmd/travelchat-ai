@@ -18,13 +18,14 @@ import { loadCriticalCss, withCriticalCss } from "./critical-css";
 import { withHostRobots } from "./robots-host";
 import { signedOutRedirect } from "./signed-out-redirect";
 import { versionResponse } from "./version-route";
+import { spotRoomSocket, type SpotRoomEnv } from "./spot-room-route";
 import { runScheduledRoute, type ScheduledController, type ScheduledEnv } from "./cron-routes";
 
 interface WorkerExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
 }
 
-interface FetchEnv {
+interface FetchEnv extends SpotRoomEnv {
   CF_VERSION_METADATA?: { id: string };
   BUILD_SHA?: string;
   ASSETS?: { fetch(request: Request): Promise<Response> };
@@ -32,6 +33,8 @@ interface FetchEnv {
 
 const worker = {
   async fetch(request: Request, env: FetchEnv, ctx: WorkerExecutionContext) {
+    const room = await spotRoomSocket(request, env);
+    if (room) return room;
     const version = versionResponse(request, env.BUILD_SHA);
     if (version) return withHostRobots(request, version);
     const redirect = signedOutRedirect(request);

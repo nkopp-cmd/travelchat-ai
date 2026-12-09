@@ -91,6 +91,17 @@ async function deployCacheFront(originVersion) {
   console.log(`[release] cache front ${id} uses origin version ${originVersion}`);
 }
 
+// The spot room Durable Object lives in its own Worker (a DO class migration cannot ship through `versions upload`).
+// Deploy it first: the app version's SPOT_ROOM binding needs the class to exist. It is idempotent (tag v1 applies once).
+async function deploySpotRoom() {
+  const env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT };
+  const result = await uploadWithRetry(() => run([
+    "node", "node_modules/wrangler/bin/wrangler.js", "deploy", "--config", "cloudflare/spot-room/wrangler.jsonc",
+  ], { env, capture: true }));
+  if (result.status !== 0) fail(`spot room deploy failed (exit ${result.status}): ${uploadFailure(result)}`);
+  console.log("[release] spot room Worker deployed");
+}
+
 if (!/^[0-9a-f]{40}$/.test(sha)) fail("release sha missing or invalid");
 const versionJson = JSON.stringify({ sha });
 
@@ -148,6 +159,7 @@ if (stage === "deploy") {
   const before = await activeVersions();
   if (before.length !== 1 || before[0].percentage !== 100) fail("production is not on one version at 100 %; refusing");
   writeFileSync(path.join(STATE, "previous.json"), JSON.stringify(before[0]));
+  await deploySpotRoom();
 
   const env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT };
   const upload = await uploadWithRetry(() => run(["node", "node_modules/@opennextjs/cloudflare/dist/cli/index.js", "upload", "--env", "production",
