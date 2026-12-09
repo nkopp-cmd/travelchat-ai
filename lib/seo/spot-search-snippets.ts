@@ -33,6 +33,144 @@ const snippets = new Map<string, SpotSearchSnippet>([
         answer: "Go in the morning, when the stalls are busiest. Allow about one hour to walk the old lanes and cross the canal to the newer market." },
     ],
   }],
+  // SEO refresh 2026-12-09 (QB1): Singapore spot pages at GSC pos 7.9-11.2 (2026-11-10..12-08) with the generic title.
+  ["39d9136c-ffc7-487b-a4c1-16ba59972f58", {
+    title: "Bedok Mall, Singapore: MRT Link, Hours and Tips",
+    description: "Bedok Mall sits in Bedok Town Centre with a direct link to Bedok MRT and the bus interchange. Four floors, open daily 10am-10pm. Plan one to two hours.",
+    faq: [
+      { question: "How do I get to Bedok Mall?",
+        answer: "Take the East-West Line to Bedok MRT. The station links directly to Bedok Mall, and the mall also has an integrated bus interchange." },
+      { question: "What are Bedok Mall opening hours?",
+        answer: "Bedok Mall is open daily from 10am to 10pm. Use the digital directories between B2 and L1 to find shops across its four floors." },
+    ],
+  }],
+  ["151e1445-1a0e-4ac8-9253-c420dd3f3ce3", {
+    title: "Pioneer Mall, Jurong West: Shops and Tips",
+    description: "Pioneer Mall is a small neighbourhood mall in Jurong West with groceries, personal care and learning centres. Plan 30-45 minutes; Jurong Point is 910 m.",
+    faq: [
+      { question: "What is at Pioneer Mall?",
+        answer: "Pioneer Mall is a small neighbourhood mall in Jurong West with groceries, personal care shops and learning centres. Watsons is at #01-09/10 and opens 10am-10pm." },
+      { question: "What is near Pioneer Mall?",
+        answer: "Jurong West Sports Centre and Pioneer Polyclinic are close by. For a bigger mall, Jurong Point is about 910 m away." },
+    ],
+  }],
+  ["92e6e01e-7fab-4229-8ef3-078a31b4e03f", {
+    title: "Clementi Mall, Singapore: Food Court and MRT Guide",
+    description: "Clementi Mall sits on top of Clementi MRT with the bus interchange below. Eat at Hawkers' Street on level 4, mains S$6-8. Avoid noon; plan about 1 hour.",
+    faq: [
+      { question: "Where is the food court in Clementi Mall?",
+        answer: "Hawkers' Street food court is on level 4. Its 16 stalls include Jason Penang Cuisine, LiXin Teochew fish ball noodles and Koung's Wan Tan Mee, with mains at S$6-8." },
+      { question: "How do I get to Clementi Mall?",
+        answer: "Take the East-West Line to Clementi MRT. The mall sits on top of the station, and the bus interchange is on the ground floor." },
+      { question: "Is there a library in Clementi Mall?",
+        answer: "Yes. Clementi Public Library is inside the mall and opens 11am-9pm. The mall is also near NUS." },
+    ],
+  }],
+  ["68ef887f-e16b-467d-a0c5-a97cdbc6702f", {
+    title: "Chestnut Nature Park, Singapore: Trails and Car Park",
+    description: "Chestnut Nature Park, off Chestnut Avenue, has separate hiker and 8.2 km mountain-bike trails and a pump track by the car park. Free. Go early morning.",
+    faq: [
+      { question: "How long is the Chestnut Nature Park bike trail?",
+        answer: "The mountain-bike trail is 8.2 km with a north loop and a south loop, rated from easy to extremely difficult. Hikers use their own separate trails." },
+      { question: "Where is the Chestnut Nature Park car park?",
+        answer: "The park is off Chestnut Avenue. A pump track sits next to the car park, so start there for the bike loops." },
+      { question: "Is Chestnut Nature Park free?",
+        answer: "Yes, entry is free. Go early in the morning, plan about two hours, and check NParks for trail closures before you go." },
+    ],
+  }],
+  ["60e438cc-3c59-4c3b-bcb1-e3df9d7cdb4d", {
+    title: "Clementi 448 Market & Food Centre: What to Eat",
+    description: "Clementi 448 Market & Food Centre at Block 448 Clementi Ave 3 reopened 29 June 2026. Eat at Song Fish Soup (Bib Gourmand 2024). Go for breakfast.",
+    faq: [
+      { question: "What should I eat at Clementi 448 Market?",
+        answer: "Try Song Fish Soup at #01-38, a Michelin Bib Gourmand 2024 pick. Also try Fried Carrot Cake (#01-45), Boon Kee Wanton Noodle (#01-40), Fong's Rojak (#01-49) and Kian Seng Lor Mee." },
+      { question: "Is Clementi 448 Market open after the renovation?",
+        answer: "Yes. The food centre reopened on 29 June 2026 after renovation. It has about 51 food stalls and 92 market stalls." },
+      { question: "Where is Clementi 448 Market?",
+        answer: "It is at Block 448 Clementi Ave 3, near Clementi MRT. Go for breakfast or an early lunch and plan about one hour." },
+    ],
+  }],
+  ["4786861e-d5d8-45a6-80b0-73d968f8a1a8", {
+    title: "AMK Hub (Ang Mo Kio Hub): Food Court and Cinema",
+    description: "AMK Hub at 53 Ang Mo Kio Ave 3 has a Kopitiam food court on Level 3 and a cinema on Level 4. Open 10am-10pm. Go mid-afternoon; plan one to two hours.",
+    faq: [
+      { question: "Where is the food court in AMK Hub?",
+        answer: "The Kopitiam food court is on Level 3 of AMK Hub; it was formerly Foodfare. The cinema is one floor up on Level 4." },
+      { question: "What are AMK Hub opening hours?",
+        answer: "AMK Hub at 53 Ang Mo Kio Ave 3 is open 10am-10pm. Go in the mid-afternoon to avoid the busiest times." },
+    ],
+  }],
+  ["4f78a93f-83cf-4f85-a8bb-8f51c672223b", {
+    title: "Haig Road Market & Food Centre: Putu Piring Guide",
+    description: "Haig Road Market & Food Centre at 14 Haig Road is home to Haig Road Putu Piring, seen on Netflix Street Food: Asia. About S$2-5 a pack. Go in the morning.",
+    faq: [
+      { question: "What is Haig Road Putu Piring?",
+        answer: "Putu piring is a steamed rice-flour cake filled with gula melaka and served with coconut and pandan. The traditional Haig Road stall was featured in Netflix Street Food: Asia; a pack costs about S$2-5." },
+      { question: "What else can I eat at Haig Road Food Centre?",
+        answer: "Try kolo mee, claypot rice and kueh. The food centre is at 14 Haig Road; go in the morning and plan about one hour." },
+    ],
+  }],
+  // SEO refresh 2026-12-09 (QB3): next spot pages with impressions (pos 14-27, 2026-11-10..12-08) and the generic title.
+  ["7662a412-8cc4-4d5c-a17c-080743b97313", {
+    title: "Gillman Barracks, Singapore: Art Galleries Guide",
+    description: "Gillman Barracks is a cluster of contemporary art galleries in former colonial barracks at 9 Lock Road. Most open Tue-Sat 11am-7pm; avoid Mondays.",
+    faq: [
+      { question: "What is Gillman Barracks?",
+        answer: "Gillman Barracks is a cluster of contemporary art galleries in former colonial military barracks at 9 Lock Road, Singapore. Restaurants sit among the galleries, so you can add a meal." },
+      { question: "What are Gillman Barracks opening hours?",
+        answer: "Each gallery sets its own hours. Many open Tuesday to Saturday from 11am to 7pm, with shorter Sunday hours, and most close on Mondays. Check each gallery before you go." },
+      { question: "How do I get to Gillman Barracks?",
+        answer: "Labrador Park MRT station is not far away. Plan 1.5 to 2 hours to walk between galleries along Lock Road and Malan Road." },
+    ],
+  }],
+  ["a5c1cd14-edbc-4002-8df1-0346eda5db69", {
+    title: "Ang Mo Kio Town Garden West: Park Walk Guide",
+    description: "Ang Mo Kio Town Garden West is a hilly 20-hectare park on Ang Mo Kio Avenue 6 with a 120-step staircase and butterflies. Free. Go in the morning.",
+    faq: [
+      { question: "What is there to do at Ang Mo Kio Town Garden West?",
+        answer: "Climb the 120-step staircase to the hilltop plaza, walk or jog the hilly paths and look for butterflies. The park also sits on the Central Urban Loop park connector." },
+      { question: "Where is Ang Mo Kio Town Garden West?",
+        answer: "It is on Ang Mo Kio Avenue 6, opposite Ang Mo Kio Town Library. Ang Mo Kio Hub is about 840 m away." },
+      { question: "Is Ang Mo Kio Town Garden West open during construction?",
+        answer: "North-South Corridor construction is happening near the park, but NParks says the park stays open. Check NParks for current notices before you go." },
+    ],
+  }],
+  ["5fb16bb3-eb18-4348-b084-7deda7e09493", {
+    title: "Jin Feng Lu Rou Fan, Taipei: Braised Pork Rice Guide",
+    description: "Jin Feng Lu Rou Fan serves braised pork rice at 10 Roosevelt Road Section 1, near Chiang Kai-shek Memorial Hall MRT. Lunch queues move fast; bring cash.",
+    faq: [
+      { question: "What should I order at Jin Feng Lu Rou Fan?",
+        answer: "Order lu rou fan, braised pork over rice. Small bowls are cheap, so pick a small one and try more than one dish." },
+      { question: "Where is Jin Feng Lu Rou Fan?",
+        answer: "The shop is at 10 Roosevelt Road Section 1 in Taipei, near Chiang Kai-shek Memorial Hall MRT. Nanmen Market is about 50 m away." },
+      { question: "How long is the queue at Jin Feng Lu Rou Fan?",
+        answer: "The queue is long at lunch but moves quickly. A meal takes about 30-45 minutes including the line; come outside the lunch rush for a shorter wait." },
+    ],
+  }],
+  ["b4f284c2-df77-4744-a6de-79aec7b582e5", {
+    title: "Tim Ho Wan, Hong Kong: Dim Sum Guide and What to Order",
+    description: "Tim Ho Wan is the cheap Hong Kong dim sum chain that started in Mong Kok in 2009. Order the baked BBQ pork bun first; come off-peak for a short queue.",
+    faq: [
+      { question: "What should I order at Tim Ho Wan?",
+        answer: "Order the baked BBQ pork bun first: a crisp, crumbly top over sweet, sticky pork. Then add a few steamed dim sum baskets and share them with the table." },
+      { question: "Does Tim Ho Wan have a Michelin star?",
+        answer: "Tim Ho Wan earned a Michelin star around 2010. Sources disagree on which branches hold a star today, so check the current Michelin Guide listing before you pick a branch." },
+      { question: "Where is Tim Ho Wan in Sham Shui Po?",
+        answer: "The Sham Shui Po branch is at G/F, 9-11 Fuk Wing Street. Expect a queue at busy branches, come at an off-peak hour and plan about an hour." },
+    ],
+  }],
+  ["85e9f222-6a4f-4a74-b68a-a087c8f0f7c1", {
+    title: "Soi Rambuttri, Bangkok: Bars and Food Near Khao San",
+    description: "Soi Rambuttri is a lantern-lit lane beside Khao San Road with bars, street food and foot massage, but calmer. Go after dark; beer from about 100 baht.",
+    faq: [
+      { question: "What is Soi Rambuttri?",
+        answer: "Soi Rambuttri is a horseshoe-shaped lane right beside Khao San Road in Banglamphu. It has the same guesthouses, bars and food stalls, but it feels calmer, with paper lanterns at night." },
+      { question: "Where should I eat on Soi Rambuttri?",
+        answer: "Food runs from street carts to sit-down restaurants, with grills, Thai-Lao places and vegetarian-friendly spots. Bombay Blues, toward Chao Fah Road, is a favourite for Indian food." },
+      { question: "When is the best time to visit Soi Rambuttri?",
+        answer: "Go in the evening after dark and allow about an hour for the loop, longer for a meal. Check happy-hour times before you sit down; beer and shots start at about 100 baht." },
+    ],
+  }],
 ]);
 
 export function spotSearchSnippet(id: string): SpotSearchSnippet | undefined {

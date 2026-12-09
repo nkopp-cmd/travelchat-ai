@@ -32,6 +32,36 @@ describe("spot search snippets", () => {
       expect(s.description.length).toBeLessThanOrEqual(160);
     }
   });
+  it("QB1+QB3: spot snippets name the spot, fit the limits and keep FAQ answers clean", () => {
+    const sg: [string, string][] = [
+      ["39d9136c-ffc7-487b-a4c1-16ba59972f58", "bedok mall"],
+      ["151e1445-1a0e-4ac8-9253-c420dd3f3ce3", "pioneer mall"],
+      ["92e6e01e-7fab-4229-8ef3-078a31b4e03f", "clementi mall"],
+      ["68ef887f-e16b-467d-a0c5-a97cdbc6702f", "chestnut nature park"],
+      ["60e438cc-3c59-4c3b-bcb1-e3df9d7cdb4d", "clementi 448"],
+      ["4786861e-d5d8-45a6-80b0-73d968f8a1a8", "amk hub"],
+      ["4f78a93f-83cf-4f85-a8bb-8f51c672223b", "haig road"],
+      // QB3
+      ["7662a412-8cc4-4d5c-a17c-080743b97313", "gillman barracks"],
+      ["a5c1cd14-edbc-4002-8df1-0346eda5db69", "ang mo kio town garden west"],
+      ["5fb16bb3-eb18-4348-b084-7deda7e09493", "jin feng lu rou fan"],
+      ["b4f284c2-df77-4744-a6de-79aec7b582e5", "tim ho wan"],
+      ["85e9f222-6a4f-4a74-b68a-a087c8f0f7c1", "soi rambuttri"],
+    ];
+    for (const [id, name] of sg) {
+      const s = spotSearchSnippet(id)!;
+      expect(s.title.length).toBeLessThanOrEqual(60);
+      expect(s.title.toLowerCase()).toContain(name);
+      expect(s.description.length).toBeGreaterThanOrEqual(140);
+      expect(s.description.length).toBeLessThanOrEqual(155);
+      expect(s.description.toLowerCase()).toContain(name);
+      expect(s.faq!.length).toBeGreaterThanOrEqual(2);
+      for (const f of s.faq!) {
+        expect(f.answer.length).toBeGreaterThan(40);
+        expect(bannedPhrases(`${s.title} ${s.description} ${f.question} ${f.answer}`)).toEqual([]);
+      }
+    }
+  });
   it("returns nothing for an unknown spot", () => {
     expect(spotSearchSnippet("00000000-0000-0000-0000-000000000000")).toBeUndefined();
   });
