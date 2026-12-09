@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -496,4 +496,19 @@ test("QJ1: the Worker log week is read in 1-day slices, retried once, merged; a 
   assert.equal(new Set(events.map((e) => e.from)).size, 7);
   assert.equal(await sliceEvents(async (from) => (from === now - 3 * DAY ? null : []), now), null);
   assert.deepEqual(await sliceEvents(async () => [], now), []);
+});
+
+test("QK1: money page loads 7d split by referrer (site, out, direct); dev hosts, other pages and queries handled", () => {
+  const row = (requestPath, refererHost, count) => ({ count, dimensions: { requestPath, refererHost } });
+  const rows = [
+    row("/pricing", "localley.io", 3), row("/pricing?limit=planner", "www.localley.io", 2), row("/pricing/", "", 1),
+    row("/pricing", "google.com", 2), row("/pricing", "abc.pages.dev", 9), row("/pricing", "100.124.34.110", 4),
+    row("/sign-up", "localley.io", 5), row("/sign-up", "chatgpt.com", 1), row("/sign-in", "", 2),
+    row("/itineraries/preview", "localley.io", 1), row("/newsletter", "bing.com", 1),
+    row("/spots/abc", "google.com", 7), row("/pricing-old", "localley.io", 4),
+  ];
+  assert.equal(moneyPagesNote(rows), "/pricing 8 (site 5, out 2, direct 1), /sign-up 6 (site 5, out 1, direct 0), "
+    + "/sign-in 2 (site 0, out 0, direct 2), /itineraries/preview 1 (site 1, out 0, direct 0), /newsletter 1 (site 0, out 1, direct 0)");
+  assert.equal(moneyPagesNote([]), "unknown (RUM empty)");
+  assert.equal(moneyPagesNote(null), "unknown");
 });
