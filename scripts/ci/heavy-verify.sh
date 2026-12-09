@@ -174,6 +174,8 @@ VITEST_FILES=(
   __tests__/cloudflare-spot-room-do.test.ts
   __tests__/components/spot-room.test.tsx
   __tests__/api/spot-here-now.test.ts
+  __tests__/api/ugc-routes.test.ts
+  __tests__/lib/ugc-safety.test.ts
   __tests__/lib/driver-card.test.ts
   __tests__/components/spot-activities.test.tsx
   __tests__/components/lazy-review-list.test.tsx
@@ -730,6 +732,13 @@ ESLINT_FILES=(
   "app/api/spots/[id]/here-now/route.ts"
   __tests__/api/spot-here-now.test.ts
   __tests__/components/spot-here-now.test.tsx
+  lib/ugc/rules.ts
+  lib/ugc/photos.ts
+  lib/ugc/reports.ts
+  app/api/ugc/report/route.ts
+  "app/api/ugc/media/[...key]/route.ts"
+  __tests__/api/ugc-routes.test.ts
+  __tests__/lib/ugc-safety.test.ts
   __tests__/components/spot-live-location.test.tsx
   app/api/spots/near/route.ts
   app/api/spots/[id]/room/route.ts
