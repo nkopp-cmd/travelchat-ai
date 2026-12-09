@@ -178,6 +178,8 @@ VITEST_FILES=(
   __tests__/api/spot-here-now.test.ts
   __tests__/api/ugc-routes.test.ts
   __tests__/lib/ugc-safety.test.ts
+  __tests__/lib/ugc-draft.test.ts
+  __tests__/components/review-form-signup.test.tsx
   __tests__/lib/driver-card.test.ts
   __tests__/components/spot-activities.test.tsx
   __tests__/components/lazy-review-list.test.tsx
@@ -741,6 +743,9 @@ ESLINT_FILES=(
   lib/ugc/rules.ts
   lib/ugc/photos.ts
   lib/ugc/reports.ts
+  lib/ugc/draft.ts
+  __tests__/lib/ugc-draft.test.ts
+  __tests__/components/review-form-signup.test.tsx
   app/api/ugc/report/route.ts
   "app/api/ugc/media/[...key]/route.ts"
   __tests__/api/ugc-routes.test.ts

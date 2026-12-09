@@ -232,6 +232,8 @@ on:
       - 'app/api/ugc/**'
       - '__tests__/api/ugc-routes.test.ts'
       - '__tests__/lib/ugc-safety.test.ts'
+      - '__tests__/lib/ugc-draft.test.ts'
+      - '__tests__/components/review-form-signup.test.tsx'
       - 'app/api/help/**'
       - 'app/community/**'
       - 'lib/community/**'

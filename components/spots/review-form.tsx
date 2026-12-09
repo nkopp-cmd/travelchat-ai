@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { reviewCandidateSuffix } from "@/lib/app-data/review-candidate-url";
 import { PhotoPicker } from "@/components/ugc/photo-picker";
+import { currentPagePath, signUpGateHref } from "@/lib/auth/gate-href";
+import { saveDraft, takeDraft } from "@/lib/ugc/draft";
 
 const REVIEW_PHOTOS_MAX = 6;
 import { REVIEW_TEXT_MAX, REVIEW_TEXT_MIN, reviewText } from "@/lib/spots/review-rules";
@@ -37,16 +40,23 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
 
     const [photos, setPhotos] = useState<File[]>([]);
     const isEditing = !!existingReview;
+    const [needsSignUp, setNeedsSignUp] = useState(false);
+
+    // Push QE1: restore the review a signed-out visitor wrote before sign-up.
+    useEffect(() => {
+        if (isEditing) return;
+        const kept = takeDraft("review", spotId);
+        if (!kept) return;
+        setComment(kept.text);
+        if (kept.rating) setRating(kept.rating);
+    }, [spotId, isEditing]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         if (!isSignedIn) {
-            toast({
-                title: "Sign in required",
-                description: "Please sign in to leave a review",
-                variant: "destructive",
-            });
+            saveDraft("review", spotId, { text: comment, rating });
+            setNeedsSignUp(true);
             return;
         }
 
@@ -208,6 +218,15 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
                     </div>
 
                     <PhotoPicker id={`review-photos-${spotId}`} files={photos} onChange={setPhotos} max={REVIEW_PHOTOS_MAX} />
+
+                    {needsSignUp && (
+                        <p data-testid="review-signup" className="rounded-lg bg-surface p-3 text-sm">
+                            Your review is saved on this device.{" "}
+                            <Link href={signUpGateHref(currentPagePath())} className="font-semibold text-primary underline underline-offset-2">
+                                Sign up to post your review
+                            </Link>
+                        </p>
+                    )}
 
                     {/* Submit */}
                     <Button

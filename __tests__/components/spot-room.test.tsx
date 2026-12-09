@@ -60,7 +60,13 @@ describe("SpotRoom", () => {
         fetchMock.mockImplementation(async () => json(401, { error: "Sign in to post" }));
         fireEvent.change(screen.getByTestId("spot-room-input"), { target: { value: "again" } });
         fireEvent.click(screen.getByTestId("spot-room-send"));
-        expect((await screen.findByTestId("spot-room-signin")).textContent).toContain("Sign in to join the chat");
+        expect((await screen.findByTestId("spot-room-signin")).textContent).toContain("Sign up to send your message");
+        // Push QE1: the typed text survives sign-up and comes back once.
+        cleanup();
+        fetchMock.mockImplementation(async () => json(200, { status: "ok", messages: [MSG] }));
+        render(<SpotRoom spotId={A} />);
+        expect(((await screen.findByTestId("spot-room-input")) as HTMLTextAreaElement).value).toBe("again");
+        expect(window.localStorage.getItem(`ll-draft:room:${A}`)).toBeNull();
     });
 
     it("stops reconnecting after MAX_RECONNECTS closes", async () => {
