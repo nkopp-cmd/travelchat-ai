@@ -42,7 +42,7 @@ export const DISCOVER_DAYS = 7;
 export const MAX_MISSES = 2; // a creator who never named the city in MAX_MISSES listings is dropped
 export const MAX_LISTINGS = 260; // yt-dlp creator listings per run
 export const LIST_CHUNK = 20;
-export const MAX_POI_FETCHES = 150;
+export const MAX_POI_FETCHES = 400; // first real run (2026-12-09) spent 150 on low-view posts of two cities
 export const MIN_VIEWS = 500; // below this a post is noise, not a trend signal (Apify sorted by most liked)
 export const YOUTUBE_RESULTS = 12;
 export const MAX_CONTENT_TEXT = 4000;
@@ -376,8 +376,8 @@ export async function run({ apply = false, city: onlyCity = null, rediscover = f
       out.tiktok.videosSeen += entries.length;
       scoreCreator(pool, h, entries.some((e) => namesCity(e.description || e.title, city)), today);
       for (const e of entries) {
-        // Only this week's videos; the location tag can name the city when the caption does not.
-        if (!(Number(e.timestamp) > 0 && inWeek(new Date(e.timestamp * 1000).toISOString(), weekStart))) continue;
+        // Only this week's videos with enough views; the location tag can name the city when the caption does not.
+        if (!(Number(e.timestamp) > 0 && inWeek(new Date(e.timestamp * 1000).toISOString(), weekStart)) || count(e.view_count) < MIN_VIEWS) continue;
         let poi = null;
         if (poiFetches < MAX_POI_FETCHES) {
           poiFetches++;
