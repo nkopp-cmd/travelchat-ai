@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 // Public, static and edge-cached (cloudflare/opennext/edge-html-cache.ts). No account data.
 export const dynamic = "force-static";
 
-const CONTACT = "nkopp@my-goodlife.com";
+const CONTACT = "hello@localley.io";
 
 export default function TermsPage() {
   return (
