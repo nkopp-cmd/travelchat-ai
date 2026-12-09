@@ -173,7 +173,7 @@ const snippets = new Map<string, SpotSearchSnippet>([
   }],
   // Push QC2 (2026-12-09): next 5 spot pages with GSC impressions; facts only from the live page.
   ["0e6ea773-043c-4dc5-bb33-774383212d53", {
-    title: "Bedok Reservoir Park, Singapore: 4.3 km Loop and Kayaking",
+    title: "Bedok Reservoir Park, Singapore: 4.3 km Loop, Kayaks",
     description: "Bedok Reservoir Park has a 4.3 km loop by the water, open 24 hours and 200 m from Bedok Reservoir MRT. Go early in the morning; bring water and a hat.",
     faq: [
       { question: "How long is the loop at Bedok Reservoir Park?",
@@ -197,7 +197,7 @@ const snippets = new Map<string, SpotSearchSnippet>([
     ],
   }],
   ["39ae8bb8-6273-4f75-9ade-88b57d950822", {
-    title: "Redhill Market, Singapore: Pork Porridge and Kaya Toast",
+    title: "Redhill Market, Singapore: Pork Porridge, Kaya Toast",
     description: "Redhill Market at 85 Redhill Lane is a quiet hawker centre for breakfast. Redhill Pork Porridge (#01-46) opens at 6am; 108 Cafe serves kaya toast.",
     faq: [
       { question: "What should I eat at Redhill Market?",
@@ -209,7 +209,7 @@ const snippets = new Map<string, SpotSearchSnippet>([
     ],
   }],
   ["45dc723e-71b7-44bc-bc85-efcd35debf10", {
-    title: "Tampines Central Park, Singapore: Walks, Events and Tips",
+    title: "Tampines Central Park, Singapore: Walks and Events",
     description: "Tampines Central Park is a big green space in Tampines town with jogging paths, a Ng Eng Teng sculpture and community events. Go early or late.",
     faq: [
       { question: "What can you do at Tampines Central Park?",
@@ -233,6 +233,11 @@ const snippets = new Map<string, SpotSearchSnippet>([
     ],
   }],
 ]);
+
+/** Every spot id with a hand-written snippet (tests check the limits for all of them). */
+export function spotSearchSnippetIds(): string[] {
+  return [...snippets.keys()];
+}
 
 export function spotSearchSnippet(id: string): SpotSearchSnippet | undefined {
   return snippets.get(id);

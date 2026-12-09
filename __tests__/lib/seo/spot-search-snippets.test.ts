@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spotSearchSnippet } from "@/lib/seo/spot-search-snippets";
+import { spotSearchSnippet, spotSearchSnippetIds } from "@/lib/seo/spot-search-snippets";
 import { bannedPhrases } from "@/lib/spots/guide";
 
 // shared/seo/ARTICLE.md: title <= 60, meta 140-155 with the answer, an FAQ line per query answered first.
@@ -24,6 +24,16 @@ describe("spot search snippets", () => {
     const s = spotSearchSnippet(MIN_BURI)!;
     expect(s.title.toLowerCase()).toContain("minburi");
     expect(s.faq!.some((f) => f.question.toLowerCase().includes("minburi market"))).toBe(true);
+  });
+  it("QI1: every entry fits 65 chars after pageMeta adds ' | Localley' (seo-check limit)", () => {
+    const ids = spotSearchSnippetIds();
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) {
+      const s = spotSearchSnippet(id)!;
+      expect(`${s.title} | Localley`.length, s.title).toBeLessThanOrEqual(65);
+      expect(s.description.length, s.title).toBeGreaterThanOrEqual(50);
+      expect(s.description.length, s.title).toBeLessThanOrEqual(160);
+    }
   });
   it("keeps titles and descriptions inside the snippet limits for every entry", () => {
     for (const id of [MIN_BURI, "5558e39d-7b2d-4a94-a819-e0993022637d", "5c9d082a-2a4c-45ba-a8ea-fbf860cb0194", "1bd9ec9e-8f7f-4ebc-ba54-9451db55ed3f"]) {
