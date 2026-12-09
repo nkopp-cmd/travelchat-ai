@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { currentPagePath, signUpGateHref } from "@/lib/auth/gate-href";
 import { PhotoGrid, type PhotoView } from "@/components/ugc/photo-grid";
 import { PhotoPicker } from "@/components/ugc/photo-picker";
 import { ReportButton } from "@/components/ugc/report-button";
 import { saveDraft, takeDraft } from "@/lib/ugc/draft";
+import { createTurnstileField } from "@/lib/turnstile-client";
 
 // Spot room chat (item 4). One GET for the last 50 messages, then a read-only WebSocket to the spot's Durable
 // Object for new ones. Reconnects with backoff, at most MAX_RECONNECTS times per page view, then stays on the
@@ -48,6 +49,8 @@ export function SpotRoom({ spotId }: { spotId: string }) {
     const [error, setError] = useState<string | null>(null);
     const [needsSignIn, setNeedsSignIn] = useState(false);
     const valid = SPOT_ID.test(spotId);
+    const human = useRef(createTurnstileField("spot-chat"));
+    const humanBox = useRef<HTMLDivElement>(null);
 
     const load = useCallback(async (signal?: AbortSignal) => {
         const response = await fetch(`/api/spots/${spotId}/room`, { signal, cache: "no-store" });
@@ -108,13 +111,16 @@ export function SpotRoom({ spotId }: { spotId: string }) {
         setSending(true);
         setError(null);
         try {
+            const token = await human.current.token(humanBox.current);
             const response = await fetch(`/api/spots/${spotId}/room`, {
                 method: "POST",
+                ...(token ? { headers: { "X-Turnstile-Token": token } } : {}),
                 ...(photos.length ? { body: photoForm(body, photos) } : {
-                    headers: { "Content-Type": "application/json" },
+                    headers: { "Content-Type": "application/json", ...(token ? { "X-Turnstile-Token": token } : {}) },
                     body: JSON.stringify({ body }),
                 }),
             });
+            human.current.reset();
             if (response.status === 401) { saveDraft("room", spotId, { text: draft }); setNeedsSignIn(true); return; }
             const data = await response.json().catch(() => ({})) as { status?: string; message?: RoomMessage; error?: string };
             if (!response.ok || data.status !== "ok" || !data.message) {
@@ -158,7 +164,7 @@ export function SpotRoom({ spotId }: { spotId: string }) {
                     </Link>
                 )
                 : (
-                    <form onSubmit={send} className="space-y-2">
+                    <form onSubmit={send} onFocus={() => void human.current.start(humanBox.current)} className="space-y-2">
                         <div className="flex items-end gap-2">
                         <label className="sr-only" htmlFor={`room-${spotId}`}>Message</label>
                         <textarea id={`room-${spotId}`} data-testid="spot-room-input" value={draft} maxLength={1000} rows={2}
@@ -170,6 +176,7 @@ export function SpotRoom({ spotId }: { spotId: string }) {
                         </button>
                         </div>
                         <PhotoPicker id={`room-photos-${spotId}`} files={photos} onChange={setPhotos} max={ROOM_PHOTOS_MAX} />
+                        <div ref={humanBox} data-testid="spot-room-turnstile" className="empty:hidden" />
                     </form>
                 )}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

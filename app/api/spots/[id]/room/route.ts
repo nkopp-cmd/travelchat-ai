@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth/server";
 import { deleteUgcPhotos } from "@/lib/ugc/photos";
 import { broadcastRoomMessage } from "@/lib/spots/room-broadcast";
 import { authorName, isMissingTable, listRoom, postRoomMessage, validSpotId, ROOM_PHOTOS_MAX, type RoomDb } from "@/lib/spots/room";
+import { clientIp, verifyTurnstile } from "@/lib/turnstile";
 import { readPhotoForm, storePhotoSet } from "@/lib/ugc/upload";
 
 // Spot room (item 4). GET = the last 50 visible messages (public, read-only). POST = one message (session, same
@@ -36,6 +37,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!origin || origin !== request.nextUrl.origin) return NextResponse.json({ error: "Forbidden" }, { status: 403, headers });
     const user = await currentUser(request.headers);
     if (!user) return NextResponse.json({ error: "Sign in to post" }, { status: 401, headers });
+    // Push N3: one Turnstile token per post in X-Turnstile-Token (off while TURNSTILE_SECRET_KEY is unset).
+    const human = await verifyTurnstile(request.headers.get("x-turnstile-token"), { action: "spot-chat", ip: clientIp(request.headers) });
+    if (human === "missing" || human === "failed") return NextResponse.json({ error: "Check failed. Wait a moment and send again." }, { status: 403, headers });
     const form = await readPhotoForm(request, ROOM_PHOTOS_MAX);
     if ("error" in form) return NextResponse.json({ error: form.error }, { status: 400, headers });
     const db = database();

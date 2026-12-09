@@ -25,7 +25,12 @@ describe("LocalleySignup", () => {
     expect(html).toContain('name="city" value="seoul"');
     expect(html).toMatch(/<div aria-hidden="true"[^>]*><label[^>]*>Website<\/label><input[^>]*tabindex="-1"[^>]*name="website"/);
     expect(html).toContain('href="/privacy"');
-    expect(html).not.toMatch(/<script|seoul-living|nilsgroove/i);
+    expect(html).not.toMatch(/seoul-living|nilsgroove/i);
+    // Push N3: the only script is the inline Turnstile loader (api.js loads on first focus, never at page load).
+    expect(html.match(/<script/g)).toHaveLength(1);
+    expect(html).not.toMatch(/<script[^>]*src=/);
+    expect(html).toContain('data-turnstile=""');
+    expect(html).toContain('data-action="newsletter-signup"');
   });
 
   it("links the /newsletter page from every form except the one on that page (Push EK1)", () => {

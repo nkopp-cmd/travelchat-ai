@@ -99,6 +99,26 @@ describe("POST /api/newsletter/subscribe", () => {
   });
 });
 
+describe("subscribe Turnstile (push N3)", () => {
+  it("sends the retry page without a valid token once the secret exists, and stores nothing", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "s3cret");
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ success: false })));
+    vi.stubGlobal("fetch", fetcher);
+    try {
+      expect(where(await signup({ email: "t@example.com" }))).toBe("/newsletter/retry");
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(where(await signup({ email: "t@example.com", "cf-turnstile-response": "bad" }))).toBe("/newsletter/retry");
+      expect(row("t@example.com")).toBeUndefined();
+      expect(mocks.send).not.toHaveBeenCalled();
+      fetcher.mockResolvedValueOnce(new Response(JSON.stringify({ success: true, action: "newsletter-signup", hostname: "www.localley.io" })));
+      expect(where(await signup({ email: "t@example.com", "cf-turnstile-response": "good" }))).toBe("/newsletter/thanks");
+      expect(row("t@example.com")).toMatchObject({ status: "pending" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("confirm and unsubscribe routes", () => {
   async function pendingToken() {
     await signup({ email: "t@example.com" });

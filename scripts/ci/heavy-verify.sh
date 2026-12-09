@@ -173,6 +173,7 @@ VITEST_FILES=(
   __tests__/api/spot-room.test.ts
   __tests__/cloudflare-spot-room-do.test.ts
   __tests__/components/spot-room.test.tsx
+  __tests__/lib/turnstile.test.ts
   __tests__/api/spot-ugc-photos.test.ts
   __tests__/components/ugc-photo-report.test.tsx
   __tests__/api/spot-here-now.test.ts
@@ -758,6 +759,9 @@ ESLINT_FILES=(
   lib/spots/room-broadcast.ts
   components/spots/spot-room.tsx
   components/spots/lazy-spot-room.tsx
+  lib/turnstile.ts
+  lib/turnstile-client.ts
+  __tests__/lib/turnstile.test.ts
   cloudflare/opennext/spot-room-route.ts
   cloudflare/spot-room/worker.ts
   __tests__/api/spot-room.test.ts

@@ -216,6 +216,8 @@ on:
       - 'app/api/spots/[id]/room/**'
       - 'lib/spots/room*.ts'
       - 'components/spots/*spot-room.tsx'
+      - 'lib/turnstile*.ts'
+      - '__tests__/lib/turnstile.test.ts'
       - 'lib/spots/review-*.ts'
       - 'app/api/spots/*/reviews/**'
       - 'components/ugc/**'
