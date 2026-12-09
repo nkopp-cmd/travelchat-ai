@@ -110,6 +110,67 @@ const snippets = new Map<string, SpotSearchSnippet>([
         answer: "Try kolo mee, claypot rice and kueh. The food centre is at 14 Haig Road; go in the morning and plan about one hour." },
     ],
   }],
+  // SEO refresh 2026-12-09 (QB3): next spot pages with impressions (pos 14-27, 2026-11-10..12-08) and the generic title.
+  ["7662a412-8cc4-4d5c-a17c-080743b97313", {
+    title: "Gillman Barracks, Singapore: Art Galleries Guide",
+    description: "Gillman Barracks is a cluster of contemporary art galleries in former colonial barracks at 9 Lock Road. Most open Tue-Sat 11am-7pm; avoid Mondays.",
+    faq: [
+      { question: "What is Gillman Barracks?",
+        answer: "Gillman Barracks is a cluster of contemporary art galleries in former colonial military barracks at 9 Lock Road, Singapore. Restaurants sit among the galleries, so you can add a meal." },
+      { question: "What are Gillman Barracks opening hours?",
+        answer: "Each gallery sets its own hours. Many open Tuesday to Saturday from 11am to 7pm, with shorter Sunday hours, and most close on Mondays. Check each gallery before you go." },
+      { question: "How do I get to Gillman Barracks?",
+        answer: "Labrador Park MRT station is not far away. Plan 1.5 to 2 hours to walk between galleries along Lock Road and Malan Road." },
+    ],
+  }],
+  ["a5c1cd14-edbc-4002-8df1-0346eda5db69", {
+    title: "Ang Mo Kio Town Garden West: Park Walk Guide",
+    description: "Ang Mo Kio Town Garden West is a hilly 20-hectare park on Ang Mo Kio Avenue 6 with a 120-step staircase and butterflies. Free. Go in the morning.",
+    faq: [
+      { question: "What is there to do at Ang Mo Kio Town Garden West?",
+        answer: "Climb the 120-step staircase to the hilltop plaza, walk or jog the hilly paths and look for butterflies. The park also sits on the Central Urban Loop park connector." },
+      { question: "Where is Ang Mo Kio Town Garden West?",
+        answer: "It is on Ang Mo Kio Avenue 6, opposite Ang Mo Kio Town Library. Ang Mo Kio Hub is about 840 m away." },
+      { question: "Is Ang Mo Kio Town Garden West open during construction?",
+        answer: "North-South Corridor construction is happening near the park, but NParks says the park stays open. Check NParks for current notices before you go." },
+    ],
+  }],
+  ["5fb16bb3-eb18-4348-b084-7deda7e09493", {
+    title: "Jin Feng Lu Rou Fan, Taipei: Braised Pork Rice Guide",
+    description: "Jin Feng Lu Rou Fan serves braised pork rice at 10 Roosevelt Road Section 1, near Chiang Kai-shek Memorial Hall MRT. Lunch queues move fast; bring cash.",
+    faq: [
+      { question: "What should I order at Jin Feng Lu Rou Fan?",
+        answer: "Order lu rou fan, braised pork over rice. Small bowls are cheap, so pick a small one and try more than one dish." },
+      { question: "Where is Jin Feng Lu Rou Fan?",
+        answer: "The shop is at 10 Roosevelt Road Section 1 in Taipei, near Chiang Kai-shek Memorial Hall MRT. Nanmen Market is about 50 m away." },
+      { question: "How long is the queue at Jin Feng Lu Rou Fan?",
+        answer: "The queue is long at lunch but moves quickly. A meal takes about 30-45 minutes including the line; come outside the lunch rush for a shorter wait." },
+    ],
+  }],
+  ["b4f284c2-df77-4744-a6de-79aec7b582e5", {
+    title: "Tim Ho Wan, Hong Kong: Dim Sum Guide and What to Order",
+    description: "Tim Ho Wan is the cheap Hong Kong dim sum chain that started in Mong Kok in 2009. Order the baked BBQ pork bun first; come off-peak for a short queue.",
+    faq: [
+      { question: "What should I order at Tim Ho Wan?",
+        answer: "Order the baked BBQ pork bun first: a crisp, crumbly top over sweet, sticky pork. Then add a few steamed dim sum baskets and share them with the table." },
+      { question: "Does Tim Ho Wan have a Michelin star?",
+        answer: "Tim Ho Wan earned a Michelin star around 2010. Sources disagree on which branches hold a star today, so check the current Michelin Guide listing before you pick a branch." },
+      { question: "Where is Tim Ho Wan in Sham Shui Po?",
+        answer: "The Sham Shui Po branch is at G/F, 9-11 Fuk Wing Street. Expect a queue at busy branches, come at an off-peak hour and plan about an hour." },
+    ],
+  }],
+  ["85e9f222-6a4f-4a74-b68a-a087c8f0f7c1", {
+    title: "Soi Rambuttri, Bangkok: Bars and Food Near Khao San",
+    description: "Soi Rambuttri is a lantern-lit lane beside Khao San Road with bars, street food and foot massage, but calmer. Go after dark; beer from about 100 baht.",
+    faq: [
+      { question: "What is Soi Rambuttri?",
+        answer: "Soi Rambuttri is a horseshoe-shaped lane right beside Khao San Road in Banglamphu. It has the same guesthouses, bars and food stalls, but it feels calmer, with paper lanterns at night." },
+      { question: "Where should I eat on Soi Rambuttri?",
+        answer: "Food runs from street carts to sit-down restaurants, with grills, Thai-Lao places and vegetarian-friendly spots. Bombay Blues, toward Chao Fah Road, is a favourite for Indian food." },
+      { question: "When is the best time to visit Soi Rambuttri?",
+        answer: "Go in the evening after dark and allow about an hour for the loop, longer for a meal. Check happy-hour times before you sit down; beer and shots start at about 100 baht." },
+    ],
+  }],
 ]);
 
 export function spotSearchSnippet(id: string): SpotSearchSnippet | undefined {
