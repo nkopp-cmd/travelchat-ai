@@ -9,7 +9,7 @@ import { decodePinIndex, type DecodedPin, type PinIndex } from "@/lib/spots/pin-
 import type { PinSpot } from "./spot-pin-map";
 import { cn } from "@/lib/utils";
 import { Navigation } from "@/components/ui/icons";
-import { formatDistance, NEAR_RADIUS_KM } from "@/lib/spots/near";
+import { distanceMeters, formatDistance, NEAR_RADIUS_KM, type GeoPoint } from "@/lib/spots/near";
 import { TONE_ICONS } from "@/components/spots/category-tone";
 import { getDirectVenuePhotos } from "@/components/spots/venue-photo-provider";
 import { cardSpotPhotos, spotPhotoPinPath } from "@/lib/spots/own-photo";
@@ -73,7 +73,10 @@ export default function SpotsMap({ spots, pinQuery, footer, onClose, cities = []
     const locate = useLocate(useCallback(() => setSnap("half"), []));
     const nearMode = locate.status === "near";
     const listSpots = nearMode ? locate.spots : spots;
-    const user = useMemo(() => locate.point ? { ...locate.point, fix: locate.fix } : null, [locate.point, locate.fix]);
+    // The live (exact) position wins over the rounded session copy; both stay in this browser.
+    const here = locate.live ?? locate.point;
+    const user = useMemo(() => here ? { lat: here.lat, lng: here.lng, accuracy: locate.live?.accuracy, fix: locate.fix } : null,
+        [here, locate.live?.accuracy, locate.fix]);
     const pinnedSpots = useMemo(
         () => spots.filter((spot) => getSpotLocationConfidence(spot.location).usableCoordinates),
         [spots]
@@ -231,7 +234,7 @@ export default function SpotsMap({ spots, pinQuery, footer, onClose, cities = []
                                         <span className="min-w-0">
                                             <span className="block truncate text-[13px] font-semibold leading-tight">{spot.name}</span>
                                             <span className="block truncate text-xs text-muted-foreground">
-                                                {"distanceM" in spot && typeof spot.distanceM === "number" ? formatDistance(spot.distanceM) : spot.category}
+                                                {spotDistance(spot, here) ?? spot.category}
                                             </span>
                                         </span>
                                     </button>
@@ -245,8 +248,10 @@ export default function SpotsMap({ spots, pinQuery, footer, onClose, cities = []
                     {listSpots.map((spot, index) => (
                         <li key={spot.id} aria-current={selectedId && spot.id.startsWith(selectedId) ? "true" : undefined}
                             className="rounded-2xl">
-                            {"distanceM" in spot && typeof spot.distanceM === "number" && (
-                                <p className="px-1 pb-1 text-[13px] font-medium text-muted-foreground">{formatDistance(spot.distanceM)} away</p>
+                            {spotDistance(spot, here) && (
+                                <p className="px-1 pb-1 text-[13px] font-medium text-muted-foreground" data-testid="spot-distance">
+                                    {spotDistance(spot, here)} away
+                                </p>
                             )}
                             {/* The first card is the LCP image in map view. */}
                             <SpotCard spot={spot} priority={index === 0} />
@@ -273,6 +278,16 @@ const LOCATE_MESSAGES: Partial<Record<LocateStatus, { title: string; body?: stri
 };
 
 /** One short message when "My location" cannot help, with a city picker as the way on. */
+/** "350 m" from the position in this browser; the server distance only before the first live fix. */
+export function spotDistance(spot: Spot & { distanceM?: number }, here: GeoPoint | null): string | null {
+    const lat = spot.location?.lat;
+    const lng = spot.location?.lng;
+    if (here && typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+        return formatDistance(distanceMeters(here, { lat, lng }));
+    }
+    return typeof spot.distanceM === "number" ? formatDistance(spot.distanceM) : null;
+}
+
 function LocateMessage({ status, cities, onRetry, onDismiss }: {
     status: LocateStatus; cities: Array<{ slug: string; name: string }>; onRetry: () => void; onDismiss: () => void;
 }) {

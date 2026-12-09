@@ -391,6 +391,7 @@ on:
       - 'app/layout.tsx'
       - 'app/spots/page.tsx'
       - '__tests__/components/spots-map.test.tsx'
+      - '__tests__/components/spot-live-location.test.tsx'
       - 'components/brand/logo.tsx'
       - '__tests__/components/brand-logo.test.tsx'
       - 'components/layout/mobile-bottom-nav.tsx'
