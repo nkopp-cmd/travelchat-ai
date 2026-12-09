@@ -473,6 +473,7 @@ VITEST_FILES=(
   __tests__/api/naver-local-route.test.ts
   __tests__/components/spot-photo-image.test.tsx
   __tests__/lib/newsletter-store.test.ts
+  __tests__/lib/spot-live-community-schema.test.ts
   __tests__/api/newsletter-routes.test.ts
   __tests__/api/auth-get-session-anonymous.test.ts
   __tests__/scripts/cpu-per-route.test.ts
@@ -1132,6 +1133,7 @@ ESLINT_FILES=(
   scripts/newsletter/list-send.ts
   scripts/newsletter/issues/2026-11-first.ts
   __tests__/lib/newsletter-store.test.ts
+  __tests__/lib/spot-live-community-schema.test.ts
   __tests__/api/newsletter-routes.test.ts
   app/api/auth/[...all]/route.ts
   lib/auth/anonymous-session.ts
