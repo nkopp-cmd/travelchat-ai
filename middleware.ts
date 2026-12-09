@@ -54,6 +54,7 @@ const PUBLIC_ROUTES = [
     '/api/spots/pins',  // Map pin index: public catalog coordinates for one filter, edge-cached
     '/api/spots/pins/:key',  // One map pin's card: public spot fields, fetched on tap
     '/api/spots/:id/room',  // Spot room: GET is public read-only; POST checks the session in the route
+    '/api/spots/:id/here-now',  // "Here now" count per spot (GET anonymous); POST check-in checks the session in the route
     '/api/spots/near',  // "My location" on the map: nearest public spot cards, rate-limited in the route, no user data
     '/api/spots/social-submissions(.*)',  // Public intake/status; server routes handle validation and rate limits
     '/api/cron/cleanup-stories',  // Cron; route enforces CRON_SECRET

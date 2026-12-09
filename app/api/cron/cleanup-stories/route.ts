@@ -4,6 +4,8 @@ import { isCronRequestAuthorized } from "@/lib/cron-auth";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { isPreviewStoryCandidate } from "@/lib/app-data/preview-story-candidate";
 import { cleanupPreviewStories } from "@/lib/app-data/preview-story-cleanup";
+import { appDataDb } from "@/lib/app-data/backend";
+import { nowSeconds, purgeExpiredCheckins, type CheckinDb } from "@/lib/spots/here-now";
 
 /**
  * GET /api/cron/cleanup-stories
@@ -25,6 +27,14 @@ export async function GET(req: NextRequest) {
             console.error("[CLEANUP_STORIES_PREVIEW] Cleanup failed", error);
             return NextResponse.json({ success: false, error: "Cleanup failed" }, { status: 500 });
         }
+    }
+
+    // Expired "here now" check-ins (spot live community item 3). Own try: a D1 fault never blocks the story cleanup.
+    try {
+        const purged = await purgeExpiredCheckins(appDataDb() as unknown as CheckinDb, nowSeconds());
+        console.log(`[CLEANUP_STORIES] Expired check-ins removed: ${purged ?? "table not yet created"}`);
+    } catch (error) {
+        console.error("[CLEANUP_STORIES] Check-in purge failed:", error instanceof Error ? error.message : error);
     }
 
     try {
