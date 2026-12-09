@@ -1181,8 +1181,7 @@
     height: var(--ll-accuracy, 0px);
     transform: translate(-50%, -50%);
     border-radius: 999px;
-    background: rgb(37 99 235 / 0.1);
-    box-shadow: inset 0 0 0 1px rgb(37 99 235 / 0.35);
+    background: rgb(37 99 235 / 0.14);
     transition: width 0.2s, height 0.2s;
 }
 .ll-user-dot[data-accuracy="hidden"] .ll-user-accuracy { display: none; }
