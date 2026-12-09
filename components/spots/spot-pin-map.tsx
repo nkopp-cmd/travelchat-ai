@@ -14,6 +14,8 @@ import { cardSpotPhotos, spotPhotoPinPath } from "@/lib/spots/own-photo";
 import { SCORE_LABELS } from "@/lib/spots/types";
 import { clusterBounded, pinTone } from "@/lib/spots/pin-clusters";
 import { localleyMapStyle, readMapTokens } from "@/lib/maps/localley-map-style";
+import { buildSpotDirectionsUrl } from "@/lib/spots/map-links";
+import { accuracyRingPx, distanceMeters, formatDistance, type GeoPoint } from "@/lib/spots/near";
 import type { Spot } from "@/types";
 
 // Photo pins on the Localley vector map (shared/plans/map-photo-pins.md, MapLibre since
@@ -55,7 +57,8 @@ export interface PinRoute { key: string; color: string; points: Array<[number, n
 export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = null, onSelect, bottomInset = 0, fitKey, dockSpots, user }: {
     spots: PinSpot[];
     /** The visitor's position ("My location"): a blue dot; the map centres on it each time `fix` changes. */
-    user?: { lat: number; lng: number; fix: number } | null;
+    /** "My location": exact live position (browser only) and its accuracy in metres. */
+    user?: { lat: number; lng: number; fix: number; accuracy?: number } | null;
     /** Refit only when this changes (default: every new spots array). Lets pin data fill in without a jump. */
     fitKey?: string;
     /** Spots for the off-screen edge dots (default: all spots); a big index passes only the listed ones. */
@@ -275,6 +278,10 @@ export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = nul
         if (!userMarker.current) {
             const dot = document.createElement("div");
             dot.className = "ll-user-dot";
+            const ring = document.createElement("span");
+            ring.className = "ll-user-accuracy";
+            ring.dataset.testid = "map-user-accuracy";
+            dot.append(ring);
             dot.dataset.testid = "map-user-dot";
             dot.setAttribute("role", "img");
             dot.setAttribute("aria-label", "Your location");
@@ -282,12 +289,22 @@ export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = nul
         } else {
             userMarker.current.setLngLat(at);
         }
+        // Accuracy ring in real metres: resized on every zoom.
+        const dotElement = userMarker.current.getElement();
+        const sizeRing = () => {
+            const size = accuracyRingPx(user.accuracy ?? 0, user.lat, map.getZoom());
+            dotElement.style.setProperty("--ll-accuracy", `${size}px`);
+            dotElement.dataset.accuracy = size > 0 ? "shown" : "hidden";
+        };
+        sizeRing();
+        map.on("zoom", sizeRing);
         if (user.fix > 0 && user.fix !== userFix.current) {
             userFix.current = user.fix;
             const height = map.getContainer().clientHeight;
             map.easeTo({ center: at, zoom: Math.max(map.getZoom(), NEAR_ZOOM), padding: fitPadding(height, bottomInsetRef.current),
                 animate: !prefersReducedMotion() });
         }
+        return () => { map.off("zoom", sizeRing); };
     }, [user]);
     useEffect(() => () => { userMarker.current?.remove(); userMarker.current = null; }, []);
 
@@ -379,7 +396,7 @@ export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = nul
             <EdgeDockLayer map={loadedMap} spots={dockSpots ?? spots} bottomInset={bottomInset}
                 renderFace={(spot) => <PinFace spot={spot} />} onPick={pickDocked} />
             {selected && cardPoint && (
-                <PinCard key={selected.id} spot={selected} point={cardPoint} titleId={titleId} onClose={close} />
+                <PinCard key={selected.id} spot={selected} point={cardPoint} titleId={titleId} onClose={close} user={user} />
             )}
         </div>
     );
@@ -480,8 +497,8 @@ function PinButton({ spot, selected, onSelect }: { spot: PinSpot; selected: bool
     );
 }
 
-export function PinCard({ spot, point, titleId, onClose }: {
-    spot: PinSpot; point: { x: number; y: number }; titleId: string; onClose: () => void;
+export function PinCard({ spot, point, titleId, onClose, user }: {
+    spot: PinSpot; point: { x: number; y: number }; titleId: string; onClose: () => void; user?: GeoPoint | null;
 }) {
     const card = useRef<HTMLDivElement>(null);
     // Second step of the pin -> card -> detail morph: the card grows to fill the map in place.
@@ -493,6 +510,10 @@ export function PinCard({ spot, point, titleId, onClose }: {
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const area = spot.meta || spot.areaName || spot.cityName;
     const href = spot.href === undefined ? `/spots/${spot.id}` : spot.href;
+    const hasCoords = Number.isFinite(spot.location?.lat) && Number.isFinite(spot.location?.lng);
+    const away = user && hasCoords ? formatDistance(distanceMeters(user, spot.location)) : null;
+    const directions = hasCoords ? buildSpotDirectionsUrl({ name: spot.name, address: spot.location.address || "",
+        lat: spot.location.lat, lng: spot.location.lng, googlePlaceId: spot.googlePlaceId }) : null;
     const tips = (spot.tips || []).filter((tip) => typeof tip === "string" && tip.trim()).slice(0, 3);
     // Photo strip for the expanded card: the venue's other first-party photos.
     const strip = pinPhotos(spot).slice(1, 4).map((item) => item.url);
@@ -532,6 +553,7 @@ export function PinCard({ spot, point, titleId, onClose }: {
                     {spot.localleyScore !== undefined && SCORE_LABELS[spot.localleyScore] && (
                         <span className="text-muted-foreground">· {SCORE_LABELS[spot.localleyScore]}</span>
                     )}
+                    {away && <span className="text-muted-foreground" data-testid="pin-card-distance">· {away} away</span>}
                 </p>
                 {spot.description && (
                     <p className={expanded ? "pt-1 text-sm leading-relaxed" : "ll-pin-card-wide line-clamp-2 pt-1 text-sm leading-relaxed text-muted-foreground"}>
@@ -568,6 +590,12 @@ export function PinCard({ spot, point, titleId, onClose }: {
                             className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground">
                             Details
                         </Link>
+                    )}
+                    {directions && (
+                        <a href={directions} target="_blank" rel="noopener noreferrer" data-testid="pin-card-directions"
+                            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-raised px-4 text-sm font-medium text-foreground">
+                            Directions
+                        </a>
                     )}
                     <button type="button" onClick={onClose} aria-label="Close spot card"
                         className="ll-pin-card-wide inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-raised text-foreground">

@@ -5,6 +5,8 @@ import { LOCATE_TIMEOUT_MS, type NearSpot, type NearSpotsResponse } from "@/lib/
 
 export type LocateStatus = "idle" | "asking" | "near" | "empty" | "denied" | "off" | "timeout" | "error";
 export interface UserPoint { lat: number; lng: number }
+/** The exact, moving position after the tap. Lives only in React state: never sent, never stored. */
+export interface LivePoint extends UserPoint { accuracy: number }
 
 /** Session only: closing the tab forgets it. Rounded to ~110 m, as the server query. */
 export const LAST_POSITION_KEY = "ll-last-position";
@@ -30,7 +32,9 @@ export function useLocate(onNear?: () => void) {
     // Increments on each fix, so the map recentres on every tap, also at the same point.
     const [fix, setFix] = useState(0);
     const [spots, setSpots] = useState<NearSpot[]>([]);
+    const [live, setLive] = useState<LivePoint | null>(null);
     const run = useRef(0);
+    const watchId = useRef<number | null>(null);
     const onNearRef = useRef(onNear);
     useEffect(() => { onNearRef.current = onNear; }, [onNear]);
 
@@ -38,6 +42,23 @@ export function useLocate(onNear?: () => void) {
     useEffect(() => {
         const saved = readSessionPoint();
         if (saved) queueMicrotask(() => setPoint((current) => current ?? saved));
+    }, []);
+
+    // Live updates after the opt-in tap: the dot, its accuracy ring and every distance follow the walk.
+    const startWatch = useCallback((geo: Geolocation) => {
+        if (watchId.current !== null) return;
+        watchId.current = geo.watchPosition((position) => {
+            setLive({ lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy });
+        }, (error) => {
+            if (error.code !== error.PERMISSION_DENIED || watchId.current === null) return;
+            geo.clearWatch(watchId.current);
+            watchId.current = null;
+            setLive(null);
+        }, { enableHighAccuracy: true, maximumAge: 5_000 });
+    }, []);
+    useEffect(() => () => {
+        if (watchId.current !== null) navigator.geolocation?.clearWatch(watchId.current);
+        watchId.current = null;
     }, []);
 
     const locate = useCallback(() => {
@@ -50,6 +71,9 @@ export function useLocate(onNear?: () => void) {
         geo.getCurrentPosition((position) => {
             if (run.current !== id) return;
             clearTimeout(timer);
+            setLive({ lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy });
+            startWatch(geo);
+            // Only this rounded copy (~110 m) is kept for the session and sent for the nearest-spots query.
             const next = { lat: round(position.coords.latitude), lng: round(position.coords.longitude) };
             try { sessionStorage.setItem(LAST_POSITION_KEY, JSON.stringify(next)); } catch { /* private mode */ }
             fetch(`/api/spots/near?lat=${next.lat}&lng=${next.lng}`)
@@ -69,10 +93,10 @@ export function useLocate(onNear?: () => void) {
             clearTimeout(timer);
             setStatus(error.code === error.PERMISSION_DENIED ? "denied" : error.code === error.TIMEOUT ? "timeout" : "off");
         }, { enableHighAccuracy: false, maximumAge: 300_000, timeout: LOCATE_TIMEOUT_MS });
-    }, []);
+    }, [startWatch]);
 
     /** Leaves "Near you" and hides the message; the dot stays. */
     const reset = useCallback(() => { run.current++; setStatus("idle"); }, []);
 
-    return { status, point, fix, spots, locate, reset };
+    return { status, point, live, fix, spots, locate, reset };
 }

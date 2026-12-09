@@ -117,6 +117,7 @@ VITEST_FILES=(
   __tests__/components/intent-link.test.tsx
   __tests__/components/brand-logo.test.tsx
   __tests__/components/spots-map.test.tsx
+  __tests__/components/spot-live-location.test.tsx
   __tests__/app/itinerary-detail-cache.test.ts
   __tests__/app/public-metadata-and-prefetch.test.ts
   __tests__/lib/met-norway-weather.test.ts
@@ -718,6 +719,7 @@ ESLINT_FILES=(
   e2e/spots-locate.spec.ts
   components/spots/use-locate.ts
   lib/spots/near.ts
+  __tests__/components/spot-live-location.test.tsx
   app/api/spots/near/route.ts
   e2e/spot-detail.ts
   components/chat/source-chat-page.tsx

@@ -20,6 +20,12 @@ test.describe("map: my location", () => {
         json: { status: "ok", spots: [card(1, "City Hall Noodles", 37.5668, 126.9785, 40), card(2, "Insadong Tea", 37.574, 126.985, 1000)] },
         headers: { "cache-control": "private, max-age=60" } }));
     }
+    // localley-spot-live-community.md item 2: the exact position never leaves the browser.
+    const leaks: string[] = [];
+    page.on("request", (request) => {
+      const sent = `${request.url()} ${request.postData() ?? ""}`;
+      if (sent.includes("37.5665") || sent.includes("37.5700")) leaks.push(request.url());
+    });
     await page.goto("/spots?view=map", { waitUntil: "domcontentloaded" });
     const button = page.getByTestId("map-locate");
     await expect(button).toBeVisible({ timeout: 30_000 });
@@ -52,6 +58,16 @@ test.describe("map: my location", () => {
     }, { timeout: 10_000 }).toBeLessThan(40);
     expect(await page.evaluate(() => sessionStorage.getItem("ll-last-position"))).toContain("37.567");
     await page.screenshot({ path: testInfo.outputPath("locate-granted-390.png") });
+
+    // Walking: watchPosition moves the dot and every distance, with no new request.
+    const firstAway = await list.getByTestId("spot-distance").first().textContent();
+    const dotBefore = await page.getByTestId("map-user-dot").boundingBox();
+    await context.setGeolocation({ latitude: 37.57, longitude: 126.978, accuracy: 25 });
+    await expect.poll(async () => (await page.getByTestId("map-user-dot").boundingBox())?.y ?? 0, { timeout: 10_000 })
+      .toBeLessThan(dotBefore!.y - 5);
+    await expect.poll(() => list.getByTestId("spot-distance").first().textContent(), { timeout: 10_000 }).not.toBe(firstAway);
+    expect(leaks).toEqual([]);
+    expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))).not.toContain("37.57,");
 
     await page.getByRole("button", { name: "Show all spots" }).click();
     await expect(page.getByTestId("map-sheet-title")).not.toHaveText(/Near you/);

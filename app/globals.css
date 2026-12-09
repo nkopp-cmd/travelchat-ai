@@ -1171,6 +1171,22 @@
     border-radius: 999px;
     background: radial-gradient(circle, rgb(37 99 235) 0 5.5px, #fff 6px);
 }
+/* Accuracy ring in real metres around the live position (size set from the map zoom in spot-pin-map.tsx). */
+.ll-user-accuracy {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: -1;
+    width: var(--ll-accuracy, 0px);
+    height: var(--ll-accuracy, 0px);
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    background: rgb(37 99 235 / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(37 99 235 / 0.35);
+    transition: width 0.2s, height 0.2s;
+}
+.ll-user-dot[data-accuracy="hidden"] .ll-user-accuracy { display: none; }
+@media (prefers-reduced-motion: reduce) { .ll-user-accuracy { transition: none; } }
 
 :is(.ll-season-chip, .ll-pick-chip, .ll-season-dot)[data-kind="blossom"] { --ll-season-tone: 255 180 188; }
 :is(.ll-season-chip, .ll-pick-chip, .ll-season-dot)[data-kind="foliage"] { --ll-season-tone: 250 176 128; }
