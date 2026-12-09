@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
+import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, isDevHost, rumRetry, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -353,8 +353,8 @@ test("gyg go clicks (Push PJ1): real localley.io 302s by source; own checks, bot
     ev("https://localley-next-preview.nkopp.workers.dev/go/gyg?city=Tokyo"),
     ev("https://www.localley.io/blog/go/gyg?city=Tokyo"),
   ];
-  assert.equal(gygGoClicksNote(events), "4 (blog 3, help 1; cities Japan 2, Seoul 1, Tokyo 1), own checks 2, verified bots 1 excluded");
-  assert.equal(gygGoClicksNote([]), "0, own checks 0, verified bots 0 excluded");
+  assert.equal(gygGoClicksNote(events), "4 (blog 3, help 1; cities Japan 2, Seoul 1, Tokyo 1), own checks 2, verified bots 1 excluded; of these likely human 0, unverified bots 4 (no localley.io page referrer or < 10 headers)");
+  assert.equal(gygGoClicksNote([]), "0, own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 0 (no localley.io page referrer or < 10 headers)");
   assert.equal(gygGoClicksNote(null), "unknown: Worker log unreadable");
   const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], gygLog: events }, now);
   assert.match(line.notes, /gyg go clicks 7d \(Worker log, GET \/go\/gyg 302\): 4 \(blog 3, help 1; cities Japan 2, Seoul 1, Tokyo 1\), /);
@@ -364,22 +364,43 @@ test("gyg go clicks (Push PJ1): real localley.io 302s by source; own checks, bot
 test("gyg go clicks by city (Push GC6): case folded, top 8 then '+N more'", () => {
   const ev = (q) => ({ $workers: { event: { request: { url: `https://www.localley.io/go/gyg?${q}`, method: "GET", cf: { asn: 7922, requestHeaderNames: [] } }, response: { status: 302 } } } });
   assert.equal(gygGoClicksNote([ev("city=Tokyo&src=trending"), ev("city=Tokyo&src=trending"), ev("city=Seoul")]),
-    "3 (trending 2, blog 1; cities Tokyo 2, Seoul 1), own checks 0, verified bots 0 excluded");
+    "3 (trending 2, blog 1; cities Tokyo 2, Seoul 1), own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 3 (no localley.io page referrer or < 10 headers)");
   assert.equal(gygGoClicksNote([ev("city=seoul"), ev("city=SEOUL"), ev("city=%20new%20%20york%20"), ev("src=help")]),
-    "4 (blog 3, help 1; cities Seoul 2, New York 1, none 1), own checks 0, verified bots 0 excluded");
+    "4 (blog 3, help 1; cities Seoul 2, New York 1, none 1), own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 4 (no localley.io page referrer or < 10 headers)");
   assert.equal(gygGoClicksNote([ev("city=Seoul&src=blog-top"), ev("city=Seoul")]),
-    "2 (blog 1, blog-top 1; cities Seoul 2), own checks 0, verified bots 0 excluded");
+    "2 (blog 1, blog-top 1; cities Seoul 2), own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 2 (no localley.io page referrer or < 10 headers)");
   assert.equal(gygGoClicksNote([ev("city=Tokyo&src=trending-top"), ev("city=Tokyo&src=trending")]),
-    "2 (trending 1, trending-top 1; cities Tokyo 2), own checks 0, verified bots 0 excluded");
+    "2 (trending 1, trending-top 1; cities Tokyo 2), own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 2 (no localley.io page referrer or < 10 headers)");
   assert.equal(gygGoClicksNote([ev("city=Busan&src=city-top")]),
-    "1 (city-top 1; cities Busan 1), own checks 0, verified bots 0 excluded");
+    "1 (city-top 1; cities Busan 1), own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 1 (no localley.io page referrer or < 10 headers)");
   assert.equal(gygGoClicksNote([ev("city=Seoul&src=spot-top")]),
-    "1 (spot-top 1; cities Seoul 1), own checks 0, verified bots 0 excluded");
+    "1 (spot-top 1; cities Seoul 1), own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 1 (no localley.io page referrer or < 10 headers)");
   // Push PZ1/PZ2: A-Z hub and help guide top links keep their own buckets.
   assert.equal(gygGoClicksNote([ev("city=Seoul&src=az-top"), ev("city=South%20Korea&src=help-top"), ev("city=Japan&src=help")]),
-    "3 (az-top 1, help 1, help-top 1; cities Japan 1, Seoul 1, South Korea 1), own checks 0, verified bots 0 excluded");
+    "3 (az-top 1, help 1, help-top 1; cities Japan 1, Seoul 1, South Korea 1), own checks 0, verified bots 0 excluded; of these likely human 0, unverified bots 3 (no localley.io page referrer or < 10 headers)");
   const many = "ABCDEFGHIJ".split("").map((c) => ev(`city=${c}`));
   assert.match(gygGoClicksNote(many), /cities A 1, B 1, C 1, D 1, E 1, F 1, G 1, H 1, \+2 more\)/);
+});
+
+test("gyg go clicks likely human (Push QD2): localley.io page referrer + full browser headers; script-like rest", () => {
+  const full = Array.from({ length: 18 }, (_, i) => `h${i}`);
+  const ev = (q, { referer, names = full } = {}) => ({ $workers: { event: { request: {
+    url: `https://www.localley.io/go/gyg?${q}`, method: "GET", headers: referer ? { referer } : {},
+    cf: { asn: 7922, requestHeaderNames: names } }, response: { status: 302 } } } });
+  const events = [
+    ev("city=Tokyo&src=trending", { referer: "https://www.localley.io/trending/x-tokyo" }),
+    ev("city=Seoul", { referer: "https://localley.io/blog/seoul-in-winter" }),
+    ev("city=Seoul&src=az-top"), // no referrer (the 2026-12-08 NL walker)
+    ev("city=Busan", { referer: "https://www.localley.io/go/gyg?city=Busan" }), // replayed redirect
+    ev("city=Tokyo", { referer: "https://www.localley.io/blog/tokyo", names: ["host", "accept", "user-agent", "referer"] }), // thin headers
+    ev("city=Tokyo", { referer: "https://evil-localley.io.example.com/x" }), // other host
+    ev("city=Tokyo", { referer: "not a url" }),
+  ];
+  assert.equal(gygGoClicksNote(events), "7 (blog 5, az-top 1, trending 1; cities Tokyo 4, Seoul 2, Busan 1), own checks 0, verified bots 0 excluded"
+    + "; of these likely human 2 (blog 1, trending 1), unverified bots 5 (no localley.io page referrer or < 10 headers)");
+  assert.equal(isLikelyHumanGo(events[0].$workers.event.request), true);
+  assert.equal(isLikelyHumanGo({}), false);
+  assert.equal(isLikelyHumanGo(null), false);
 });
 
 test("Push UA2: spot pages without a booking step, per category, most first; unknown when unreadable", () => {
