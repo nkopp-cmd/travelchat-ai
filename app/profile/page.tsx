@@ -3,6 +3,7 @@ import { savedSpotsWithSpots } from "@/lib/app-data/saved-spots";
 import { appDataDb, dataBackend } from "@/lib/app-data/backend";
 import { completedChallengesWithDetails, profileProgressByOwner } from "@/lib/app-data/user-challenges";
 import { previewProfile } from "@/lib/app-data/preview-profile";
+import { myContributions, type MyContribution } from "@/lib/spots/my-contributions";
 import { PreviewProfile } from "@/components/profile/preview-profile";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -84,6 +85,7 @@ async function getUserProgress(marks: Marks = {}, start = clock()) {
         { data: monthlyUsage },
         { data: dailyUsage },
         [{ data: progress }, { data: challengesData }],
+        contributions,
     ] = await Promise.all([
         userRead,
         timed(marks, start, "itineraries", supabase
@@ -108,6 +110,10 @@ async function getUserProgress(marks: Marks = {}, start = clock()) {
             .eq("period_type", "daily")
             .eq("period_start", today)),
         progressReads,
+        // Own reviews and spot room messages (D1 only; the tables exist since migration 0052). A failed read hides the tab.
+        dataBackend() === "d1"
+            ? timed(marks, start, "contributions", myContributions(appDataDb(), userId)).catch((): MyContribution[] => [])
+            : Promise.resolve<MyContribution[]>([]),
     ]);
 
     const completedChallenges: Array<{ challenge_id: string; challenges: { name: string; description: string; xp_reward: number } | null }> =
@@ -134,6 +140,7 @@ async function getUserProgress(marks: Marks = {}, start = clock()) {
         itineraries: itineraries || [],
         itinerariesCount: itineraries?.length || 0,
         savedSpots: savedSpots || [],
+        contributions,
         subscription: subscription ? {
             tier: (subscription.tier || "free") as SubscriptionTier,
             status: subscription.status || "none",
@@ -174,7 +181,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
     const progressData = await getUserProgress(marks, start);
     marks.data = clock() - start;
-    const { progress, completedChallenges, itineraries, savedSpots, usage } = progressData;
+    const { progress, completedChallenges, itineraries, savedSpots, contributions, usage } = progressData;
     const subscription = withLifetimePremium(progressData.subscription, user.emailAddresses[0]?.emailAddress);
 
     const level = getLevel(progress.xp);
@@ -538,10 +545,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
             {/* Content Tabs */}
             <Tabs defaultValue="achievements" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-raised backdrop-blur-xl lg:w-[400px]">
+                <TabsList className={`grid w-full ${contributions.length > 0 ? "grid-cols-4 lg:w-[520px]" : "grid-cols-3 lg:w-[400px]"} bg-raised backdrop-blur-xl`}>
                     <TabsTrigger value="achievements">Achievements</TabsTrigger>
                     <TabsTrigger value="history">History</TabsTrigger>
                     <TabsTrigger value="saved">Saved</TabsTrigger>
+                    {contributions.length > 0 && <TabsTrigger value="posts">Posts</TabsTrigger>}
                 </TabsList>
 
                 <TabsContent value="achievements" className="mt-6">
@@ -749,6 +757,30 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                         </Card>
                     )}
                 </TabsContent>
+
+                {contributions.length > 0 && (
+                    <TabsContent value="posts" className="mt-6 space-y-3">
+                        <h2 className="text-lg font-semibold">Your reviews and messages</h2>
+                        <ul className="space-y-3">
+                            {contributions.map((item) => (
+                                <li key={`${item.kind}-${item.id}`}>
+                                    <Link href={`/spots/${item.spotId}`} className={`block ${STAT_TILE} p-4 transition-opacity hover:opacity-90`}>
+                                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                                            {item.kind === "review" ? <Star className="h-4 w-4 text-primary" aria-hidden /> : <MessageSquare className="h-4 w-4 text-primary" aria-hidden />}
+                                            <span className="font-medium">{item.spotName}</span>
+                                            {item.rating ? <span className="text-muted-foreground">{item.rating}/5</span> : null}
+                                            {item.hidden && <Badge variant="secondary">Hidden</Badge>}
+                                            <time className="ml-auto text-xs text-muted-foreground" dateTime={item.createdAt}>
+                                                {new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                                            </time>
+                                        </div>
+                                        {item.text && <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{item.text}</p>}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </TabsContent>
+                )}
             </Tabs>
         </div>
         </AppBackground>

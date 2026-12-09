@@ -55,6 +55,8 @@ describe.skipIf(!enabled)('actual handlers against disposable owner RLS',{timeou
   expect(c.Config.Labels['cyberlink.localley.source-owner-proof']).toBe(key);expect(c.Config.Labels.app).toBe('Localley');expect(c.HostConfig.NetworkMode).toBe('none');expect(c.Mounts.every((x:{Type:string})=>x.Type!=='volume')).toBe(true);
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','disposable-fixture-only');
   vi.stubGlobal('fetch',()=>{throw Error('no_network_in_disposable_proof');});
+  // D1 0052 adds spot_reviews.hidden; the frozen Supabase fixture predates it.
+  sql('ALTER TABLE public.spot_reviews ADD COLUMN IF NOT EXISTS hidden integer NOT NULL DEFAULT 0');
  });
  beforeEach(()=>{m.actor='owner-a';sql(`TRUNCATE public.saved_itineraries,public.spot_reviews,public.messages,public.conversations,public.user_progress,public.user_challenges,public.itineraries,public.users,public.spots,public.challenges CASCADE;
   INSERT INTO users(id,clerk_id) VALUES('${id(1)}','owner-a'),('${id(2)}','owner-b');

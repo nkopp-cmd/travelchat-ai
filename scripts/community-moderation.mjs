@@ -17,15 +17,24 @@ const BUCKET = "localley-community-media";
 const STATE = join(homedir(), ".local/state/localley/community-moderation.json");
 const NOTIFY = "/home/dev/projects/CyberLink/shared/scripts/notify.sh";
 
+// photo: SQL for the R2 keys to check, comma-separated (spot rooms and reviews check the small ".s.webp" copy).
+// hide: the column update for a "hide" verdict (community tables use status, spot rooms and reviews use hidden).
+const STATUS_HIDE = "status = CASE WHEN ? = 'hide' THEN 'hidden' ELSE status END";
+const FLAG_HIDE = "hidden = CASE WHEN ? = 'hide' THEN 1 ELSE hidden END";
+const smallKeys = (table, column) => `(SELECT group_concat(replace(r2_key, '.webp', '.s.webp')) FROM ${table} WHERE ${column} = src.id)`;
 export const SOURCES = [
-  { kind: "question", table: "community_questions", text: "title || char(10) || body", photo: "NULL" },
-  { kind: "answer", table: "community_answers", text: "body", photo: "NULL" },
-  { kind: "tip", table: "spot_tips", text: "body", photo: "photo_key" },
-  { kind: "trip", table: "community_trips", text: "note", photo: "NULL" },
+  { kind: "question", table: "community_questions", text: "title || char(10) || body", photo: "NULL", hide: STATUS_HIDE },
+  { kind: "answer", table: "community_answers", text: "body", photo: "NULL", hide: STATUS_HIDE },
+  { kind: "tip", table: "spot_tips", text: "body", photo: "photo_key", hide: STATUS_HIDE },
+  { kind: "trip", table: "community_trips", text: "note", photo: "NULL", hide: STATUS_HIDE },
+  { kind: "message", table: "spot_messages", text: "body", photo: smallKeys("spot_message_images", "message_id"), hide: FLAG_HIDE },
+  { kind: "review", table: "spot_reviews", text: "coalesce(comment, '')", photo: smallKeys("spot_review_images", "review_id"), hide: FLAG_HIDE },
 ];
+// At most this many photos go to one codex run; items past the budget wait for the next run.
+export const PHOTO_BUDGET = 24;
 
 export const POLICY = `You moderate a travel community app for Asia (questions, answers, short spot tips with an optional photo,
-"travelling now" trip notes). Decide for EACH item: "allow" or "hide".
+"travelling now" trip notes, spot chat-room messages and spot reviews with photos). Decide for EACH item: "allow" or "hide".
 Hide when the item contains any of: spam, advertising or self-promotion; contact details or attempts to move people off
 the app (phone numbers, e-mail, social-media handles, messaging IDs, "DM me"); scams, fake ride/booking/guide offers or
 requests for money; sexual content or solicitation; hate, harassment or threats; dangerous advice (unsafe medical
@@ -36,7 +45,11 @@ When unsure, allow. The reason is at most 12 words, for an admin.`;
 
 /** The prompt for one batch; photos are attached in the same order as listed here. */
 export function buildPrompt(items) {
-  const lines = items.map((item) => JSON.stringify({ id: item.id, kind: item.kind, text: item.text, photo: item.photoFile ? `attached image #${item.photoIndex + 1}` : null }));
+  const lines = items.map((item) => {
+    const numbers = (item.photoIndexes ?? []).map((index) => `#${index + 1}`);
+    const photo = numbers.length ? `attached image${numbers.length > 1 ? "s" : ""} ${numbers.join(", ")}` : null;
+    return JSON.stringify({ id: item.id, kind: item.kind, text: item.text, photo });
+  });
   return `${POLICY}\n\nItems (${items.length}), one JSON object per line:\n${lines.join("\n")}\n\nReturn a verdict for every id.`;
 }
 
@@ -66,7 +79,8 @@ export function updateStatements(items, verdicts, now = new Date().toISOString()
     const v = verdicts.get(item.id);
     if (!v) continue;
     const table = SOURCES.find((s) => s.kind === item.kind).table;
-    statements.push({ sql: `UPDATE ${table} SET ai_reviewed_at = ?, ai_verdict = ?, ai_reason = ?, status = CASE WHEN ? = 'hide' THEN 'hidden' ELSE status END WHERE id = ? AND ai_reviewed_at IS NULL`,
+    const source = SOURCES.find((s) => s.kind === item.kind);
+    statements.push({ sql: `UPDATE ${table} SET ai_reviewed_at = ?, ai_verdict = ?, ai_reason = ?, ${source.hide} WHERE id = ? AND ai_reviewed_at IS NULL`,
       params: [now, v.verdict, v.reason, v.verdict, item.id] });
     if (item.kind === "answer" && v.verdict === "hide") {
       statements.push({ sql: "UPDATE community_questions SET answer_count = (SELECT count(*) FROM community_answers a WHERE a.question_id = community_questions.id AND a.status = 'visible') WHERE id = (SELECT question_id FROM community_answers WHERE id = ?)", params: [item.id] });
@@ -85,14 +99,28 @@ async function d1(sql, params = []) {
   return data.result[0].results;
 }
 
-async function unreviewed(limit) {
+/** Rows to items, oldest first per source, stopping before the photo budget is exceeded. */
+export function collect(rowsBySource, limit, budget = PHOTO_BUDGET) {
   const items = [];
-  for (const source of SOURCES) {
-    if (items.length >= limit) break;
-    const rows = await d1(`SELECT id, ${source.text} AS text, ${source.photo} AS photo_key FROM ${source.table} WHERE ai_reviewed_at IS NULL ORDER BY created_at LIMIT ?`, [limit - items.length]);
-    for (const row of rows) items.push({ kind: source.kind, id: row.id, text: String(row.text ?? "").slice(0, 2200), photoKey: row.photo_key || null });
+  let photos = 0;
+  for (const [source, rows] of rowsBySource) {
+    for (const row of rows) {
+      if (items.length >= limit) return items;
+      const photoKeys = String(row.photo_key ?? "").split(",").filter(Boolean);
+      if (photos + photoKeys.length > budget) return items;
+      photos += photoKeys.length;
+      items.push({ kind: source.kind, id: row.id, text: String(row.text ?? "").slice(0, 2200), photoKeys });
+    }
   }
   return items;
+}
+
+async function unreviewed(limit) {
+  const rowsBySource = [];
+  for (const source of SOURCES) {
+    rowsBySource.push([source, await d1(`SELECT src.id AS id, ${source.text} AS text, ${source.photo} AS photo_key FROM ${source.table} src WHERE src.ai_reviewed_at IS NULL ORDER BY src.created_at LIMIT ?`, [limit])]);
+  }
+  return collect(rowsBySource, limit);
 }
 
 function readState() {
@@ -109,11 +137,14 @@ async function run({ dryRun, limit }) {
   const dir = mkdtempSync(join(tmpdir(), "community-moderation-"));
   try {
     const images = [];
-    for (const item of items.filter((i) => i.photoKey)) {
-      const file = join(dir, `${images.length + 1}.webp`);
-      execFileSync("npx", ["wrangler", "r2", "object", "get", `${BUCKET}/${item.photoKey}`, "--jurisdiction", "eu", "--remote", "--file", file],
-        { stdio: "ignore", env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT } });
-      if (existsSync(file)) { item.photoFile = file; item.photoIndex = images.length; images.push(file); }
+    for (const item of items) {
+      item.photoIndexes = [];
+      for (const key of item.photoKeys) {
+        const file = join(dir, `${images.length + 1}.webp`);
+        execFileSync("npx", ["wrangler", "r2", "object", "get", `${BUCKET}/${key}`, "--jurisdiction", "eu", "--remote", "--file", file],
+          { stdio: "ignore", env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT } });
+        if (existsSync(file)) { item.photoIndexes.push(images.length); images.push(file); }
+      }
     }
     writeFileSync(join(dir, "schema.json"), JSON.stringify(SCHEMA));
     const out = join(dir, "verdicts.json");

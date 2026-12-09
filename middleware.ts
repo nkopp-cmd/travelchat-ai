@@ -56,6 +56,7 @@ const PUBLIC_ROUTES = [
     '/api/spots/:id/room',  // Spot room: GET is public read-only; POST checks the session in the route
     '/api/spots/:id/here-now',  // "Here now" count per spot (GET anonymous); POST check-in checks the session in the route
     '/api/spots/near',  // "My location" on the map: nearest public spot cards, rate-limited in the route, no user data
+    '/api/ugc/media/(.*)',  // Spot-room and review photos; the route serves only visible photos
     '/api/spots/social-submissions(.*)',  // Public intake/status; server routes handle validation and rate limits
     '/api/cron/cleanup-stories',  // Cron; route enforces CRON_SECRET
     '/api/cron/process-social-submissions',  // Cron; route enforces CRON_SECRET

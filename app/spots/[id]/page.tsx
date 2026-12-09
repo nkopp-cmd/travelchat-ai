@@ -304,6 +304,7 @@ async function readSpotSource(id: string, candidate = false) {
       realPhotoCount: countRealDisplaySpotPhotos(photos), googlePlaceId: null, hasIndexPhoto: false,
       tips: [] as string[], verified: false, trending: false, communitySubmission: null,
       sourceUrls: [] as { title: string; url: string }[], updatedAt: null as string | null,
+      reviewCount: 0, averageRating: 0,
     };
   }
   const { spot, communitySubmission } = dataBackend() === "d1"
@@ -373,6 +374,9 @@ async function readSpotSource(id: string, candidate = false) {
     updatedAt: typeof spot.updated_at === "string" ? spot.updated_at : typeof spot.created_at === "string" ? spot.created_at : null,
     verified: Boolean(spot.verified),
     trending: spot.trending_score > 0.8,
+    // Visible reviews by our own users (d1SpotSource counts spot_reviews; the Supabase row keeps updateSpotStats' value).
+    reviewCount: Number(spot.review_count) || 0,
+    averageRating: Number(spot.average_rating) || 0,
     communitySubmission: communitySubmission
       ? {
           contributorCredit: communitySubmission.contributor_credit as string,
@@ -662,6 +666,8 @@ export default async function SpotPage({
         imageUrl={directSpotPhotos(spot).find((photo) => photo.startsWith("https://"))}
         url={`/spots/${id}`}
         localleyScore={spot.localleyScore}
+        reviewCount={spot.reviewCount}
+        averageRating={spot.averageRating}
       />
       {faq && <FAQJsonLd items={faq} />}
       <BreadcrumbJsonLd
