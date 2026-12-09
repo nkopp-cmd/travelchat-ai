@@ -10,6 +10,9 @@ import { Star, Loader2, Calendar } from "@/components/ui/icons";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { reviewCandidateSuffix } from "@/lib/app-data/review-candidate-url";
+import { PhotoPicker } from "@/components/ugc/photo-picker";
+
+const REVIEW_PHOTOS_MAX = 6;
 import { REVIEW_TEXT_MAX, REVIEW_TEXT_MIN, reviewText } from "@/lib/spots/review-rules";
 
 interface ReviewFormProps {
@@ -32,6 +35,7 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
     const [visitDate, setVisitDate] = useState(existingReview?.visit_date || "");
     const [loading, setLoading] = useState(false);
 
+    const [photos, setPhotos] = useState<File[]>([]);
     const isEditing = !!existingReview;
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -74,6 +78,19 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
             });
 
             if (response.ok) {
+                const saved = await response.json().catch(() => null) as { id?: string } | null;
+                const reviewId = existingReview?.id ?? saved?.id;
+                if (photos.length && reviewId) {
+                    const form = new FormData();
+                    for (const photo of photos) form.append("photos", photo);
+                    const upload = await fetch(`/api/spots/${spotId}/reviews/${reviewId}/photos`, { method: "POST", body: form });
+                    if (!upload.ok) {
+                        const problem = await upload.json().catch(() => ({})) as { error?: string };
+                        toast({ title: "Photos not saved", description: problem.error || "Your review is saved. Try the photos again.", variant: "destructive" });
+                    } else {
+                        setPhotos([]);
+                    }
+                }
                 toast({
                     title: isEditing ? "Review updated!" : "Review submitted!",
                     description: "Thanks for sharing your experience",
@@ -189,6 +206,8 @@ export function ReviewForm({ spotId, onSuccess, existingReview }: ReviewFormProp
                             disabled={loading}
                         />
                     </div>
+
+                    <PhotoPicker id={`review-photos-${spotId}`} files={photos} onChange={setPhotos} max={REVIEW_PHOTOS_MAX} />
 
                     {/* Submit */}
                     <Button

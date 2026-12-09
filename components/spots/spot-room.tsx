@@ -3,13 +3,24 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { currentPagePath, signUpGateHref } from "@/lib/auth/gate-href";
+import { PhotoGrid, type PhotoView } from "@/components/ugc/photo-grid";
+import { PhotoPicker } from "@/components/ugc/photo-picker";
+import { ReportButton } from "@/components/ugc/report-button";
 
 // Spot room chat (item 4). One GET for the last 50 messages, then a read-only WebSocket to the spot's Durable
 // Object for new ones. Reconnects with backoff, at most MAX_RECONNECTS times per page view, then stays on the
 // last list. Posting is POST /api/spots/<id>/room; a 401 shows the sign-up link.
-export interface RoomMessage { id: string; author: string; body: string; createdAt: string }
+export interface RoomMessage { id: string; author: string; body: string; createdAt: string; photos?: PhotoView[] }
+const ROOM_PHOTOS_MAX = 4;
 export const MAX_RECONNECTS = 5;
 const SPOT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function photoForm(body: string, photos: File[]): FormData {
+    const form = new FormData();
+    form.set("body", body);
+    for (const photo of photos) form.append("photos", photo);
+    return form;
+}
 
 function timeLabel(iso: string): string {
     const date = new Date(iso);
@@ -30,6 +41,7 @@ function merge(list: RoomMessage[], extra: RoomMessage[]): RoomMessage[] {
 export function SpotRoom({ spotId }: { spotId: string }) {
     const [messages, setMessages] = useState<RoomMessage[] | null>(null);
     const [draft, setDraft] = useState("");
+    const [photos, setPhotos] = useState<File[]>([]);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -83,14 +95,16 @@ export function SpotRoom({ spotId }: { spotId: string }) {
     const send = async (event: FormEvent) => {
         event.preventDefault();
         const body = draft.trim();
-        if (!body || sending) return;
+        if ((!body && !photos.length) || sending) return;
         setSending(true);
         setError(null);
         try {
             const response = await fetch(`/api/spots/${spotId}/room`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ body }),
+                ...(photos.length ? { body: photoForm(body, photos) } : {
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ body }),
+                }),
             });
             if (response.status === 401) { setNeedsSignIn(true); return; }
             const data = await response.json().catch(() => ({})) as { status?: string; message?: RoomMessage; error?: string };
@@ -100,6 +114,7 @@ export function SpotRoom({ spotId }: { spotId: string }) {
             }
             setMessages((old) => merge(old ?? [], [data.message as RoomMessage]));
             setDraft("");
+            setPhotos([]);
         } catch {
             setError("Could not send. Try again.");
         } finally {
@@ -119,7 +134,9 @@ export function SpotRoom({ spotId }: { spotId: string }) {
                             <li key={m.id} className="text-sm leading-6">
                                 <span className="font-semibold">{m.author}</span>{" "}
                                 <span className="text-xs text-muted-foreground">{timeLabel(m.createdAt)}</span>
-                                <p className="whitespace-pre-line break-words">{m.body}</p>
+                                {m.body && <p className="whitespace-pre-line break-words">{m.body}</p>}
+                                <PhotoGrid photos={m.photos ?? []} parentId={m.id} reportType="message_image" alt={`Photo from ${m.author}`} />
+                                <ReportButton targetType="message" targetId={m.id} />
                             </li>
                         ))}
                     </ol>
@@ -132,15 +149,18 @@ export function SpotRoom({ spotId }: { spotId: string }) {
                     </Link>
                 )
                 : (
-                    <form onSubmit={send} className="flex items-end gap-2">
+                    <form onSubmit={send} className="space-y-2">
+                        <div className="flex items-end gap-2">
                         <label className="sr-only" htmlFor={`room-${spotId}`}>Message</label>
                         <textarea id={`room-${spotId}`} data-testid="spot-room-input" value={draft} maxLength={1000} rows={2}
                             onChange={(e) => setDraft(e.target.value)} placeholder="Ask or share a tip"
                             className="min-h-11 flex-1 resize-none rounded-lg bg-surface px-3 py-2 text-base" />
-                        <button type="submit" data-testid="spot-room-send" disabled={sending || !draft.trim()}
+                        <button type="submit" data-testid="spot-room-send" disabled={sending || (!draft.trim() && !photos.length)}
                             className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
                             Send
                         </button>
+                        </div>
+                        <PhotoPicker id={`room-photos-${spotId}`} files={photos} onChange={setPhotos} max={ROOM_PHOTOS_MAX} />
                     </form>
                 )}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
