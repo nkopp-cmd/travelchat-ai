@@ -118,6 +118,7 @@ VITEST_FILES=(
   __tests__/components/brand-logo.test.tsx
   __tests__/components/spots-map.test.tsx
   __tests__/components/spot-live-location.test.tsx
+  __tests__/components/spot-here-now.test.tsx
   __tests__/app/itinerary-detail-cache.test.ts
   __tests__/app/public-metadata-and-prefetch.test.ts
   __tests__/lib/met-norway-weather.test.ts
@@ -169,6 +170,7 @@ VITEST_FILES=(
   __tests__/lib/indexnow-changed.test.ts
   __tests__/api/help-open.test.ts
   __tests__/api/spots-near.test.ts
+  __tests__/api/spot-here-now.test.ts
   __tests__/lib/driver-card.test.ts
   __tests__/components/spot-activities.test.tsx
   __tests__/components/lazy-review-list.test.tsx
@@ -720,6 +722,11 @@ ESLINT_FILES=(
   e2e/spots-locate.spec.ts
   components/spots/use-locate.ts
   lib/spots/near.ts
+  lib/spots/here-now.ts
+  components/spots/here-now.tsx
+  "app/api/spots/[id]/here-now/route.ts"
+  __tests__/api/spot-here-now.test.ts
+  __tests__/components/spot-here-now.test.tsx
   __tests__/components/spot-live-location.test.tsx
   app/api/spots/near/route.ts
   e2e/spot-detail.ts
