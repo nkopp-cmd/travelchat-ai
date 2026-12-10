@@ -899,6 +899,23 @@
     .ll-pin-card-media { height: 132px; }
 }
 
+/* Card flip (Push FC1): Details turns the card to its edge, the face swaps while it is edge-on, then it turns
+   back. --ll-card-at keeps each layout's own placement transform during the turn. */
+.ll-pin-card { --ll-card-at: translate(-50%, -100%); }
+.ll-pin-card[data-expanded] { --ll-card-at: translate(0, 0); }
+.ll-pin-card[data-flip="out"] { animation: ll-card-flip-out 170ms var(--ll-motion-ease) forwards; }
+.ll-pin-card[data-flip="in"] { animation: ll-card-flip-in 170ms var(--ll-motion-ease); }
+@keyframes ll-card-flip-out {
+    from { transform: var(--ll-card-at) perspective(900px) rotateY(0deg); }
+    to { transform: var(--ll-card-at) perspective(900px) rotateY(90deg); }
+}
+@keyframes ll-card-flip-in {
+    from { transform: var(--ll-card-at) perspective(900px) rotateY(-90deg); }
+    to { transform: var(--ll-card-at) perspective(900px) rotateY(0deg); }
+}
+@keyframes ll-card-flip-fade-out { to { opacity: 0; } }
+@keyframes ll-card-flip-fade-in { from { opacity: 0; } }
+
 /* Phones and tablets (below lg): the spot preview is a compact bottom card above the
    peeking list sheet: 72px thumb left, name, area, category, one Details button.
    Tap the map or swipe down closes it, so the Close button and the long preview are wide-only. */
@@ -919,6 +936,7 @@
         transform: none;
         transform-origin: 50% 100%;
         touch-action: pan-x;
+        --ll-card-at: translate(0, 0);
     }
     .ll-pin-card:not([data-expanded])::after { display: none; }
     .ll-pin-card:not([data-expanded]) .ll-pin-card-media {
@@ -1005,6 +1023,8 @@
     .ll-pin, .ll-pin-face, .ll-pin-dock { transition: none; }
     .ll-pin-dock .ll-pin-face { animation: none; }
     .ll-pin-card, .ll-pin-card[data-expanded] { animation: none; }
+    .ll-pin-card[data-flip="out"] { animation: ll-card-flip-fade-out 120ms linear forwards; }
+    .ll-pin-card[data-flip="in"] { animation: ll-card-flip-fade-in 120ms linear; }
 }
 
 /* Home sections below the hero (app/page.tsx, Push AT1): the browser skips their style, layout and paint until

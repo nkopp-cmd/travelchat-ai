@@ -94,11 +94,12 @@ export async function loadedPinName(pin: Locator): Promise<string> {
   return name;
 }
 
-/** The open pin card for a spot, and the /spots/<uuid> path of its Details link. */
+/** The open pin card for a spot, and the /spots/<uuid> path its Chat link (/spots/<uuid>#chat) points at. */
 export async function expectPinCard(page: Page, name: string): Promise<string> {
   const card = page.getByRole("dialog", { name, exact: true });
   await expect(card).toBeVisible();
-  const href = (await card.getByRole("link", { name: "Details", exact: true }).getAttribute("href")) || "";
-  expect(href).toMatch(/^\/spots\/[0-9a-f-]{36}$/i);
-  return href;
+  await expect(card.getByRole("button", { name: "Details", exact: true })).toBeVisible();
+  const chat = (await card.getByRole("link", { name: "Chat", exact: true }).getAttribute("href")) || "";
+  expect(chat).toMatch(/^\/spots\/[0-9a-f-]{36}#chat$/i);
+  return chat.replace(/#chat$/, "");
 }
