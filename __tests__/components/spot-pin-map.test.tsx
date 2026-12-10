@@ -8,6 +8,11 @@ vi.mock("maplibre-gl", async () => {
   return { getVersion: () => version };
 });
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
+vi.mock("@/components/spots/spot-room", () => ({ SpotRoom: ({ spotId }: { spotId: string }) => <p data-testid="room-stub">{spotId}</p> }));
+async function waitForGone() {
+  for (let i = 0; i < 20; i++) { if (!document.querySelector("[data-testid=spot-room-sheet]")) return true; await new Promise((r) => setTimeout(r, 5)); }
+  return false;
+}
 import { PinCard, PinFace, SWIPE_CLOSE_PX, fitCore, maplibreWorkerUrl, spotChatHref } from "@/components/spots/spot-pin-map";
 import type { Spot } from "@/types";
 import { buildSpotDirectionsUrl } from "@/lib/spots/map-links";
@@ -37,7 +42,7 @@ describe("map pin card", () => {
     const dialog = screen.getByRole("dialog", { name: "Dongmyo Flea Market" });
     expect(document.activeElement).toBe(dialog);
     expect(screen.getByRole("button", { name: "Details" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Chat" }).getAttribute("href")).toBe(`/spots/${spot.id}#chat`);
+    expect(screen.getByRole("button", { name: "Chat" }).getAttribute("aria-haspopup")).toBe("dialog");
     expect(screen.getByText("· Hidden Gem")).toBeTruthy(); // score 5 on the real 1-6 scale, never a bare number
     expect(screen.queryByText(/Localley score/)).toBeNull();
     fireEvent.keyDown(dialog, { key: "Escape" });
@@ -241,11 +246,27 @@ describe("card flip (Push FC1)", () => {
     expect(directions.textContent).toBe("");
     expect(directions.className).toContain("rounded-full");
     expect(directions.className).toContain("size-11");
-    const chat = screen.getByRole("link", { name: "Chat" });
-    expect(chat.getAttribute("href")).toBe("/spots/550e8400-e29b-41d4-a716-446655440000#chat");
+    const chat = screen.getByRole("button", { name: "Chat" });
     expect(chat.className).toContain("rounded-full");
     expect(chat.className).toContain("size-11");
     expect(chat.className).not.toMatch(/\bborder\b|ring-|outline/);
+  });
+
+  it("opens the spot chat over the map (no page change); X and Back close it", async () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    render(<PinCard spot={spot} point={{ x: 120, y: 300 }} titleId="sheet" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    const sheet = screen.getByRole("dialog", { name: `Chat about ${spot.name}` });
+    expect(sheet).toBeTruthy();
+    expect(await screen.findByTestId("room-stub")).toBeTruthy();
+    expect(window.history.state?.llSpotChat).toBe(spot.id);
+    fireEvent.click(screen.getByTestId("spot-room-sheet-close"));
+    expect(back).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("spot-room-sheet")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(await waitForGone()).toBe(true);
+    back.mockRestore();
   });
 
   it("links chat only to catalog spot pages, and the spot page carries the #chat anchor", () => {
@@ -255,6 +276,7 @@ describe("card flip (Push FC1)", () => {
     expect(spotChatHref("/spots/abc/tips")).toBeNull();
     const page = readFileSync("app/spots/[id]/page.tsx", "utf8");
     expect(page).toMatch(/<div id="chat"[^>]*><LazySpotRoom spotId=\{spot\.id\} \/><\/div>/);
+    expect(page).toContain("<SpotChatButton spotId={spot.id} spotName={spot.name} />");
   });
 
   it("keeps the here-now count on one instance for both faces (no request on a flip) and a reduced-motion crossfade", () => {

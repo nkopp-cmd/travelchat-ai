@@ -9,6 +9,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { ArrowLeft, ArrowRight, Clock, Map as MapIcon, MessageCircle, X } from "@/components/ui/icons";
 import { TONE_ICONS } from "@/components/spots/category-tone";
 import { EdgeDockLayer } from "@/components/spots/edge-dock-layer";
+import { SpotRoomSheet } from "@/components/spots/spot-room-sheet";
 import { HereNow } from "@/components/spots/here-now";
 import { getDirectVenuePhotos } from "@/components/spots/venue-photo-provider";
 import { cardSpotPhotos, spotPhotoPinPath } from "@/lib/spots/own-photo";
@@ -527,6 +528,8 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
     const area = spot.meta || spot.areaName || spot.cityName;
     const href = spot.href === undefined ? `/spots/${spot.id}` : spot.href;
     const chatHref = spotChatHref(href);
+    // Chat opens over the map (Nils 2026-12-10), not on the spot page: the visitor keeps the map and the card.
+    const [chatOpen, setChatOpen] = useState(false);
     const hasCoords = Number.isFinite(spot.location?.lat) && Number.isFinite(spot.location?.lng);
     const away = user && hasCoords ? formatDistance(distanceMeters(user, spot.location)) : null;
     const directions = hasCoords ? buildSpotDirectionsUrl({ name: spot.name, address: spot.location.address || "",
@@ -563,7 +566,7 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
     // Phones: the compact bottom card closes with a downward swipe (no extra Close button there).
     const swipeStart = useRef<number | null>(null);
     const round = "inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-raised text-foreground";
-    return (
+    return (<>
         <div ref={card} role="dialog" aria-modal="false" aria-labelledby={titleId} tabIndex={-1}
             className="ll-pin-card" data-tone={tone} data-expanded={expanded || undefined}
             data-face={back ? "back" : "front"} data-flip={phase === "idle" ? undefined : phase}
@@ -689,9 +692,10 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
                             </a>
                         )}
                         {chatHref && (
-                            <Link href={chatHref} prefetch={false} data-testid="pin-card-chat" aria-label="Chat" className={round}>
+                            <button type="button" onClick={() => setChatOpen(true)} data-testid="pin-card-chat" aria-label="Chat"
+                                aria-haspopup="dialog" className={round}>
                                 <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                            </Link>
+                            </button>
                         )}
                         <button type="button" onClick={onClose} aria-label="Close spot card"
                             className={`ll-pin-card-wide ${round}`}>
@@ -701,5 +705,8 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
                 )}
             </div>
         </div>
+        {/* Sibling, not child: the sheet's portal events must not reach the card's swipe and key handlers. */}
+        {chatHref && <SpotRoomSheet spotId={spot.id} spotName={spot.name} open={chatOpen} onClose={() => setChatOpen(false)} />}
+    </>
     );
 }
