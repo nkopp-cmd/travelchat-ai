@@ -68,6 +68,8 @@ import { fetchSpotViralMentions } from "@/lib/viral/events";
 import { viralMentionMonth } from "@/lib/viral/feed";
 import type { Metadata } from "next";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
+import { ConciergeCta } from "@/components/concierge/concierge-cta";
+import { conciergeFits } from "@/lib/concierge/request";
 import { PricingLineLink } from "@/components/seo/pricing-line";
 import { PreviewSaveSpotButton } from "@/components/spots/preview-save-spot-button";
 import { previewSavedSpotActor } from "@/lib/app-data/preview-saved-spot-actor";
@@ -793,6 +795,7 @@ export default async function SpotPage({
               </div>
             )}
             <DriverCardLink spotId={spot.id} />
+            {!candidate && conciergeFits(citySlug, spot.category) && <ConciergeCta venue={spot.name} />}
             <div className={`${LIQUID_CARD} overflow-hidden`}>
               <SpotDetailMap lat={spot.location.lat} lng={spot.location.lng} name={spot.name} category={spot.category} photos={spot.photos}
                 searchUrl={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(exactMapQuery)}`} />
