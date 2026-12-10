@@ -903,8 +903,8 @@
    back. --ll-card-at keeps each layout's own placement transform during the turn. */
 .ll-pin-card { --ll-card-at: translate(-50%, -100%); }
 .ll-pin-card[data-expanded] { --ll-card-at: translate(0, 0); }
-.ll-pin-card[data-flip="out"] { animation: ll-card-flip-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-.ll-pin-card[data-flip="in"] { animation: ll-card-flip-in 170ms cubic-bezier(0, 0, 0.2, 1); }
+.ll-pin-card[data-flip="out"] { animation: ll-card-flip-out 170ms var(--ll-motion-ease) forwards; }
+.ll-pin-card[data-flip="in"] { animation: ll-card-flip-in 170ms var(--ll-motion-ease); }
 @keyframes ll-card-flip-out {
     from { transform: var(--ll-card-at) perspective(900px) rotateY(0deg); }
     to { transform: var(--ll-card-at) perspective(900px) rotateY(90deg); }
