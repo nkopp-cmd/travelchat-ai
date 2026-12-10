@@ -139,8 +139,9 @@ const cleanText = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(
 /** Normalised English address, or "" when it is not exact: a house/street number before the city, at least
  * 3 comma parts, ending with "<city>, <country>" (a missing country after the city is appended). */
 export function exactAddress(addressEn, city) {
-  const a = addressEn.endsWith(`, ${city.name}`) ? `${addressEn}, ${city.country}` : addressEn;
   const tail = `, ${city.name}, ${city.country}`;
+  // Singapore: city = country, so "…, Singapore, Singapore" already ends with ", Singapore"; never append it twice.
+  const a = !addressEn.endsWith(tail) && addressEn.endsWith(`, ${city.name}`) ? `${addressEn}, ${city.country}` : addressEn;
   if (!a.endsWith(tail)) return "";
   const head = a.slice(0, -tail.length);
   return /\d/.test(head) && a.split(",").length >= 3 ? a : "";
