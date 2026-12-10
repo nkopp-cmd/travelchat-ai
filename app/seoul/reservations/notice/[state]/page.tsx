@@ -10,7 +10,7 @@ import { CONCIERGE_NOTICES as NOTICES } from "@/lib/concierge/request";
 export const dynamic = "force-static";
 export const dynamicParams = false;
 export const generateStaticParams = () => Object.keys(NOTICES).map((state) => ({ state }));
-export const metadata: Metadata = { title: "Seoul table booking | Localley", robots: { index: false, follow: true } };
+export const metadata: Metadata = { title: "Seoul table booking", robots: { index: false, follow: true } };
 
 export default async function NoticePage({ params }: { params: Promise<{ state: string }> }) {
   const { state } = await params;

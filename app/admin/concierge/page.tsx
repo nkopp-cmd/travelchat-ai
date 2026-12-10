@@ -6,7 +6,7 @@ import { verifyAdminAuth } from "@/lib/admin-auth";
 import { conciergeDb, listRecent } from "@/lib/concierge/store";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Concierge requests | Localley admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Concierge requests (admin)", robots: { index: false, follow: false } };
 
 const when = (s: number | null) => (s ? new Date(s * 1000).toISOString().slice(0, 16).replace("T", " ") + "Z" : "-");
 

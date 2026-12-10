@@ -6,7 +6,7 @@ import { STATUS_TEXT } from "@/lib/concierge/request";
 import { conciergeDb, findByToken, isStatusToken } from "@/lib/concierge/store";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Your Seoul table booking | Localley", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Your Seoul table booking", robots: { index: false, follow: false } };
 
 const LOST = { title: "Request not found", body: "Open the link from your confirmation email, or email hello@localley.io with the email address you used." };
 

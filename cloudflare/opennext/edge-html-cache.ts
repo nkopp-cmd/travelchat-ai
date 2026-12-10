@@ -264,7 +264,7 @@ export const APP_TOP_LEVEL_NAMES: ReadonlySet<string> = new Set([
   "blog", "challenges", "chat", "community", "credits", "dashboard", "explore", "favicon-16x16.png", "favicon-32x32.png",
   "favicon.ico", "forgot-password", "globals.css", "go", "guide", "help", "icon.png", "itineraries", "layout.tsx",
   "leaderboard", "media", "newsletter", "not-found.tsx", "og", "page.tsx", "pricing", "privacy", "profile",
-  "reset-password", "settings", "shared", "sign-in", "sign-up", "sitemap.xml", "sitemaps", "spots", "templates",
+  "reset-password", "seoul", "settings", "shared", "sign-in", "sign-up", "sitemap.xml", "sitemaps", "spots", "templates",
   "terms", "trending", "users", "verified", "vs",
 ]);
 const NOT_FOUND_TTL_SECONDS = 86400;
