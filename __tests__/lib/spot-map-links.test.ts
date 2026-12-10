@@ -134,16 +134,16 @@ describe("spot map links", () => {
     );
   });
 
-  it("uses Kakao search for Korean area-level locations even when a saved pin exists", () => {
+  it("uses the saved pin for Korean area-level locations (Kakao search misses English text)", () => {
     const url = buildSpotDirectionsUrl({
-      name: "Gwangjang Market",
-      address: "Jongno-gu, Seoul, Korea",
-      lat: 37.5701,
-      lng: 126.9996,
+      name: "Nodeulseom Island",
+      address: "Nodeulseom, Yeongdeungpo-gu, Seoul",
+      lat: 37.5176,
+      lng: 126.9586,
     });
 
     expect(url).toBe(
-      "https://map.kakao.com/link/search/Gwangjang%20Market%2C%20Jongno-gu%2C%20Seoul%2C%20Korea",
+      "https://map.kakao.com/link/to/Nodeulseom%20Island,37.5176,126.9586",
     );
   });
 
