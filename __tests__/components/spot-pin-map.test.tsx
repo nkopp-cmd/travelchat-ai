@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("maplibre-gl", async () => {
@@ -8,8 +8,9 @@ vi.mock("maplibre-gl", async () => {
   return { getVersion: () => version };
 });
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
-import { PinCard, PinFace, SWIPE_CLOSE_PX, fitCore, maplibreWorkerUrl } from "@/components/spots/spot-pin-map";
+import { PinCard, PinFace, SWIPE_CLOSE_PX, fitCore, maplibreWorkerUrl, spotChatHref } from "@/components/spots/spot-pin-map";
 import type { Spot } from "@/types";
+import { buildSpotDirectionsUrl } from "@/lib/spots/map-links";
 import { CARD_PHOTO_WIDTH } from "@/lib/spots/own-photo";
 
 const spot = {
@@ -35,7 +36,8 @@ describe("map pin card", () => {
     render(<PinCard spot={spot} point={{ x: 120, y: 300 }} titleId="pin-title" onClose={onClose} />);
     const dialog = screen.getByRole("dialog", { name: "Dongmyo Flea Market" });
     expect(document.activeElement).toBe(dialog);
-    expect(screen.getByRole("link", { name: "Details" }).getAttribute("href")).toBe(`/spots/${spot.id}`);
+    expect(screen.getByRole("button", { name: "Details" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Chat" }).getAttribute("href")).toBe(`/spots/${spot.id}#chat`);
     expect(screen.getByText("· Hidden Gem")).toBeTruthy(); // score 5 on the real 1-6 scale, never a bare number
     expect(screen.queryByText(/Localley score/)).toBeNull();
     fireEvent.keyDown(dialog, { key: "Escape" });
@@ -140,7 +142,128 @@ describe("map pin card", () => {
     expect(screen.getByRole("dialog", { name: "Hawker Breakfast" })).toBeTruthy();
     expect(screen.getByText("Day 1 · 9:00 AM")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Chat" })).toBeNull();
     expect(screen.queryByText(/Hidden Gem|Localley score/)).toBeNull();
+    // The back side still works; without a catalog page it has no "Open spot page" link.
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    const stopDialog = screen.getByRole("dialog");
+    fireEvent.animationEnd(stopDialog, { animationName: "ll-card-flip-out" });
+    fireEvent.animationEnd(stopDialog, { animationName: "ll-card-flip-in" });
+    expect(screen.getByRole("button", { name: "Back to spot card" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open spot page/ })).toBeNull();
+  });
+});
+
+describe("card flip (Push FC1)", () => {
+  const rich = { ...spot, description: "Saturday flea market with vinyl and vintage.", bestTime: "Saturday morning",
+    href: "/spots/550e8400-e29b-41d4-a716-446655440000" } as unknown as Spot;
+  const flipDone = (dialog: HTMLElement) => {
+    // Out half, then in half: each ends with its animationend (a timer finishes it when no CSS runs).
+    fireEvent.animationEnd(dialog, { animationName: "ll-card-flip-out" });
+    fireEvent.animationEnd(dialog, { animationName: "ll-card-flip-in" });
+  };
+
+  it("Details flips to a short back side with an Open spot page link, and Back flips it to the front", () => {
+    render(<PinCard spot={rich} point={{ x: 120, y: 300 }} titleId="flip-title" onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog", { name: "Dongmyo Flea Market" });
+    expect(dialog.dataset.face).toBe("front");
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(dialog.dataset.flip).toBe("out");
+    // The front stays until the card is edge-on.
+    expect(dialog.dataset.face).toBe("front");
+    flipDone(dialog);
+    expect(dialog.dataset.face).toBe("back");
+    expect(dialog.dataset.flip).toBeUndefined();
+    expect(screen.getByRole("dialog", { name: "Dongmyo Flea Market" })).toBe(dialog);
+    expect(screen.getByTestId("pin-card-back-description").textContent).toBe("Saturday flea market with vinyl and vintage.");
+    expect(screen.getByTestId("pin-card-back-description").className).toContain("line-clamp-2");
+    expect(screen.getByText("· Jongno")).toBeTruthy();
+    expect(screen.getByText("· Hidden Gem")).toBeTruthy();
+    expect(screen.getByTestId("pin-card-best-time").textContent).toContain("Saturday morning");
+    expect(screen.getByRole("link", { name: "Open spot page" }).getAttribute("href")).toBe("/spots/550e8400-e29b-41d4-a716-446655440000");
+    expect(screen.queryByRole("button", { name: "Details" })).toBeNull();
+    const backButton = screen.getByRole("button", { name: "Back to spot card" });
+    expect(document.activeElement).toBe(backButton);
+    fireEvent.click(backButton);
+    flipDone(dialog);
+    expect(dialog.dataset.face).toBe("front");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Details" }));
+  });
+
+  it("Escape on the back side flips to the front before it closes the card", () => {
+    const onClose = vi.fn();
+    render(<PinCard spot={rich} point={{ x: 120, y: 300 }} titleId="flip-esc" onClose={onClose} />);
+    const dialog = screen.getByRole("dialog", { name: "Dongmyo Flea Market" });
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    flipDone(dialog);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    flipDone(dialog);
+    expect(dialog.dataset.face).toBe("front");
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("finishes the flip by timer when no animation runs (reduced motion off-screen, no CSS)", () => {
+    vi.useFakeTimers();
+    try {
+      render(<PinCard spot={rich} point={{ x: 0, y: 0 }} titleId="flip-timer" onClose={() => {}} />);
+      fireEvent.click(screen.getByRole("button", { name: "Details" }));
+      act(() => { vi.advanceTimersByTime(1000); });
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(screen.getByRole("dialog").dataset.face).toBe("back");
+      expect(screen.getByRole("dialog").dataset.flip).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("another pin opens on the front side", () => {
+    const { rerender } = render(<PinCard spot={rich} point={{ x: 0, y: 0 }} titleId="flip-reset" onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    flipDone(dialog);
+    expect(dialog.dataset.face).toBe("back");
+    const other = { ...rich, id: "660e8400-e29b-41d4-a716-446655440000", name: "Gwangjang Market",
+      href: "/spots/660e8400-e29b-41d4-a716-446655440000" } as unknown as Spot;
+    // Same component instance (no key change): the face still resets for the new spot.
+    rerender(<PinCard spot={other} point={{ x: 0, y: 0 }} titleId="flip-reset" onClose={() => {}} />);
+    expect(screen.getByRole("dialog", { name: "Gwangjang Market" }).dataset.face).toBe("front");
+    expect(screen.getByRole("button", { name: "Details" })).toBeTruthy();
+  });
+
+  it("Directions and Chat are round icon buttons with labels; Chat opens the spot page room", () => {
+    render(<PinCard spot={rich} point={{ x: 0, y: 0 }} titleId="icons" onClose={() => {}} />);
+    const directions = screen.getByRole("link", { name: "Directions" });
+    expect(directions.getAttribute("href")).toBe(buildSpotDirectionsUrl({ name: rich.name, address: rich.location.address,
+      lat: rich.location.lat, lng: rich.location.lng, googlePlaceId: rich.googlePlaceId }));
+    expect(directions.getAttribute("target")).toBe("_blank");
+    expect(directions.textContent).toBe("");
+    expect(directions.className).toContain("rounded-full");
+    expect(directions.className).toContain("size-11");
+    const chat = screen.getByRole("link", { name: "Chat" });
+    expect(chat.getAttribute("href")).toBe("/spots/550e8400-e29b-41d4-a716-446655440000#chat");
+    expect(chat.className).toContain("rounded-full");
+    expect(chat.className).toContain("size-11");
+    expect(chat.className).not.toMatch(/\bborder\b|ring-|outline/);
+  });
+
+  it("links chat only to catalog spot pages, and the spot page carries the #chat anchor", () => {
+    expect(spotChatHref("/spots/abc")).toBe("/spots/abc#chat");
+    expect(spotChatHref(null)).toBeNull();
+    expect(spotChatHref("/itineraries/1")).toBeNull();
+    expect(spotChatHref("/spots/abc/tips")).toBeNull();
+    const page = readFileSync("app/spots/[id]/page.tsx", "utf8");
+    expect(page).toMatch(/<div id="chat"[^>]*><LazySpotRoom spotId=\{spot\.id\} \/><\/div>/);
+  });
+
+  it("keeps the here-now count on one instance for both faces (no request on a flip) and a reduced-motion crossfade", () => {
+    const source = readFileSync("components/spots/spot-pin-map.tsx", "utf8");
+    expect(source.match(/<HereNow /g)).toHaveLength(1);
+    const css = readFileSync("app/globals.css", "utf8");
+    const reduced = css.slice(css.indexOf(".ll-pin-card, .ll-pin-card[data-expanded] { animation: none; }"));
+    expect(reduced).toMatch(/\[data-flip="out"\] \{ animation: ll-card-flip-fade-out/);
+    expect(reduced).toMatch(/\[data-flip="in"\] \{ animation: ll-card-flip-fade-in/);
   });
 });
 

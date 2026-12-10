@@ -884,7 +884,8 @@ export default async function SpotPage({
 
         {!candidate && <LocalleySignup source="spot" city={citySlug ?? undefined} heading={knownCity ? `More ${knownCity} picks by email` : "The Localley newsletter"} />}
 
-        {!candidate && communityPublic() && <LazySpotRoom spotId={spot.id} />}
+        {/* #chat: the map card's chat button lands here; the room loads as the anchor scrolls into view. */}
+        {!candidate && communityPublic() && <div id="chat" className="scroll-mt-24"><LazySpotRoom spotId={spot.id} /></div>}
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

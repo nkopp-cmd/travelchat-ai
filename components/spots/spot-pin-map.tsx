@@ -6,7 +6,7 @@ import Link from "next/link";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, LngLatLike, Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { X } from "@/components/ui/icons";
+import { ArrowLeft, ArrowRight, Clock, Map as MapIcon, MessageCircle, X } from "@/components/ui/icons";
 import { TONE_ICONS } from "@/components/spots/category-tone";
 import { EdgeDockLayer } from "@/components/spots/edge-dock-layer";
 import { HereNow } from "@/components/spots/here-now";
@@ -498,12 +498,27 @@ function PinButton({ spot, selected, onSelect }: { spot: PinSpot; selected: bool
     );
 }
 
+/** Spot page chat anchor (app/spots/[id]/page.tsx wraps LazySpotRoom in #chat); only for catalog spot pages. */
+export function spotChatHref(href: string | null): string | null {
+    return href && /^\/spots\/[^/?#]+$/.test(href) ? `${href}#chat` : null;
+}
+
+/** Card flip (Push FC1): the card turns to its edge, swaps face, turns back. Reduced motion: a crossfade. */
+const FLIP_HALF_MS = 170;
+type FlipPhase = "idle" | "out" | "in";
+
 export function PinCard({ spot, point, titleId, onClose, user }: {
     spot: PinSpot; point: { x: number; y: number }; titleId: string; onClose: () => void; user?: GeoPoint | null;
 }) {
     const card = useRef<HTMLDivElement>(null);
     // Second step of the pin -> card -> detail morph: the card grows to fill the map in place.
     const [expanded, setExpanded] = useState(false);
+    // The back face belongs to one spot: another pin (or a reopened card) always starts on the front.
+    const [backFor, setBackFor] = useState<string | null>(null);
+    const back = backFor === spot.id;
+    const [phase, setPhase] = useState<FlipPhase>("idle");
+    const target = useRef<string | null>(null);
+    const focusAfterFlip = useRef<"back" | "front" | null>(null);
     const detailsId = useId();
     const tone = pinTone(spot.category);
     const Icon = TONE_ICONS[tone];
@@ -511,20 +526,54 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const area = spot.meta || spot.areaName || spot.cityName;
     const href = spot.href === undefined ? `/spots/${spot.id}` : spot.href;
+    const chatHref = spotChatHref(href);
     const hasCoords = Number.isFinite(spot.location?.lat) && Number.isFinite(spot.location?.lng);
     const away = user && hasCoords ? formatDistance(distanceMeters(user, spot.location)) : null;
     const directions = hasCoords ? buildSpotDirectionsUrl({ name: spot.name, address: spot.location.address || "",
         lat: spot.location.lat, lng: spot.location.lng, googlePlaceId: spot.googlePlaceId }) : null;
     const tips = (spot.tips || []).filter((tip) => typeof tip === "string" && tip.trim()).slice(0, 3);
+    const scoreLabel = spot.localleyScore !== undefined ? SCORE_LABELS[spot.localleyScore] : undefined;
     // Photo strip for the expanded card: the venue's other first-party photos.
     const strip = pinPhotos(spot).slice(1, 4).map((item) => item.url);
     useEffect(() => { card.current?.focus(); }, [spot.id]);
+
+    const swapFace = useCallback(() => {
+        setBackFor(target.current);
+        setPhase((current) => (current === "out" ? "in" : current));
+    }, []);
+    const flip = (toBack: boolean) => {
+        target.current = toBack ? spot.id : null;
+        focusAfterFlip.current = toBack ? "back" : "front";
+        setExpanded(false);
+        setPhase("out");
+    };
+    // animationend drives the flip; the timer finishes it when no animation runs (hidden tab, no CSS).
+    useEffect(() => {
+        if (phase === "idle") return;
+        const timer = window.setTimeout(() => (phase === "out" ? swapFace() : setPhase("idle")), FLIP_HALF_MS + 120);
+        return () => window.clearTimeout(timer);
+    }, [phase, swapFace]);
+    useEffect(() => {
+        const want = focusAfterFlip.current;
+        if (!want || phase === "out") return;
+        focusAfterFlip.current = null;
+        card.current?.querySelector<HTMLElement>(want === "back" ? "[data-flip-back]" : "[data-flip-details]")?.focus();
+    }, [back, phase]);
+
     // Phones: the compact bottom card closes with a downward swipe (no extra Close button there).
     const swipeStart = useRef<number | null>(null);
+    const round = "inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-raised text-foreground";
     return (
         <div ref={card} role="dialog" aria-modal="false" aria-labelledby={titleId} tabIndex={-1}
             className="ll-pin-card" data-tone={tone} data-expanded={expanded || undefined}
+            data-face={back ? "back" : "front"} data-flip={phase === "idle" ? undefined : phase}
             style={{ left: `clamp(150px, ${point.x}px, calc(100% - 150px))`, top: point.y - CARD_OFFSET_PX }}
+            onAnimationEnd={(event) => {
+                // Only the card's own animation; while a flip runs, its keyframes replace the open "pop".
+                if (event.target !== event.currentTarget) return;
+                if (phase === "out") swapFace();
+                else if (phase === "in") setPhase("idle");
+            }}
             onPointerDown={(event) => { swipeStart.current = expanded ? null : event.clientY; }}
             onPointerUp={(event) => {
                 const start = swipeStart.current;
@@ -535,75 +584,121 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
             onKeyDown={(event) => {
                 if (event.key !== "Escape") return;
                 event.stopPropagation();
-                // Escape steps back one level: detail -> card -> closed.
-                if (expanded) setExpanded(false);
+                // Escape steps back one level: detail -> card -> closed; the back face turns to the front first.
+                if (back) flip(false);
+                else if (expanded) setExpanded(false);
                 else onClose();
             }}>
-            {photo && failedPhoto !== photo && (
+            {!back && photo && failedPhoto !== photo && (
                 <div className="ll-pin-card-media">
                     {/* eslint-disable-next-line @next/next/no-img-element -- the same photo its card shows. */}
                     <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setFailedPhoto(photo)} />
                 </div>
             )}
             <div className="ll-pin-card-body space-y-1.5 p-4">
-                <h3 id={titleId} className="text-[17px] font-semibold leading-snug">{spot.name}</h3>
-                {area && <p className="truncate text-[13px] text-muted-foreground">{area}</p>}
-                <p className="flex items-center gap-1.5 text-[13px] text-foreground">
-                    <span className="ll-pin-card-dot" aria-hidden="true"><Icon className="h-3 w-3" /></span>
-                    <span>{spot.category}</span>
-                    {spot.localleyScore !== undefined && SCORE_LABELS[spot.localleyScore] && (
-                        <span className="text-muted-foreground">· {SCORE_LABELS[spot.localleyScore]}</span>
-                    )}
-                    {away && <span className="text-muted-foreground" data-testid="pin-card-distance">· {away} away</span>}
-                </p>
-                {spot.description && (
-                    <p className={expanded ? "pt-1 text-sm leading-relaxed" : "ll-pin-card-wide line-clamp-2 pt-1 text-sm leading-relaxed text-muted-foreground"}>
-                        {spot.description}
-                    </p>
-                )}
-                {expanded && (
-                    <div id={detailsId} className="space-y-3 pt-1 text-sm">
-                        {strip.length > 0 && (
-                            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-                                {strip.map((url) => (
-                                    // eslint-disable-next-line @next/next/no-img-element -- first-party venue photos, lazy.
-                                    <img key={url} src={url} alt="" loading="lazy" decoding="async"
-                                        className="h-24 w-36 shrink-0 rounded-xl object-cover" />
-                                ))}
+                {back ? (
+                    <>
+                        <div className="flex items-start gap-2">
+                            <h3 id={titleId} className="min-w-0 flex-1 pt-2.5 text-[17px] font-semibold leading-snug">{spot.name}</h3>
+                            <button type="button" onClick={() => flip(false)} aria-label="Back to spot card" data-flip-back=""
+                                className={round}>
+                                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        </div>
+                        {spot.description && (
+                            <p className="line-clamp-2 text-sm leading-relaxed text-foreground" data-testid="pin-card-back-description">
+                                {spot.description}
+                            </p>
+                        )}
+                        <p className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                            <span className="ll-pin-card-dot" aria-hidden="true"><Icon className="h-3 w-3" /></span>
+                            <span className="text-foreground">{spot.category}</span>
+                            {area && <span>· {area}</span>}
+                            {scoreLabel && <span>· {scoreLabel}</span>}
+                        </p>
+                        {spot.bestTime && (
+                            <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground" data-testid="pin-card-best-time">
+                                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">Best time: {spot.bestTime}</span>
+                            </p>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <h3 id={titleId} className="text-[17px] font-semibold leading-snug">{spot.name}</h3>
+                        {area && <p className="truncate text-[13px] text-muted-foreground">{area}</p>}
+                        <p className="flex items-center gap-1.5 text-[13px] text-foreground">
+                            <span className="ll-pin-card-dot" aria-hidden="true"><Icon className="h-3 w-3" /></span>
+                            <span>{spot.category}</span>
+                            {scoreLabel && <span className="text-muted-foreground">· {scoreLabel}</span>}
+                            {away && <span className="text-muted-foreground" data-testid="pin-card-distance">· {away} away</span>}
+                        </p>
+                        {spot.description && (
+                            <p className={expanded ? "pt-1 text-sm leading-relaxed" : "ll-pin-card-wide line-clamp-2 pt-1 text-sm leading-relaxed text-muted-foreground"}>
+                                {spot.description}
+                            </p>
+                        )}
+                        {expanded && (
+                            <div id={detailsId} className="space-y-3 pt-1 text-sm">
+                                {strip.length > 0 && (
+                                    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+                                        {strip.map((url) => (
+                                            // eslint-disable-next-line @next/next/no-img-element -- first-party venue photos, lazy.
+                                            <img key={url} src={url} alt="" loading="lazy" decoding="async"
+                                                className="h-24 w-36 shrink-0 rounded-xl object-cover" />
+                                        ))}
+                                    </div>
+                                )}
+                                {spot.location?.address && <p className="text-muted-foreground">{spot.location.address}</p>}
+                                {spot.bestTime && <p className="text-muted-foreground">Best time: {spot.bestTime}</p>}
+                                {tips.length > 0 && (
+                                    <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                                        {tips.map((tip) => <li key={tip}>{tip}</li>)}
+                                    </ul>
+                                )}
                             </div>
                         )}
-                        {spot.location?.address && <p className="text-muted-foreground">{spot.location.address}</p>}
-                        {spot.bestTime && <p className="text-muted-foreground">Best time: {spot.bestTime}</p>}
-                        {tips.length > 0 && (
-                            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                                {tips.map((tip) => <li key={tip}>{tip}</li>)}
-                            </ul>
-                        )}
-                    </div>
+                        <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-controls={detailsId}
+                            className={expanded ? "min-h-11 text-sm font-medium text-primary" : "ll-pin-card-wide min-h-11 text-sm font-medium text-primary"}>
+                            {expanded ? "Show less" : "More about this spot"}
+                        </button>
+                    </>
                 )}
-                <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-controls={detailsId}
-                    className={expanded ? "min-h-11 text-sm font-medium text-primary" : "ll-pin-card-wide min-h-11 text-sm font-medium text-primary"}>
-                    {expanded ? "Show less" : "More about this spot"}
-                </button>
+                {/* One instance for both faces: its single GET runs when the card opens, never on a flip. */}
                 <HereNow spotId={spot.id} spot={hasCoords ? spot.location : null} user={user} />
-                <div className="flex gap-2 pt-1">
-                    {href && (
-                        <Link href={href} prefetch={false}
+                {back ? (
+                    href ? (
+                        <div className="flex pt-1">
+                            <Link href={href} prefetch={false} data-testid="pin-card-open-spot"
+                                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground">
+                                Open spot page
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        </div>
+                    ) : null
+                ) : (
+                    <div className="flex items-center gap-2 pt-1">
+                        <button type="button" onClick={() => flip(true)} data-flip-details=""
                             className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground">
                             Details
-                        </Link>
-                    )}
-                    {directions && (
-                        <a href={directions} target="_blank" rel="noopener noreferrer" data-testid="pin-card-directions"
-                            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-raised px-4 text-sm font-medium text-foreground">
-                            Directions
-                        </a>
-                    )}
-                    <button type="button" onClick={onClose} aria-label="Close spot card"
-                        className="ll-pin-card-wide inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-raised text-foreground">
-                        <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                </div>
+                        </button>
+                        {directions && (
+                            <a href={directions} target="_blank" rel="noopener noreferrer" data-testid="pin-card-directions"
+                                aria-label="Directions" className={round}>
+                                <MapIcon className="h-5 w-5" aria-hidden="true" />
+                            </a>
+                        )}
+                        {chatHref && (
+                            <Link href={chatHref} prefetch={false} data-testid="pin-card-chat" aria-label="Chat" className={round}>
+                                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                            </Link>
+                        )}
+                        <button type="button" onClick={onClose} aria-label="Close spot card"
+                            className={`ll-pin-card-wide ${round}`}>
+                            <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     );
