@@ -17,6 +17,7 @@ import { SpotActivities } from "@/components/spots/spot-activities";
 import { gygPartnerId, gygSpotLink } from "@/lib/booking/gyg";
 import { LazyReviewList } from "@/components/spots/lazy-review-list";
 import { LazySpotRoom } from "@/components/spots/lazy-spot-room";
+import { SpotChatButton } from "@/components/spots/spot-room-sheet";
 import { VenueHeroPhoto, VenuePhotoThumbnails, VenueCardPhoto } from "@/components/spots/spot-photo-image";
 import { VenuePhotoProvider, type DirectPhotoCredit } from "@/components/spots/venue-photo-provider";
 import { SpotDetailMap } from "@/components/spots/spot-detail-map";
@@ -895,8 +896,10 @@ export default async function SpotPage({
 
         {!candidate && <LocalleySignup source="spot" city={citySlug ?? undefined} heading={knownCity ? `More ${knownCity} picks by email` : "The Localley newsletter"} />}
 
-        {/* #chat: the map card's chat button lands here; the room loads as the anchor scrolls into view. */}
+        {/* #chat: old links land here; the room loads as the anchor scrolls into view. */}
         {!candidate && communityPublic() && <div id="chat" className="scroll-mt-24"><LazySpotRoom spotId={spot.id} /></div>}
+        {/* Round chat button: the same room as a sheet over the page, so nobody scrolls away or changes page. */}
+        {!candidate && communityPublic() && <SpotChatButton spotId={spot.id} spotName={spot.name} />}
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
