@@ -492,6 +492,9 @@ VITEST_FILES=(
   __tests__/components/spot-photo-image.test.tsx
   __tests__/lib/newsletter-store.test.ts
   __tests__/lib/spot-live-community-schema.test.ts
+  __tests__/api/concierge-routes.test.ts
+  __tests__/lib/concierge-request.property.test.ts
+  __tests__/lib/concierge-store.test.ts
   __tests__/api/newsletter-routes.test.ts
   __tests__/api/auth-get-session-anonymous.test.ts
   __tests__/scripts/cpu-per-route.test.ts
@@ -1203,6 +1206,25 @@ ESLINT_FILES=(
   scripts/newsletter/issues/2026-11-first.ts
   __tests__/lib/newsletter-store.test.ts
   __tests__/lib/spot-live-community-schema.test.ts
+  __tests__/api/concierge-routes.test.ts
+  __tests__/lib/concierge-request.property.test.ts
+  __tests__/lib/concierge-store.test.ts
+  app/api/concierge/request/route.ts
+  app/api/concierge/sweep/route.ts
+  app/api/concierge/admin/route.ts
+  app/admin/concierge/page.tsx
+  app/seoul/reservations/page.tsx
+  app/seoul/reservations/notice/[state]/page.tsx
+  app/seoul/reservations/status/page.tsx
+  components/concierge/concierge-form.tsx
+  components/concierge/reservations-guide.tsx
+  components/concierge/concierge-cta.tsx
+  lib/concierge/request.ts
+  lib/concierge/store.ts
+  lib/concierge/mail.ts
+  lib/concierge/checkout.ts
+  lib/concierge/refund.ts
+  lib/concierge/webhook.ts
   __tests__/api/newsletter-routes.test.ts
   app/api/auth/[...all]/route.ts
   lib/auth/anonymous-session.ts

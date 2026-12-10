@@ -1,4 +1,5 @@
 import { recordCheckoutPaid } from "@/lib/spot-event-store";
+import { handleConciergeCheckout, isConciergeSession } from "@/lib/concierge/webhook";
 import { checkoutSessionCountsAsPaid } from "@/lib/checkout-paid";
 import { checkoutPaidSource } from "@/lib/checkout-source";
 import { NextRequest, NextResponse } from "next/server";
@@ -77,6 +78,13 @@ export async function POST(req: NextRequest) {
         switch (event.type) {
             case "checkout.session.completed": {
                 const session = event.data.object as Stripe.Checkout.Session;
+                // CN1: the USD 15 table booking is a one-off payment, never a plan. It must not reach the
+                // subscription code (no customer, no subscription id).
+                if (isConciergeSession(session)) {
+                    await handleConciergeCheckout(session);
+                    if (checkoutSessionCountsAsPaid(session)) await recordCheckoutPaid(session.id, "stripe");
+                    break;
+                }
                 await handleCheckoutComplete(supabase, session);
                 // Trusted paid step (server only). Never throws; counted once per checkout session (Push N2),
                 // so a Stripe retry does not count twice.
