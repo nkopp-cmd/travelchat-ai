@@ -14,6 +14,9 @@ export async function createConciergeCheckout(stripe: StripeLike, p: { id: strin
   return stripe.checkout.sessions.create({
     mode: "payment",
     payment_method_types: ["card"],
+    // Adaptive Pricing would let a guest pay in KRW/EUR; the webhook only accepts usd 1500, so such a payment would sit
+    // in pending_payment and never reach admin or the refund sweep. Keep the session in USD.
+    adaptive_pricing: { enabled: false },
     customer_email: p.input.email,
     line_items: [{
       quantity: 1,

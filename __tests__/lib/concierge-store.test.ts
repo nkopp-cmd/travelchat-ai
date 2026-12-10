@@ -114,6 +114,15 @@ describe("refundAndMail", () => {
     expect(sendConciergeMail).not.toHaveBeenCalled();
   });
 
+  it("treats charge_already_refunded as done (refunded by hand in the dashboard)", async () => {
+    const { id, token } = await paidRow();
+    const err = Object.assign(new Error("already refunded"), { code: "charge_already_refunded" });
+    const stripe = { checkout: {} as never, refunds: { create: vi.fn(async () => { throw err; }) } };
+    expect(await refundAndMail(db, stripe as never, { id }, T0 + REFUND)).toBe("refunded");
+    expect(await findByToken(db, token)).toMatchObject({ status: "refunded" });
+    expect(sendConciergeMail).toHaveBeenCalledWith("refunded", expect.objectContaining({ id }));
+  });
+
   it("never refunds a confirmed row", async () => {
     const { id } = await paidRow();
     await confirmRequest(db, id, "ok", T0 + 10);

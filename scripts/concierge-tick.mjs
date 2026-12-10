@@ -37,6 +37,12 @@ export function noticeLine(row) {
     + `${Number(row.party_size)} people. Confirm or refund within 48 h: ${ORIGIN}/admin/concierge`;
 }
 
+/** Number of failed refunds in a sweep response; 0 when the body is not the sweep JSON. */
+export function sweepFailures(status, body) {
+  if (status !== 200) return 0;
+  try { const n = JSON.parse(body).failed; return Number.isInteger(n) && n > 0 ? n : 0; } catch { return 0; }
+}
+
 async function main() {
   const auth = token();
   const fresh = await d1("SELECT id, venue, visit_date, time_window, party_size FROM reservation_requests "
@@ -51,7 +57,13 @@ async function main() {
   let sweep = "skipped (dry run)";
   if (!dryRun) {
     const response = await fetch(`${ORIGIN}/api/concierge/sweep`, { method: "POST", headers: { "user-agent": "localley-concierge-tick" } });
-    sweep = `${response.status} ${(await response.text()).slice(0, 200)}`;
+    const body = (await response.text()).slice(0, 200);
+    sweep = `${response.status} ${body}`;
+    const failed = sweepFailures(response.status, body);
+    if (failed > 0) {
+      try { execFileSync(NOTIFY, [`Localley concierge: ${failed} refund(s) failed at Stripe. Check /admin/concierge and the Stripe dashboard.`], { stdio: "ignore", timeout: 60_000 }); }
+      catch { console.error("notify failed sweep"); }
+    }
   }
   console.log(`${new Date().toISOString()} concierge-tick fresh=${fresh.length} notified=${sent} sweep=${sweep}`);
 }

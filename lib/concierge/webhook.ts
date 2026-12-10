@@ -15,7 +15,11 @@ export const isConciergeSession = (session: Pick<Stripe.Checkout.Session, "metad
  */
 export async function handleConciergeCheckout(session: Stripe.Checkout.Session, now = Math.floor(Date.now() / 1000)) {
   const id = conciergeSessionPaid(session);
-  if (!id) return { paid: false } as const;
+  if (!id) {
+    // A concierge session that fails the amount/currency/status check needs a human look (no PII in the log line).
+    if (isConciergeSession(session)) console.error(`[concierge] session_rejected ${session.id}`);
+    return { paid: false } as const;
+  }
   const db = conciergeDb();
   if (!db) throw new Error("Concierge database is not configured");
   const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null;

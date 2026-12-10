@@ -75,6 +75,7 @@ describe("POST /api/concierge/request", () => {
     expect(row.stripe_session_id).toBe(`cs_${row.id}`);
     const [params, opts] = m.create.mock.calls[0];
     expect(params.line_items[0].price_data).toMatchObject({ currency: "usd", unit_amount: 1500 });
+    expect(params.adaptive_pricing).toEqual({ enabled: false });
     expect(params.metadata).toEqual({ kind: "concierge", request_id: row.id });
     expect(params.cancel_url).toBe("https://www.localley.io/seoul/reservations/notice/canceled");
     expect(opts).toEqual({ idempotencyKey: `concierge-checkout-${row.id}` });
@@ -194,7 +195,7 @@ describe("webhook concierge branch", () => {
   });
   it.each([
     ["unpaid", { payment_status: "unpaid" }], ["a wrong amount", { amount_total: 100 }],
-    ["a wrong currency", { currency: "eur" }], ["subscription mode", { mode: "subscription" }],
+    ["a wrong currency", { currency: "eur" }], ["an adaptive-pricing KRW total", { currency: "krw", amount_total: 20000 }], ["subscription mode", { mode: "subscription" }],
   ])("ignores %s", async (_label, extra) => {
     const id = await pending();
     expect(await handleConciergeCheckout(session(id, extra))).toEqual({ paid: false });
@@ -204,5 +205,15 @@ describe("webhook concierge branch", () => {
     const id = await pending();
     delete (globalThis as Record<symbol, unknown>)[CTX];
     await expect(handleConciergeCheckout(session(id))).rejects.toThrow();
+  });
+});
+
+describe("concierge-tick sweepFailures", () => {
+  it("counts failed refunds only from a 200 sweep JSON", async () => {
+    const { sweepFailures } = await import("../../scripts/concierge-tick.mjs");
+    expect(sweepFailures(200, '{"due":2,"refunded":1,"failed":1}')).toBe(1);
+    expect(sweepFailures(200, '{"due":0,"refunded":0,"failed":0}')).toBe(0);
+    expect(sweepFailures(429, '{"failed":3}')).toBe(0);
+    expect(sweepFailures(200, "not json")).toBe(0);
   });
 });

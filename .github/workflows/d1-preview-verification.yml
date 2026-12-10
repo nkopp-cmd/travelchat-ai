@@ -113,6 +113,7 @@ on:
       - '__tests__/api/concierge-routes.test.ts'
       - '__tests__/lib/concierge-request.property.test.ts'
       - '__tests__/lib/concierge-store.test.ts'
+      - 'scripts/concierge-tick.mjs'
       - '__tests__/lib/spot-live-community-schema.test.ts'
       - '__tests__/api/newsletter-routes.test.ts'
       - '__tests__/api/auth-get-session-anonymous.test.ts'
