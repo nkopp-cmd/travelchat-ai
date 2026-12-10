@@ -70,7 +70,9 @@ export function buildSpotDirectionsUrl(input: SpotDirectionsInput): string {
   const hasAreaLevelAddress = isAreaLevelAddress(input.address);
 
   if (isKoreanLocation(input.address)) {
-    if (!hasAreaLevelAddress && coordinateDestination) {
+    // Kakao's search does not match English names or area-level English addresses (Nils 2026-12-10: Nodeulseom opened
+    // "somewhere in Seoul" with no pin). A stored pin always wins in Korea, area-level address or not.
+    if (coordinateDestination) {
       return `https://map.kakao.com/link/to/${buildKakaoRouteTarget(input)}`;
     }
 
