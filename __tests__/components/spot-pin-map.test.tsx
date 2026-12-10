@@ -13,7 +13,7 @@ async function waitForGone() {
   for (let i = 0; i < 20; i++) { if (!document.querySelector("[data-testid=spot-room-sheet]")) return true; await new Promise((r) => setTimeout(r, 5)); }
   return false;
 }
-import { PinCard, PinFace, SWIPE_CLOSE_PX, fitCore, maplibreWorkerUrl, spotChatHref } from "@/components/spots/spot-pin-map";
+import { PinCard, PinFace, SWIPE_CLOSE_PX, fitCore, maplibreWorkerUrl, spotChatHref, spotRoomId } from "@/components/spots/spot-pin-map";
 import type { Spot } from "@/types";
 import { buildSpotDirectionsUrl } from "@/lib/spots/map-links";
 import { CARD_PHOTO_WIDTH } from "@/lib/spots/own-photo";
@@ -267,6 +267,15 @@ describe("card flip (Push FC1)", () => {
     fireEvent(window, new PopStateEvent("popstate"));
     expect(await waitForGone()).toBe(true);
     back.mockRestore();
+  });
+
+  it("opens the room with the full spot id from the href, not the map's shortened pin key", async () => {
+    const full = "550e8400-e29b-41d4-a716-446655440000";
+    expect(spotRoomId(`/spots/${full}`)).toBe(full);
+    expect(spotRoomId("/itineraries/1")).toBeNull();
+    render(<PinCard spot={{ ...spot, id: full.slice(0, 8), href: `/spots/${full}` } as never} point={{ x: 0, y: 0 }} titleId="short" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    expect((await screen.findByTestId("room-stub")).textContent).toBe(full);
   });
 
   it("links chat only to catalog spot pages, and the spot page carries the #chat anchor", () => {

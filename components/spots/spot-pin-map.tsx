@@ -504,6 +504,11 @@ export function spotChatHref(href: string | null): string | null {
     return href && /^\/spots\/[^/?#]+$/.test(href) ? `${href}#chat` : null;
 }
 
+/** Full spot id for the room. On the spots map, spot.id is a shortened pin key; only the href carries the real id. */
+export function spotRoomId(href: string | null): string | null {
+    return spotChatHref(href) ? decodeURIComponent(href!.slice("/spots/".length)) : null;
+}
+
 /** Card flip (Push FC1): the card turns to its edge, swaps face, turns back. Reduced motion: a crossfade. */
 const FLIP_HALF_MS = 170;
 type FlipPhase = "idle" | "out" | "in";
@@ -528,6 +533,7 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
     const area = spot.meta || spot.areaName || spot.cityName;
     const href = spot.href === undefined ? `/spots/${spot.id}` : spot.href;
     const chatHref = spotChatHref(href);
+    const roomId = spotRoomId(href);
     // Chat opens over the map (Nils 2026-12-10), not on the spot page: the visitor keeps the map and the card.
     const [chatOpen, setChatOpen] = useState(false);
     const hasCoords = Number.isFinite(spot.location?.lat) && Number.isFinite(spot.location?.lng);
@@ -706,7 +712,7 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
             </div>
         </div>
         {/* Sibling, not child: the sheet's portal events must not reach the card's swipe and key handlers. */}
-        {chatHref && <SpotRoomSheet spotId={spot.id} spotName={spot.name} open={chatOpen} onClose={() => setChatOpen(false)} />}
+        {roomId && <SpotRoomSheet spotId={roomId} spotName={spot.name} open={chatOpen} onClose={() => setChatOpen(false)} />}
     </>
     );
 }
