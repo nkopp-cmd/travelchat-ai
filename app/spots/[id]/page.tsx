@@ -73,6 +73,8 @@ import { PreviewSaveSpotButton } from "@/components/spots/preview-save-spot-butt
 import { previewSavedSpotActor } from "@/lib/app-data/preview-saved-spot-actor";
 import { previewSpotPageData } from "@/lib/app-data/preview-spot-page";
 import { plannerCities } from "@/lib/cities-catalog";
+import { getCityBySlug } from "@/lib/cities";
+import { BookNear } from "@/components/booking/book-near";
 import { SpotJournalLinks } from "@/components/blog/spot-journal-links";
 import { PostToursInline } from "@/components/blog/post-tours-link";
 
@@ -803,6 +805,12 @@ export default async function SpotPage({
         </div>
 
         <VenuePhotoThumbnails name={spot.name} />
+
+        {/* Push BK1: stay + tours near this spot; /go/book and /go/gyg add the partner ids at click time. */}
+        {!candidate && knownCity ? (
+          <BookNear city={knownCity} countryCode={citySlug ? getCityBySlug(citySlug)?.countryCode : null}
+            coords={{ lat: spot.location.lat, lng: spot.location.lng }} area={primaryArea} spotId={spot.id} source="book-spot" />
+        ) : null}
 
         {(relatedSpots.length > 0 || nearbyLinks.length > 0 || nextSpot) && (
           <section className="space-y-3" aria-label="Nearby">
