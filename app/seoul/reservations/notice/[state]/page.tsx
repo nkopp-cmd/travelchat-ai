@@ -19,7 +19,7 @@ export default async function NoticePage({ params }: { params: Promise<{ state: 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
       <PageHeader eyebrow="Seoul table booking" eyebrowIcon={Utensils} title="We book your Seoul table" />
-      <p role="status" data-testid="concierge-notice" className="mt-6 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-[15px]">
+      <p role="status" data-testid="concierge-notice" className="mt-6 rounded-xl bg-primary/10 px-4 py-3 text-[15px]">
         {message}
       </p>
       <ConciergeForm className="mt-6" />
