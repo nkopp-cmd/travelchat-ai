@@ -41,6 +41,7 @@ import { fetchWeeklyTrendingSpots } from "@/lib/spots/weekly-trending";
 import { fetchViralSpots } from "@/lib/viral/events";
 import { socialSpotSubmissionsAvailable } from "@/lib/social-submissions-availability";
 import { CityTourCards } from "@/components/booking/bookable-card";
+import { BookNear } from "@/components/booking/book-near";
 import { resolveViatorDestinationId, viatorClient } from "@/lib/viator";
 
 // City hubs (/spots/city/<slug>, Push FF1) are sitemap URLs: their canonical is the hub path; other filters fold to it.
@@ -305,6 +306,9 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                 ) : null}
 
                 {hub.city ? <CityJournalLinks city={hub.city} planCity={hubPlanCity?.name} /> : null}
+
+                {/* Push BK1: stay + tours for the city; the partner ids are added at click time. */}
+                {hub.city ? <BookNear city={hub.city.name} countryCode={getCityBySlug(hub.city.slug)?.countryCode} coords={getCityBySlug(hub.city.slug)?.center} source="book-city" /> : null}
 
                 {hub.city && resolveViatorDestinationId(hub.city.slug) && (
                     <Suspense fallback={null}>

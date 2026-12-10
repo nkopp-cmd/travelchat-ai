@@ -215,6 +215,9 @@ VITEST_FILES=(
   __tests__/lib/booking-placement-buckets.property.test.ts
   __tests__/lib/booking-gaps.test.ts
   __tests__/api/go-gyg-route.test.ts
+  __tests__/api/go-book-route.test.ts
+  __tests__/lib/book-near.property.test.ts
+  __tests__/components/book-near.test.tsx
   __tests__/api/go-gyg-route.property.test.ts
   __tests__/components/help-tours-link.test.tsx
   __tests__/components/day-route-section.test.tsx
@@ -577,6 +580,12 @@ ESLINT_FILES=(
   lib/booking/match.ts
   lib/booking/track-click.ts
   app/go/gyg/route.ts
+  app/go/book/route.ts
+  lib/booking/book-near.ts
+  components/booking/book-near.tsx
+  __tests__/api/go-book-route.test.ts
+  __tests__/lib/book-near.property.test.ts
+  __tests__/components/book-near.test.tsx
   components/blog/post-tours-link.tsx
   __tests__/api/go-gyg-route.test.ts
   __tests__/api/go-gyg-route.property.test.ts

@@ -311,7 +311,7 @@ export function authLeadNote(rows) {
 // Booking plan B8: affiliate clicks by partner + placement. BookableCard tracking ids end in the placement
 // (`viator-<code>-spot`); older ids have none and count as "legacy". Own accounts are left out.
 // Longest first: "itinerary-day" (Push DR2) itself contains a dash, so match whole suffixes.
-export const PLACEMENTS = ["az-top", "help-top", "spot-top", "itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
+export const PLACEMENTS = ["book-spot", "book-city", "az-top", "help-top", "spot-top", "itinerary-day", "itinerary", "city-hub", "spot", "inline", "checklist", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
 export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), days = 30) {
   if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
   const from = now - days * DAY;
@@ -333,7 +333,7 @@ export function bookingClicksNote(rows, internal = new Set(), now = Date.now(), 
  * verified bots and automated clients never stored) -> "N (blog a, help b, trending c); cities seoul 2, tokyo 1".
  * 30 days, so GC4/GD4 judge each link source on more than the 7-day Worker log. Internal signed-in users left out.
  */
-export const GYG_GO_SOURCES = ["az-top", "help-top", "spot-top", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
+export const GYG_GO_SOURCES = ["book-spot", "book-city", "az-top", "help-top", "spot-top", "city-top", "blog-top", "blog", "help", "trending-top", "trending"];
 export function gygGoD1Note(rows, internal = new Set(), now = Date.now(), days = 30) {
   if (!Array.isArray(rows)) return "unknown: affiliate_clicks unreadable";
   const from = now - days * DAY;
@@ -472,6 +472,8 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (authLead === undefined ? "" : `planner loads by same-origin referring page 7d (CF RUM refererPath): ${authLeadNote(authLead)}; `)
       // Booking plan B8: which booking placement earns clicks (bookings themselves live in partner reports).
       + (clicks === undefined ? "" : `booking clicks 30d by partner + placement (D1 affiliate_clicks): ${bookingClicksNote(clicks, internal, now)}; `)
+      // Push BK1: the same clicks over 7 days (the "Book near" block: placements book-spot / book-city).
+      + (clicks === undefined ? "" : `booking clicks 7d by partner + placement (D1 affiliate_clicks): ${bookingClicksNote(clicks, internal, now, 7)}; `)
       // Push PJ1: GetYourGuide redirects from the static blog/help links, counted server-side (no browser JS needed).
       + (gygLog === undefined ? "" : `gyg go clicks 7d (Worker log, GET /go/gyg 302): ${gygGoClicksNote(gygLog)}; `)
       // Push YA2: the same redirects from D1 (stored since YA1), 30 days per source and city.
