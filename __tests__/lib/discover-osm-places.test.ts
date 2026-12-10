@@ -9,9 +9,9 @@ import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { isListed, kakaoAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
+import { isListed, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
-import { buildCandidateRows, candidateStatements, gateCandidate, parseCities } from "../../scripts/promote-candidates.mjs";
+import { buildCandidateRows, candidateStatements, exactAddress, gateCandidate, parseCities } from "../../scripts/promote-candidates.mjs";
 // @ts-expect-error plain ESM script without types
 import { parseCityList } from "../../scripts/discover-new-places.mjs";
 // @ts-expect-error plain ESM script without types
@@ -242,5 +242,24 @@ describe("cross-border places (Singapore radius reaches Johor Bahru)", () => {
     expect(reverseAddress({ address: { house_number: "244", road: "South Bridge Road", suburb: "Chinatown", country_code: "sg" } }, sg))
       .toBe("244 South Bridge Road, Chinatown, Singapore, Singapore");
     expect(osmAddress({ "addr:housenumber": "244", "addr:street": "South Bridge Road", "addr:country": "SG" }, sg)).toBe("244 South Bridge Road, Singapore, Singapore");
+  });
+});
+
+describe("Singapore postcode addresses (one 6-digit postcode = one building)", () => {
+  const sg = { slug: "singapore", name: "Singapore", country: "Singapore", countryCode: "SG" };
+  const kl = { slug: "kuala-lumpur", name: "Kuala Lumpur", country: "Malaysia", countryCode: "MY" };
+  it("accepts street + 6-digit postcode without a house number, and the promoter calls it exact", () => {
+    const fromTags = osmAddress({ "addr:street": "Marina Gardens Drive", "addr:postcode": "018953" }, sg);
+    expect(fromTags).toBe("Marina Gardens Drive, 018953, Singapore, Singapore");
+    expect(exactAddress(fromTags, sg)).toBe(fromTags);
+    const fromNominatim = reverseAddress({ address: { country_code: "sg", road: "Orchard Road", postcode: "238839" } }, sg);
+    expect(fromNominatim).toBe("Orchard Road, 238839, Singapore, Singapore");
+  });
+  it("keeps the house-number form when there is one, and rejects weak postcodes and other countries", () => {
+    expect(osmAddress({ "addr:housenumber": "18", "addr:street": "Marina Gardens Drive", "addr:postcode": "018953" }, sg)).toMatch(/^18 Marina Gardens Drive/);
+    expect(singaporeAddress("Orchard Road", "2388", sg)).toBe("");
+    expect(singaporeAddress("", "238839", sg)).toBe("");
+    expect(singaporeAddress("Jalan Ampang", "500000", kl)).toBe("");
+    expect(reverseAddress({ address: { country_code: "my", road: "Jalan Ibrahim", postcode: "800000" } }, sg)).toBe("");
   });
 });

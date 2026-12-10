@@ -75,6 +75,14 @@ export function japanAddress({ area, block, house, ward, postcode }, city) {
   return [first, ward !== city.name ? ward : "", postcode, city.name, city.country].filter(Boolean).join(", ");
 }
 
+/** Singapore: a 6-digit postcode names one building, so "<street>, <postcode>, Singapore, Singapore" is exact without a
+ * house number (2026-12-07/10 runs: 134 found, 0 exact, because OSM and Nominatim rarely carry SG house numbers). */
+export function singaporeAddress(street, postcode, city) {
+  street = str(street); postcode = str(postcode).replace(/^Singapore\s*/i, "");
+  if (city.countryCode !== "SG" || !street || !/^\d{6}$/.test(postcode)) return "";
+  return [street, postcode, city.name, city.country].join(", ");
+}
+
 /** Local street address from OSM addr:* tags, or "" without house number + street (Japan: see japanAddress). */
 export function osmAddress(tags, city) {
   const hn = str(tags["addr:housenumber"]), street = str(tags["addr:street"]);
@@ -82,6 +90,7 @@ export function osmAddress(tags, city) {
     return japanAddress({ area: tags["addr:quarter"] || tags["addr:neighbourhood"], block: tags["addr:block_number"], house: hn,
       ward: tags["addr:suburb"] || tags["addr:district"] || tags["addr:city"], postcode: tags["addr:postcode"] }, city);
   }
+  if (!hn && city.countryCode === "SG") return singaporeAddress(street, tags["addr:postcode"], city);
   if (!hn || !street) return "";
   if (str(tags["addr:country"]) && city.countryCode && str(tags["addr:country"]).toUpperCase() !== city.countryCode) return "";
   const area = str(tags["addr:subdistrict"] || tags["addr:district"] || tags["addr:suburb"]);
@@ -147,6 +156,7 @@ export function reverseAddress(data, city) {
     return japanAddress({ area: a.administrative || a.quarter || a.neighbourhood, house: hn,
       ward: a.suburb || a.city_district || a.city, postcode: a.postcode }, city);
   }
+  if (!hn && city.countryCode === "SG") return singaporeAddress(road, a.postcode, city);
   if (!hn || !road) return "";
   const area = str(a.suburb || a.city_district || a.quarter || a.neighbourhood);
   return [`${hn} ${road}`, area, city.name, city.country].filter(Boolean).join(", ");
