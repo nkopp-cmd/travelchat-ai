@@ -674,7 +674,7 @@ export function PinCard({ spot, point, titleId, onClose, user }: {
                     </>
                 )}
                 {/* One instance for both faces: its single GET runs when the card opens, never on a flip. */}
-                <HereNow spotId={spot.id} spot={hasCoords ? spot.location : null} user={user} />
+                <HereNow spotId={roomId ?? spot.id} spot={hasCoords ? spot.location : null} user={user} />
                 {back ? (
                     href ? (
                         <div className="flex pt-1">
