@@ -28,6 +28,8 @@ export default async function TrendingPage() {
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Viral spots", url: "/trending" }]} />
       <PageHeader eyebrow="Viral spots" eyebrowIcon={Flame} title="In the news"
         lede="When a visit goes viral, we find the places and put them on the map. Each event links to its news sources." />
+      {/* Push NS2: the plan link sat below the whole event list (2135 px at 390 px); now on the first screen. */}
+      <FreePlanLink label="Plan a free trip" testId="trending-plan-trip" />
       {events.length ? (
         <ul className="mt-8 space-y-3">
           {events.map((event) => (
@@ -44,7 +46,6 @@ export default async function TrendingPage() {
       ) : (
         <p className="mt-8 text-muted-foreground">No viral events right now. Check back soon.</p>
       )}
-      <FreePlanLink label="Plan a free trip" testId="trending-plan-trip" />
       <LocalleySignup source="trending" className="mt-10" />
     </div>
   );
