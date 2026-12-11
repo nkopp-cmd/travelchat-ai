@@ -128,7 +128,8 @@ addressEn: the street address romanized, from most to least specific, with the h
 ", <city>, <country>" as given, e.g. "91 Sri Poom Rd, Si Phum, Chiang Mai, Thailand". If the input has no street and
 house number, return addressEn "". Japan has no street names: romanize a Japanese address and keep all its parts
 (area with chōme, block/house numbers, ward, postcode), e.g. "京橋一丁目 7-2, 中央区, Tokyo, Japan" -> "Kyobashi 1-7-2, Chuo, Tokyo, Japan". Korea: romanize the road
-address (Revised Romanization), e.g. "부산광역시 해운대구 센텀중앙로 55" -> "55 Centumjungang-ro, Haeundae-gu, Busan, South Korea". localPercentage: 30-80, your estimate of local guests.
+address (Revised Romanization), e.g. "부산광역시 해운대구 센텀중앙로 55" -> "55 Centumjungang-ro, Haeundae-gu, Busan, South Korea". Singapore: a street
+with a 6-digit postcode is exact even without a house number: keep it, e.g. "Orchard Road, 238832, Singapore, Singapore". localPercentage: 30-80, your estimate of local guests.
 
 Spots (${items.length}):
 ${lines.join("\n")}`;
@@ -147,6 +148,15 @@ export function exactAddress(addressEn, city) {
   return /\d/.test(head) && a.split(",").length >= 3 ? a : "";
 }
 
+/** Singapore: a 6-digit postcode names one building, so the discovery address "<street>, <postcode>, Singapore,
+ * Singapore" (scripts/discover-osm-places.mjs singaporeAddress) is exact without a house number. The copy model still
+ * blanks it ("no house number" rule), so fall back to the candidate's own address. 2026-12-11: 20 of 22 SG rejects. */
+export function singaporeFallback(address, city) {
+  if (city.name !== "Singapore" || city.country !== "Singapore") return "";
+  const a = cleanText(address, 200);
+  return /^[^,\d][^,]*, \d{6}, Singapore, Singapore$/.test(a) ? a : "";
+}
+
 /** Valid copy per candidate id; exactAddress false when the address is not exact (see exactAddress). */
 export function parseCopy(raw, items) {
   let data;
@@ -157,7 +167,7 @@ export function parseCopy(raw, items) {
     const item = byKey.get(s?.key);
     if (!item || out.has(s.key) || !CATEGORIES.includes(s.category)) continue;
     const rawAddress = cleanText(s.addressEn, 200);
-    const exact = exactAddress(rawAddress, item.city);
+    const exact = exactAddress(rawAddress, item.city) || singaporeFallback(item.c.address, item.city);
     const addressEn = exact || rawAddress;
     const nameEn = cleanText(s.nameEn, 80), descriptionEn = cleanText(s.descriptionEn, 400);
     out.set(s.key, { nameEn, descriptionEn, category: s.category, addressEn,
