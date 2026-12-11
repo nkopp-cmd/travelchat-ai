@@ -104,6 +104,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </picture>
           </figure>
         ) : post.illustration && <TripStoryFigure sha={post.illustration.sha} alt={post.illustration.alt} />}
+        {/* Push NS1: the form sat on the last phone screen (9296 of 9620 px), below every exit; it now follows the
+            first section and photo, where readers who came for the guide still are. One form per page. */}
+        <LocalleySignup source="blog-inline" heading="More Asia trip guides by email" className="mt-8" />
         {after && <BlogMarkdown source={after} returnPath={`/blog/${post.slug}`} />}
         {/* Nils 2026-12-07: no credit line under photos. The licence credit (CC BY / BY-SA) stays reachable
             through one small "Photo credits" link at the end, the same as on spot pages. */}
@@ -148,7 +151,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </p>
         </nav>
       )}
-      <LocalleySignup source="blog" className="mt-10" />
     </div>
   );
 }
