@@ -172,6 +172,15 @@ describe("Push PV1/PV2/PV3: spot page keeps the money steps high", () => {
     expect(src.split("<SpotActivities ").length - 1).toBe(2);
   });
 
+  it("UC3: on phones the free-plan lead sits above the hero photo and the h1, inside the lg:hidden wrapper", () => {
+    const lead = at('data-testid="spot-plan-lead-mobile" className="lg:hidden"');
+    expect(lead).toBeGreaterThan(at("{knownCity ? `Browse ${knownCity} spots`"));
+    expect(lead).toBeLessThan(at('testId="spot-plan-trip-top"'));
+    expect(at('testId="spot-plan-trip-top"')).toBeLessThan(at("<VenueHeroPhoto "));
+    expect(at('source="spot-top"')).toBeLessThan(at("<VenueHeroPhoto "));
+    expect(src.split('testId="spot-plan-trip-top"').length - 1).toBe(1);
+  });
+
   it("both placements share one Viator request per city", async () => {
     auth.state = { isLoaded: true, isSignedIn: true };
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true, data: { activities: [] } })));
