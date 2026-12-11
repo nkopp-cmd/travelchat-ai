@@ -6,7 +6,8 @@ import { HELP_PLAN_CITY, HelpPlanLink, helpPlanHref } from "@/components/help/he
 import HelpPage from "@/app/help/page";
 import TrendingPage from "@/app/trending/page";
 
-vi.mock("@/lib/viral/events", () => ({ fetchViralEvents: vi.fn(async () => []) }));
+const viral = vi.hoisted(() => ({ events: [] as unknown[] }));
+vi.mock("@/lib/viral/events", () => ({ fetchViralEvents: vi.fn(async () => viral.events) }));
 vi.mock("@/components/newsletter/localley-signup", () => ({ LocalleySignup: () => null }));
 
 describe("help guide link to the free planner", () => {
@@ -69,6 +70,19 @@ describe("help guide link to the free planner", () => {
     for (const city of ["seoul", "tokyo", "bangkok", "singapore"]) {
       expect(html).toContain(`href="/spots/a-z/${city}"`);
       expect(html).toContain(`href="/spots/city/${city}"`);
+    }
+  });
+
+  // Push NS2: with a real event list the link sat 2135 px down on phones; it must come before the list.
+  it("puts the /trending planner link above the event list", async () => {
+    viral.events = [{ slug: "a-seoul-2026-12", label: "A in Seoul", spots: [{}], articleCount: 2 }];
+    try {
+      const html = renderToStaticMarkup(await TrendingPage());
+      expect(html).toContain('href="/trending/a-seoul-2026-12"');
+      expect(html.indexOf('data-testid="trending-plan-trip"')).toBeGreaterThan(-1);
+      expect(html.indexOf('data-testid="trending-plan-trip"')).toBeLessThan(html.indexOf('href="/trending/a-seoul-2026-12"'));
+    } finally {
+      viral.events = [];
     }
   });
 });
