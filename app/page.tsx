@@ -127,6 +127,11 @@ export default function LandingPage() {
 
       <LandingHelpers />
 
+      {/* Push NT3: the email form sits right after the first helper section on phones (was y~8400 of 10944). */}
+      <section className="ll-below-fold bg-surface px-4 py-8 md:px-6">
+        <LocalleySignup source="home" className="mx-auto max-w-2xl" />
+      </section>
+
       <section className="ll-below-fold bg-surface py-12">
         <div className="container mx-auto grid max-w-7xl items-start gap-8 px-4 md:grid-cols-[1fr_420px] md:px-6">
           <div className="max-w-xl">
@@ -203,7 +208,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="ll-below-fold bg-surface py-14 [--ll-h:1680px] md:[--ll-h:960px] lg:[--ll-h:770px]">
+      <section className="ll-below-fold bg-surface py-14 [--ll-h:1460px] md:[--ll-h:960px] lg:[--ll-h:770px]">
         <div className="container mx-auto max-w-7xl px-4 md:px-6">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
@@ -251,7 +256,6 @@ export default function LandingPage() {
               );
             })}
           </div>
-          <LocalleySignup source="home" className="mx-auto mt-10 max-w-2xl" />
         </div>
       </section>
 
