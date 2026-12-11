@@ -694,6 +694,15 @@ export default async function SpotPage({
           {knownCity ? `Browse ${knownCity} spots` : "Browse all spots"}
         </Link>
 
+        {/* Push UC3: outside arrivals land on spot pages but none started a plan; on phones the free-plan lead sits
+            above the hero photo, so it is in the first screen at 390 px. Desktop keeps it in the aside. */}
+        {!candidate && (
+          <div data-testid="spot-plan-lead-mobile" className="lg:hidden">
+            <PlanTripButton spotId={spot.id} spotName={spot.name} href={plan.href} testId="spot-plan-trip-top" label={plan.label} />
+            {gygLink && knownCity && <PostToursInline city={knownCity} source="spot-top" />}
+          </div>
+        )}
+
         <VenueHeroPhoto name={spot.name} category={spot.category} />
 
         <header className="flex items-start justify-between gap-3">
@@ -709,13 +718,6 @@ export default async function SpotPage({
             {candidate && saveActor && <PreviewSaveSpotButton spotId={spot.id} spotName={spot.name} actorId={saveActor} />}
           </div>
         </header>
-
-        {!candidate && (
-          <div className="lg:hidden">
-            <PlanTripButton spotId={spot.id} spotName={spot.name} href={plan.href} testId="spot-plan-trip-top" label={plan.label} />
-            {gygLink && knownCity && <PostToursInline city={knownCity} source="spot-top" />}
-          </div>
-        )}
 
         {viralMentions.length > 0 && (
           <section data-testid="spot-trending" className={`${LIQUID_CARD} space-y-2 p-4`} aria-label="Why it is trending">
