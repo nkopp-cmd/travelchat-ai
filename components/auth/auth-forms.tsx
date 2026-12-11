@@ -235,7 +235,6 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
 export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
     const params = useSearchParams();
     const redirectTo = safeRedirect(params.get("redirect_url"));
-    const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [busy, setBusy] = useState(false);
@@ -248,14 +247,12 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
     async function onSubmit(event: FormEvent) {
         event.preventDefault();
         setBusy(true); setError(null); setExists(false);
-        const [firstName, ...rest] = name.trim().split(/\s+/);
         try {
             const { error: failure } = await authClient.signUp.email({
-                name: name.trim() || email.split("@")[0],
+                // Push NT2: two fields only. The email prefix is the display name; the profile page edits it.
+                name: email.split("@")[0],
                 email,
                 password,
-                firstName: firstName || undefined,
-                lastName: rest.join(" ") || undefined,
                 // Through the Worker route, so an expired link on a static page still reaches sign-in.
                 callbackURL: verifiedCallbackURL(withPreviewDraft(redirectTo)),
             });
@@ -301,10 +298,6 @@ export function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
                 </Field>
                 <Field id="password" label="Password (8+ characters)">
                     <PasswordInput id="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-                </Field>
-                {/* Optional and last (Push BC1): an empty name falls back to the email prefix. */}
-                <Field id="name" label="Name (optional)">
-                    <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
                 <Button type="submit" className={primaryClass} disabled={busy}>
                     {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
