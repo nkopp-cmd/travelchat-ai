@@ -52,6 +52,15 @@ describe("newsletter form placement", () => {
     expect(cleanSource("credits")).toBe("credits");
   });
 
+  it("/spots and city hubs render the form once, right after the spot grid (Push NS4)", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/spots/page.tsx"), "utf8");
+    expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source={hub.city ? "city-hub" : "spots"}')]);
+    const form = page.indexOf("<LocalleySignup");
+    expect(form).toBeGreaterThan(page.indexOf("<SpotsContent"));
+    expect(form).toBeLessThan(page.indexOf("<CitySpotDirectory"));
+    expect(form).toBeLessThan(page.indexOf("<BookNear"));
+  });
+
   it("viral event pages render the form once with source trending-event and the event city (Push DU1)", () => {
     const page = readFileSync(path.join(process.cwd(), "app/trending/[slug]/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="trending-event"')]);
