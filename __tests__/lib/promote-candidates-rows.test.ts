@@ -6,7 +6,7 @@ import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue, PUBLIC_SPOT_VISIBILITY_CACHE_VERSION } from "@/lib/spots/public-quality";
 // The promoter writes over the D1 REST API (outside the facade write hook): this runs the app's real rules on its rows.
 // @ts-expect-error plain ESM script without types
-import { buildCandidateRows, exactAddress, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
+import { buildCandidateRows, exactAddress, singaporeFallback, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
 
 const cities = parseCities(readFileSync("lib/cities.ts", "utf8"));
 const candidate = {
@@ -73,6 +73,23 @@ describe("candidate promoter", () => {
         const copyOf = parseCopy(JSON.stringify({ spots: [{ ...copy, key: "cand-1", addressEn: "20 Tapdong-ro, Jeju" }] }), items).get("cand-1");
         expect(copyOf).toMatchObject({ exactAddress: true, addressEn: "20 Tapdong-ro, Jeju, South Korea" });
         expect(inferCityFromAddress(copyOf!.addressEn)?.name).toBe("Jeju");
+    });
+
+    it("keeps a Singapore street + 6-digit postcode address when the copy model blanks it", () => {
+        const sg = cities.singapore;
+        expect(sg).toMatchObject({ name: "Singapore", country: "Singapore" });
+        expect(singaporeFallback("Orchard Road, 238832, Singapore, Singapore", sg)).toBe("Orchard Road, 238832, Singapore, Singapore");
+        expect(singaporeFallback("Orchard Road, 2388, Singapore, Singapore", sg)).toBe("");
+        expect(singaporeFallback("238832, Singapore, Singapore", sg)).toBe("");
+        expect(singaporeFallback("Jalan Ibrahim, 80000, Johor Bahru, Malaysia", sg)).toBe("");
+        expect(singaporeFallback("Orchard Road, 238832, Singapore, Singapore", cities.tokyo)).toBe("");
+        const c = { ...candidate, city_slug: "singapore", address: "Orchard Road, 238832, Singapore, Singapore" };
+        const items = [{ c, city: sg }];
+        const copyOf = parseCopy(JSON.stringify({ spots: [{ ...copy, key: "cand-1", addressEn: "" }] }), items).get("cand-1");
+        expect(copyOf).toMatchObject({ exactAddress: true, addressEn: "Orchard Road, 238832, Singapore, Singapore" });
+        const parkOnly = parseCopy(JSON.stringify({ spots: [{ ...copy, key: "cand-1", addressEn: "" }] }),
+            [{ c: { ...c, address: "Pasir Ris Park, Singapore" }, city: sg }]).get("cand-1");
+        expect(parkOnly?.exactAddress).toBe(false);
     });
 
     it("alerts on a watched city without new spots or a long queue, else stays silent", () => {
