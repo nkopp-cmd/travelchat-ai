@@ -12,7 +12,7 @@ vi.mock("@/lib/viral/events", () => ({
     }));
     if (slug === "seoul-event-with-photo") spots[1].spot.ownPhoto = ownPhoto;
     return {
-      event: { slug, label: "Justin Bieber in Seoul, Oct 2026", citySlug: "seoul", articleCount: 46 },
+      event: { slug, label: "Justin Bieber in Seoul, Oct 2026", citySlug: "seoul", city: "Seoul", person: "Justin Bieber", articleCount: 46, sources: [] },
       spots,
     };
   }),
@@ -20,10 +20,21 @@ vi.mock("@/lib/viral/events", () => ({
 vi.mock("@/components/spots/spot-card", () => ({ SpotCard: () => null }));
 vi.mock("@/components/spots/spot-card-events", () => ({ SpotCardEvents: () => null }));
 
-const { generateMetadata } = await import("@/app/trending/[slug]/page");
+const { generateMetadata, default: ViralEventPage } = await import("@/app/trending/[slug]/page");
+const { renderToStaticMarkup } = await import("react-dom/server");
 const { getCityBySlug } = await import("@/lib/cities");
 
 describe("trending event metadata", () => {
+  // Push NU1: the plan link sits under the header, before the spot list, and opens the event city.
+  it("puts a city plan link above the spot list", async () => {
+    const html = renderToStaticMarkup(await ViralEventPage({ params: Promise.resolve({ slug: "bieber-seoul-2026-10" }) }));
+    const link = html.indexOf('data-testid="trending-event-plan-trip"');
+    expect(link).toBeGreaterThan(-1);
+    expect(link).toBeLessThan(html.indexOf('id="viral-spots-heading"'));
+    expect(html).toContain('href="/itineraries/new?city=Seoul"');
+    expect(html).toContain("Plan a free Seoul trip");
+  });
+
   it("carries event title, canonical, og image and twitter tags", async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ slug: "bieber-seoul-2026-10" }) });
     expect(meta.title).toEqual({ absolute: "Justin Bieber in Seoul, Oct 2026 | Localley" });

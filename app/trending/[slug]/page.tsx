@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
+import { FreePlanLink } from "@/components/help/help-plan-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { SpotCard } from "@/components/spots/spot-card";
@@ -40,6 +41,9 @@ export default async function ViralEventPage({ params }: Props) {
   const data = await findEvent((await params).slug);
   if (!data || !data.spots.length) notFound();
   const { event, spots } = data;
+  // Push NU1: the planner opens on the event city when it is a live planner city.
+  const planCity = getCityBySlug(event.citySlug)?.isEnabled ? getCityBySlug(event.citySlug)?.name : undefined;
+  const planHref = planCity ? `/itineraries/new?${new URLSearchParams({ city: planCity })}` : "/itineraries/new";
   const jsonLd = {
     "@context": "https://schema.org", "@type": "ItemList", name: event.label,
     itemListElement: spots.map(({ spot }, index) => ({ "@type": "ListItem", position: index + 1, url: `https://www.localley.io/spots/${spot.id}`, name: spot.name })),
@@ -51,6 +55,10 @@ export default async function ViralEventPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <PageHeader eyebrow="Viral spots" eyebrowIcon={Flame} title={event.label}
         lede={event.summary || `The places named in the news about ${event.person} in ${event.city}.`} />
+      {/* Push NU1: the only plan path was "Add to trip" on the first card at y=931 on phones; this puts it in the first screen. */}
+      <div className="max-w-3xl">
+        <FreePlanLink href={planHref} label={planCity ? `Plan a free ${planCity} trip` : "Plan a free trip"} testId="trending-event-plan-trip" />
+      </div>
       <section aria-labelledby="viral-spots-heading" className="mt-8">
         <h2 id="viral-spots-heading" className="mb-4 text-[22px] font-semibold tracking-tight">
           {spots.length} {spots.length === 1 ? "spot" : "spots"} in {event.city}
