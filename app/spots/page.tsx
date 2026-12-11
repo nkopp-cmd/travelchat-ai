@@ -299,6 +299,9 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                     <SpotsContent searchParams={params} />
                 </Suspense>
 
+                {/* Push NS4: the form sat on the last phone screen (7963 of 8383 px on a city hub); it now follows the spot grid. */}
+                <LocalleySignup source={hub.city ? "city-hub" : "spots"} city={hub.city?.slug} className="mt-10" />
+
                 {hub.city ? (
                     <Suspense fallback={null}>
                         <CitySpotDirectory citySlug={hub.city.slug} cityName={hub.city.name} />
@@ -316,7 +319,6 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                     </Suspense>
                 )}
 
-                <LocalleySignup source={hub.city ? "city-hub" : "spots"} city={hub.city?.slug} className="mt-10" />
             </div>
         </AppBackground>
     );
