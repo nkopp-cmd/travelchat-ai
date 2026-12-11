@@ -26,6 +26,8 @@ export const dynamic = "force-static";
 
 // Push BL2: one planner link per city the posts cover, so the tap lands on that city's trip-length step.
 const PLANNER_CITIES = blogPlannerCities();
+// Push NU2: the form sat in the last phone screen (y=4859 of 5183); it now follows the first 3 posts.
+const SIGNUP_AFTER = Math.min(3, BLOG_POSTS.length) - 1;
 
 export default function BlogIndexPage() {
   return (
@@ -33,7 +35,7 @@ export default function BlogIndexPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(blogJsonLd(BLOG_POSTS)) }} />
       <PageHeader eyebrow="Journal" eyebrowIcon={Newspaper} title={BLOG_TITLE} lede={BLOG_DESCRIPTION} />
       <ul className="mt-6 flex flex-col gap-3">
-        {BLOG_POSTS.map((post) => (
+        {BLOG_POSTS.map((post, index) => [
           <li key={post.slug}>
             <Link href={`/blog/${post.slug}`} prefetch={false}
               className="flex flex-col gap-1 rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
@@ -41,8 +43,9 @@ export default function BlogIndexPage() {
               <span className="text-base leading-7 text-muted-foreground">{post.description}</span>
               <time dateTime={post.published} className="text-sm text-muted-foreground">{formatPostDate(post.published)}</time>
             </Link>
-          </li>
-        ))}
+          </li>,
+          index === SIGNUP_AFTER ? <li key="newsletter-signup"><LocalleySignup source="blog-index" className="my-4" /></li> : null,
+        ])}
       </ul>
       <p className="mt-8 text-base leading-7 text-foreground">
         Going soon? Plan a free day with local spots in{" "}
@@ -54,7 +57,6 @@ export default function BlogIndexPage() {
         ))}
         , or <Link href="/help" prefetch={false} className="font-semibold text-primary underline underline-offset-2">open the phrase cards</Link>.
       </p>
-      <LocalleySignup source="blog-index" className="mt-10" />
     </div>
   );
 }
