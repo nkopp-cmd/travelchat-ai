@@ -95,7 +95,7 @@ describe("help guide tours link (Push GC3)", () => {
     const src = readFileSync("app/spots/page.tsx", "utf8");
     const plan = src.indexOf('data-testid="hub-plan-trip"');
     const top = src.indexOf('<PostToursInline city={hub.city.name} source="city-top" />');
-    const grid = src.indexOf("<SpotsContent searchParams={params} />");
+    const grid = src.indexOf("<SpotsContent searchParams={params}");
     expect(plan).toBeGreaterThan(-1);
     expect(top).toBeGreaterThan(plan);
     expect(grid).toBeGreaterThan(top);

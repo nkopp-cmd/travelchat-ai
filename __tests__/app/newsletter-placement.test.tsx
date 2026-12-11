@@ -13,6 +13,7 @@ import HelpPage from "@/app/help/page";
 import BlogIndexPage from "@/app/blog/page";
 import { NEWSLETTER_SUBSCRIBE_ACTION } from "@/components/newsletter/localley-signup";
 import { cleanSource } from "@/lib/newsletter/store";
+import { withSignupAfterSix } from "@/components/spots/signup-cell";
 
 // Push AU1: the owned email list needs an entry point on the most visited public pages (owned_audience was 0).
 function newsletterForms(container: HTMLElement) {
@@ -50,6 +51,16 @@ describe("newsletter form placement", () => {
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="credits"')]);
     expect(page).toContain('href="/itineraries/new"');
     expect(cleanSource("credits")).toBe("credits");
+  });
+
+  it("/spots and city hubs put the form after the first 6 cards (Push NS5)", () => {
+    const cards = Array.from({ length: 9 }, (_, i) => <article key={i} data-card={i} />);
+    const { container } = render(<div>{withSignupAfterSix(cards, <p data-form="" />)}</div>);
+    const order = [...container.firstElementChild!.children].map((el) => (el.querySelector("[data-form]") ? "form" : el.getAttribute("data-card")));
+    expect(order).toEqual(["0", "1", "2", "3", "4", "5", "form", "6", "7", "8"]);
+    expect(container.querySelector("[data-form]")!.parentElement!.className).toContain("col-span-full");
+    const few = render(<div>{withSignupAfterSix(cards.slice(0, 2), <p data-form="" />)}</div>).container.firstElementChild!;
+    expect(few.lastElementChild!.querySelector("[data-form]")).not.toBeNull();
   });
 
   it("/spots and city hubs render the form once, right after the spot grid (Push NS4)", () => {

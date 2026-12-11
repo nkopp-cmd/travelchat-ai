@@ -1,6 +1,7 @@
 import { PricingLineLink } from "@/components/seo/pricing-line";
 import { cityHubDescription, singaporeHubSnippet, SPOTS_INDEX_DESCRIPTION } from "@/lib/seo/hub-meta";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+import { withSignupAfterSix } from "@/components/spots/signup-cell";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { IntentLink } from "@/components/navigation/intent-link";
 import { PageEyebrow } from "@/components/layout/page-header";
@@ -122,8 +123,10 @@ function SpotsLoading() {
  */
 async function SpotsContent({
     searchParams,
+    signup,
 }: {
     searchParams: SpotsFilterParams;
+    signup: ReactNode;
 }) {
     const filters = parseFilterParams(searchParams);
 
@@ -158,9 +161,11 @@ async function SpotsContent({
                 currentFilters={filters}
                 hubCityName={city?.name}
                 // With a rail above, grid cards start below the fold: lazy-load them (each eager Places photo is a billed call).
-                cards={spotsData.spots.map((spot, index) => <SpotCard key={spot.id} spot={spot}
-                    priority={index < 6 && viral.length === 0 && weeklyTrending.length === 0} />)}
+                cards={withSignupAfterSix(spotsData.spots.map((spot, index) => <SpotCard key={spot.id} spot={spot}
+                    priority={index < 6 && viral.length === 0 && weeklyTrending.length === 0} />), signup)}
             />
+            {/* The map view renders no cards, so the form follows the map there. */}
+            {searchParams.view === "map" ? <div className="mt-10">{signup}</div> : null}
         </>
     );
 }
@@ -295,12 +300,12 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                 </div>
 
                 {/* Main Content: no key, so a filter change keeps the current view (and the mounted map) until new results arrive. */}
+                {/* Push NS4 + NS5: the form sat on the last phone screen, then after a 12927 px grid (Singapore); it is now
+                    one full-width cell after the first 6 cards. */}
                 <Suspense fallback={<SpotsLoading />}>
-                    <SpotsContent searchParams={params} />
+                    <SpotsContent searchParams={params}
+                        signup={<LocalleySignup source={hub.city ? "city-hub" : "spots"} city={hub.city?.slug} />} />
                 </Suspense>
-
-                {/* Push NS4: the form sat on the last phone screen (7963 of 8383 px on a city hub); it now follows the spot grid. */}
-                <LocalleySignup source={hub.city ? "city-hub" : "spots"} city={hub.city?.slug} className="mt-10" />
 
                 {hub.city ? (
                     <Suspense fallback={null}>
