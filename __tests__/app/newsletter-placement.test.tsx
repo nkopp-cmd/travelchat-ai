@@ -37,6 +37,10 @@ describe("newsletter form placement", () => {
     const page = readFileSync(path.join(process.cwd(), "app/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="home"')]);
     expect(cleanSource("home")).toBe("home");
+    // Push NT3: right after the first helper section, before the city picker and presets.
+    const form = page.indexOf("<LocalleySignup");
+    expect(form).toBeGreaterThan(page.indexOf("<LandingHelpers />"));
+    expect(form).toBeLessThan(page.indexOf("<LandingPresets"));
   });
 
   it("pricing renders the form once with source pricing (Push BD1)", () => {
