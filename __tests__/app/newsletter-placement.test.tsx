@@ -60,4 +60,13 @@ describe("newsletter form placement", () => {
     // Push TG1: the same page carries one GetYourGuide city box tagged src=trending.
     expect(page.match(/<PostToursLink\b[^>]*>/g)).toEqual([expect.stringContaining('placement="trending"')]);
   });
+
+  it("blog posts render the form once, inline after the first section (Push NS1)", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/blog/[slug]/page.tsx"), "utf8");
+    expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="blog-inline"')]);
+    expect(page.indexOf("<LocalleySignup")).toBeLessThan(page.indexOf("{after && <BlogMarkdown"));
+    expect(page.indexOf("<LocalleySignup")).toBeGreaterThan(page.indexOf("{first && <BlogMarkdown"));
+    expect(page.indexOf("<LocalleySignup")).toBeLessThan(page.indexOf("</article>"));
+    expect(cleanSource("blog-inline")).toBe("blog-inline");
+  });
 });
