@@ -23,6 +23,9 @@ export const dynamic = "force-dynamic";
 
 export default async function TrendingPage() {
   const events = await fetchViralEvents();
+  // Push NU3: the form sat in the last phone screen (y=2395 of 2719); it now follows the first 3 events.
+  const signupAfter = Math.min(3, events.length) - 1;
+  const signup = <LocalleySignup source="trending" className="my-4" />;
   return (
     <div className="container mx-auto max-w-3xl px-4 pb-24 pt-6 md:pb-10 md:pt-8">
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Viral spots", url: "/trending" }]} />
@@ -32,7 +35,7 @@ export default async function TrendingPage() {
       <FreePlanLink label="Plan a free trip" testId="trending-plan-trip" />
       {events.length ? (
         <ul className="mt-8 space-y-3">
-          {events.map((event) => (
+          {events.map((event, index) => [
             <li key={event.slug} className="rounded-2xl bg-surface shadow-surface">
               <Link prefetch={false} href={`/trending/${event.slug}`} className="block min-h-11 px-5 py-4">
                 <span className="block font-semibold">{event.label}</span>
@@ -40,13 +43,14 @@ export default async function TrendingPage() {
                   {event.spots.length} {event.spots.length === 1 ? "spot" : "spots"} · {event.articleCount} news {event.articleCount === 1 ? "report" : "reports"}
                 </span>
               </Link>
-            </li>
-          ))}
+            </li>,
+            index === signupAfter ? <li key="newsletter-signup">{signup}</li> : null,
+          ])}
         </ul>
       ) : (
         <p className="mt-8 text-muted-foreground">No viral events right now. Check back soon.</p>
       )}
-      <LocalleySignup source="trending" className="mt-10" />
+      {events.length ? null : signup}
     </div>
   );
 }
