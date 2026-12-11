@@ -818,6 +818,9 @@ export default async function SpotPage({
             coords={{ lat: spot.location.lat, lng: spot.location.lng }} area={primaryArea} spotId={spot.id} source="book-spot" />
         ) : null}
 
+        {/* Push NS3: the form sat on the last phone screen (4958 of 5714 px); it now follows the booking step, before Nearby. */}
+        {!candidate && <LocalleySignup source="spot" city={citySlug ?? undefined} heading={knownCity ? `More ${knownCity} picks by email` : "The Localley newsletter"} />}
+
         {(relatedSpots.length > 0 || nearbyLinks.length > 0 || nextSpot) && (
           <section className="space-y-3" aria-label="Nearby">
             <div className="flex items-end justify-between gap-3">
@@ -896,7 +899,6 @@ export default async function SpotPage({
           </section>
         )}
 
-        {!candidate && <LocalleySignup source="spot" city={citySlug ?? undefined} heading={knownCity ? `More ${knownCity} picks by email` : "The Localley newsletter"} />}
 
         {/* #chat: old links land here; the room loads as the anchor scrolls into view. */}
         {!candidate && communityPublic() && <div id="chat" className="scroll-mt-24"><LazySpotRoom spotId={spot.id} /></div>}
