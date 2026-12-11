@@ -39,6 +39,15 @@ describe("newsletter form placement", () => {
     expect(cleanSource("home")).toBe("home");
   });
 
+  it("spot pages render the form once, before the Nearby list and the FAQ (Push NS3)", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/spots/[id]/page.tsx"), "utf8");
+    expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="spot"')]);
+    const form = page.indexOf("<LocalleySignup");
+    expect(form).toBeGreaterThan(page.indexOf("<BookNear"));
+    expect(form).toBeLessThan(page.indexOf('aria-label="Nearby"'));
+    expect(form).toBeLessThan(page.indexOf('data-testid="spot-faq"'));
+  });
+
   it("pricing renders the form once with source pricing (Push BD1)", () => {
     const page = readFileSync(path.join(process.cwd(), "app/pricing/pricing-page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="pricing"')]);
