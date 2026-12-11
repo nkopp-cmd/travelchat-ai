@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { AppBackground } from "@/components/layout/app-background";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { FREE_ACCOUNT_SUBTITLE } from "@/lib/auth/auth-copy";
-import type { PlannerLimitNotice } from "@/lib/pricing-checkout";
-import { proTrialNote } from "@/lib/subscription";
+import { checkoutSignUpUrl, type PlannerLimitNotice } from "@/lib/pricing-checkout";
+import { PRO_TRIAL_DAYS, proTrialNote, TIER_CONFIGS } from "@/lib/subscription";
 import { PricingPlans } from "./pricing-plans";
 
 // Push CH2: server HTML. Only <PricingPlans> (toggle, cards, Stripe buttons) hydrates on the client.
@@ -26,6 +26,13 @@ export function PricingPage({ plannerLimit }: { plannerLimit?: PlannerLimitNotic
             <Button asChild className="mt-6 min-h-12 px-5 font-semibold">
                 <Link prefetch={false} href="/itineraries/new" data-testid="pricing-free-plan">Plan a free trip</Link>
             </Button>
+            {/* Push NT1: the paid offer in the first phone screen too (the Pro card sits at y=1571 on 390 px).
+                Signed out it goes through sign-up; signed in, /sign-up forwards to /pricing?checkout=pro-monthly. */}
+            <p className="mt-3 text-sm text-foreground">
+                <a href={checkoutSignUpUrl("pro", "monthly")} data-testid="pricing-hero-pro" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-foreground">
+                    Or start Pro: {PRO_TRIAL_DAYS}-day free trial, then ${TIER_CONFIGS.pro.price}/month
+                </a>
+            </p>
             {/* Push BG3: the same free-account offer as /sign-up, built from TIER_CONFIGS.free.limits. */}
             <p className="mt-3 text-sm text-muted-foreground" data-testid="pricing-free-account">{FREE_ACCOUNT_SUBTITLE}</p>
             {/* Push DR3: one contextual link for buyers who compare planners. */}

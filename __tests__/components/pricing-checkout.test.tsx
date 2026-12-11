@@ -170,6 +170,16 @@ describe("/pricing subscribe flow", () => {
     expect(screen.queryByText(/Billed .* per year/)).toBeNull();
   });
 
+  // Push NT1: the hero carries the Pro trial link with the real price, to the same sign-up -> checkout path as the card.
+  it("hero: a Pro trial link with the monthly price that resumes Pro monthly checkout", () => {
+    render(<PricingPage />);
+    const link = screen.getByTestId("pricing-hero-pro");
+    expect(link.getAttribute("href")).toBe(checkoutSignUpUrl("pro", "monthly"));
+    expect(link.textContent).toBe(`Or start Pro: 7-day free trial, then $${TIER_CONFIGS.pro.price}/month`);
+    const resume = new URL(new URL(link.getAttribute("href")!, "https://localley.io").searchParams.get("redirect_url")!, "https://localley.io");
+    expect(parseCheckoutIntent(resume.search)).toEqual({ tier: "pro", cycle: "monthly" });
+  });
+
   // Push BU1: signed out (or the session check still running) the paid buttons are real links, never disabled.
   it.each([[true], [false]])("signed out (session loaded %s): each plan is a sign-up link with the plan and cycle kept", (loaded) => {
     mocks.authLoaded = loaded; mocks.subLoading = !loaded;
