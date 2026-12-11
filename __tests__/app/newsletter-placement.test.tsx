@@ -34,6 +34,15 @@ describe("newsletter form placement", () => {
     expect(cleanSource(source)).toBe(source);
   });
 
+  // Push NU2: the /blog form follows the first 3 post links (was the last phone screen).
+  it("/blog puts the form after the first 3 posts", () => {
+    const { container } = render(<BlogIndexPage />);
+    const items = [...container.querySelectorAll("ul > li")];
+    const formAt = items.findIndex((li) => li.querySelector(`form[action="${NEWSLETTER_SUBSCRIBE_ACTION}"]`));
+    expect(formAt).toBe(3);
+    expect(items.slice(0, 3).every((li) => li.querySelector('a[href^="/blog/"]'))).toBe(true);
+  });
+
   it("home renders the form once with source home", () => {
     const page = readFileSync(path.join(process.cwd(), "app/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="home"')]);
