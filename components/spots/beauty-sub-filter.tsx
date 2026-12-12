@@ -13,12 +13,12 @@ export function BeautySubFilter({ spots }: { spots: readonly SubFilterSpot[] }) 
     <div role="radiogroup" aria-label="Beauty type" data-testid="beauty-sub-filter" className="beauty-sub mb-4 flex flex-wrap gap-2">
       <label className="beauty-sub-chip">
         <input type="radio" name="beauty-sub" value="all" defaultChecked className="sr-only" />
-        All <span className="tabular-nums opacity-70">{spots.length}</span>
+        All <span className="tabular-nums">{spots.length}</span>
       </label>
       {options.map((option) => (
         <label key={option.slug} className="beauty-sub-chip">
           <input type="radio" name="beauty-sub" value={option.slug} className="sr-only" />
-          {option.group} <span className="tabular-nums opacity-70">{option.count}</span>
+          {option.group} <span className="tabular-nums">{option.count}</span>
         </label>
       ))}
     </div>
