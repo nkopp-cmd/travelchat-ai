@@ -134,6 +134,14 @@ describe("newsletter form placement", () => {
     expect(page.match(/<PostToursLink\b[^>]*>/g)).toEqual([expect.stringContaining('placement="trending"')]);
   });
 
+  it("viral event pages put the form right after the spot grid, before Sources (Push NW1)", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/trending/[slug]/page.tsx"), "utf8");
+    const form = page.indexOf("<LocalleySignup");
+    expect(form).toBeGreaterThan(page.indexOf('aria-labelledby="viral-spots-heading"'));
+    expect(form).toBeLessThan(page.indexOf('aria-labelledby="viral-sources-heading"'));
+    expect(form).toBeLessThan(page.indexOf("<PostToursLink"));
+  });
+
   it("/vs/wanderlog renders the form once, after the price table and before the switch steps (Push NW2)", () => {
     const page = readFileSync(path.join(process.cwd(), "app/vs/wanderlog/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="vs-wanderlog"')]);
