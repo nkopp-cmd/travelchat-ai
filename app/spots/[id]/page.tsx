@@ -60,6 +60,7 @@ import { splitDescriptionLinks } from "@/lib/spots/description-links";
 import { readSpotGuide } from "@/lib/spots/guide-store";
 import { hasSearchDemand, indexableOnly, isSpotIndexable } from "@/lib/seo/spot-indexable";
 import { cityDirectory } from "@/lib/spots/city-directory-store";
+import { beautyLandingLink } from "@/lib/seo/category-landing";
 import { logRenderTimings, timed } from "@/lib/render-timing";
 import { nearestEntries, nextInDirectory } from "@/lib/spots/city-directory";
 import { sitemapSpotRows } from "@/lib/seo/sitemap-spots";
@@ -663,6 +664,7 @@ export default async function SpotPage({
   // B11: a clinic page carries one risk note and no booking or partner link.
   const clinic = isClinicRow({ category: spot.category, subcategories: spot.subcategories });
   const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city, subcategories: spot.subcategories }, gygPartnerId());
+  const beautyLink = candidate ? null : beautyLandingLink(spot, citySlug && knownCity ? { slug: citySlug, name: knownCity } : null, directory);
 
   return (
     <VenuePhotoProvider key={spot.id} spotId={spot.id} allowFetch={photosPossible} directPhotos={directSpotPhotos(spot)}
@@ -828,6 +830,14 @@ export default async function SpotPage({
 
         {/* Push NS3: the form sat on the last phone screen (4958 of 5714 px); it now follows the booking step, before Nearby. */}
         {!candidate && <LocalleySignup source="spot" city={citySlug ?? undefined} heading={knownCity ? `More ${knownCity} picks by email` : "The Localley newsletter"} />}
+
+        {beautyLink && (
+          <p data-testid="beauty-landing-link">
+            <Link href={beautyLink.href} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline underline-offset-4 hover:text-primary">
+              {beautyLink.label}
+            </Link>
+          </p>
+        )}
 
         {(relatedSpots.length > 0 || nearbyLinks.length > 0 || nextSpot) && (
           <section className="space-y-3" aria-label="Nearby">
