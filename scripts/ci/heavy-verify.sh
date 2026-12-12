@@ -311,6 +311,7 @@ VITEST_FILES=(
   __tests__/cloudflare-static-public-html.test.ts
   __tests__/cloudflare-critical-css.test.ts
   __tests__/cloudflare-defer-scripts.test.ts
+  __tests__/cloudflare-flight-split.test.ts
   __tests__/app/planner-ssr-cities.test.tsx
   __tests__/app/planner-guide.test.tsx
   __tests__/lib/nearest-planner-city.test.ts

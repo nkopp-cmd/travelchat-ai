@@ -142,6 +142,9 @@ export const EDGE_AUTH_WALL_REDIRECTS: ReadonlySet<string> = new Set([
 ]);
 const isEdgeAuthRedirect = (redirect: string) => EDGE_AUTH_REDIRECTS.has(redirect) || EDGE_AUTH_WALL_REDIRECTS.has(redirect);
 export const EDGE_CACHE_HEADER = "x-localley-edge-cache";
+// Push NX3: same name as scripts/cf-defer-scripts.mjs FLIGHT_INLINE_COOKIE (a test keeps them equal). Not imported:
+// the cache-front Worker bundles this file and must not pull in that build script.
+export const FLIGHT_INLINE_COOKIE = "lly_nf";
 const ORIGIN_CACHE_CONTROL = "x-localley-origin-cache-control";
 
 type Handler = (request: Request) => Promise<Response>;
@@ -178,6 +181,8 @@ export function isEdgeCacheable(request: Request): boolean {
   if (edgeTtlSeconds(url.pathname) === undefined || !cacheableQuery(url)) return false;
   const perVisitor = PER_VISITOR_COOKIES[url.pathname];
   if (perVisitor && hasCookie(request, perVisitor)) return false;
+  // Push NX3: the loader's one-time reload when a spot page's flight file was gone (cloudflare/opennext/flight-split.ts).
+  if (isSpotDetailPath(url.pathname) && hasCookie(request, [FLIGHT_INLINE_COOKIE])) return false;
   // RSC and router-prefetch requests return flight data, not HTML (see Next's Vary header).
   for (const name of request.headers.keys()) {
     if (name === "rsc" || name.startsWith("next-router-")) return false;
