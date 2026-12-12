@@ -76,6 +76,7 @@ VITEST_FILES=(
   __tests__/lib/spot-display-geography.test.ts
   __tests__/lib/weekly-trending-spots.test.ts
   __tests__/lib/spots-public-quality.test.ts
+  __tests__/lib/clinic-register.test.ts
   __tests__/lib/spot-plan-link.test.ts
   __tests__/lib/viral-scout-rows.test.ts
   __tests__/lib/promote-candidates-rows.test.ts
@@ -586,6 +587,9 @@ VITEST_FILES=(
 )
 
 ESLINT_FILES=(
+  lib/spots/clinic-register.mjs
+  scripts/beauty/clinic-register-kr.mjs
+  __tests__/lib/clinic-register.test.ts
   lib/booking/match.ts
   lib/booking/track-click.ts
   app/go/gyg/route.ts

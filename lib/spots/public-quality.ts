@@ -6,6 +6,7 @@ import {
 } from "@/lib/place-images";
 import { getSpotCoordinateValues } from "@/lib/spots/coordinates";
 import { getSpotLocationConfidence } from "@/lib/spots/location-confidence";
+import { clinicRegisterEntry, isClinicRow } from "@/lib/spots/clinic-register.mjs";
 
 type PublicSpotTextField = MultiLanguageField | string | null | undefined;
 
@@ -16,6 +17,10 @@ export interface PublicSpotQualityInput {
     photos?: string[] | null;
     google_place_id?: string | null;
     googlePlaceId?: string | null;
+    // Beauty clinics (plan B11): pass category, subcategories and source_urls, or a clinic stays hidden.
+    category?: string | null;
+    subcategories?: unknown;
+    source_urls?: unknown;
 }
 
 export const PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS = [
@@ -93,6 +98,13 @@ export function getPublicSpotQualityIssue(
 
     if (!name) return "missing_name";
     if (PUBLIC_BROAD_SPOT_NAME_PATTERN.test(name)) return "broad_place_name";
+    // A Beauty clinic is public only with an official register entry, and it never shows photos (no patient or face
+    // photos), so the photo rule does not apply to it. A caller that leaves out these fields keeps clinics hidden.
+    // No visible clinic existed before this rule, so the visibility version stays v9.
+    if (isClinicRow(spot)) {
+        if (!clinicRegisterEntry(spot.source_urls)) return "clinic_without_register";
+        return getPublicSpotLocationIssue(spot);
+    }
     let allowPinnedPlacePhotoAddress = false;
 
     if ("photos" in spot) {

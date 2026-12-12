@@ -13,7 +13,7 @@ import { ewkbPoint } from "./ewkb";
 export async function recomputeSpots(db: PreviewAppDataReader, keys: (string | number | null)[][]): Promise<void> {
   const ids = keys.map((key) => key[0]).filter((id): id is string => typeof id === "string");
   if (!ids.length) return;
-  const { results } = await db.prepare(`SELECT id, name, address_json, latitude, longitude, photos, google_place_id
+  const { results } = await db.prepare(`SELECT id, name, address_json, latitude, longitude, photos, google_place_id, category, subcategories, source_urls
     FROM spots WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids)).all<Record<string, string | number | null>>();
   const statements = results.flatMap((row) => {
     const address = row.address_json ? JSON.parse(String(row.address_json)) as Record<string, string> : null;
@@ -23,6 +23,9 @@ export async function recomputeSpots(db: PreviewAppDataReader, keys: (string | n
       location: typeof row.latitude === "number" && typeof row.longitude === "number" ? ewkbPoint(row.longitude, row.latitude) : null,
       photos: row.photos ? JSON.parse(String(row.photos)) as string[] : null,
       google_place_id: (row.google_place_id as string | null) ?? null,
+      category: (row.category as string | null) ?? null,
+      subcategories: row.subcategories,
+      source_urls: row.source_urls,
     };
     const text = address ? address.en ?? Object.values(address)[0] ?? "" : "";
     const listing = listingPlaceFor(spot);
