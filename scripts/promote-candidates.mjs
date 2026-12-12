@@ -19,7 +19,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { BEAUTY_PROMPT_RULE, beautySubcategories, isClinicText } from "../lib/spots/beauty-category.mjs";
+import { BEAUTY_CATEGORY, BEAUTY_PROMPT_RULE, beautySubcategories, isClinicText } from "../lib/spots/beauty-category.mjs";
 import { CATEGORIES, ewkbPoint, insertStatements, VISIBILITY_VERSION } from "./viral-scout.mjs";
 import { commonsFileName, fetchKtoSpotPhoto, fetchSpotPhoto, KTO_IMAGE_HOST, photoInsert } from "./photos/osm-spot-photo.mjs";
 
@@ -34,6 +34,8 @@ export const MIN_REVIEWS = 30;
 export const MIN_RATING = 4.2;
 export const MAX_INSERTS_PER_CITY = 30;
 // OSM rows (discover-osm-places.mjs) carry source_type map_discovery (D1 CHECK); their place_id starts with "osm:".
+/** Category tag of an OSM beauty row (discover-osm-places.mjs B4a): its signal, and it forces the Beauty category. */
+export const BEAUTY_SIGNAL = "beauty_wikidata";
 export const isOsmCandidate = (c) => String(c?.place_id ?? "").startsWith("osm:");
 // KTO rows (discover-kto-places.mjs): place_id "kto:<contentid>", a Korea Tourism Organization listing with its KOGL photo.
 export const isKtoCandidate = (c) => String(c?.place_id ?? "").startsWith("kto:");
@@ -84,7 +86,8 @@ export function gateCandidate(c, cities, { listed = false, nearby = [] } = {}) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || distanceKm(city, { lat, lng }) > MAX_CITY_KM) return { reject: "outside_city" };
   // OSM rows have no reviews; discover-osm-places.mjs keeps only places with a Wikipedia article (notability = signal).
   // KTO rows have no reviews either: a listing in the national tourism database is the signal.
-  const signal = isOsmCandidate(c) ? parseList(c.categories).includes("wikipedia")
+  // Beauty rows (B4a) carry "beauty_wikidata" instead: a Wikidata item with its own image, which no_photo checks below.
+  const signal = isOsmCandidate(c) ? parseList(c.categories).some((t) => t === "wikipedia" || t === BEAUTY_SIGNAL)
     : isKtoCandidate(c) ? parseList(c.categories).includes("korservice2")
     : (Number(c.reviews_count) || 0) >= MIN_REVIEWS && (Number(c.total_score) || 0) >= MIN_RATING;
   if (!signal) return { reject: "weak_signal" };
@@ -169,15 +172,17 @@ export function parseCopy(raw, items) {
   for (const s of Array.isArray(data?.spots) ? data.spots : []) {
     const item = byKey.get(s?.key);
     if (!item || out.has(s.key) || !CATEGORIES.includes(s.category)) continue;
+    // An OSM beauty row is Beauty by its map tag (sauna, public_bath, cosmetics, ...), whatever the model wrote.
+    const category = parseList(item.c.categories).includes(BEAUTY_SIGNAL) ? BEAUTY_CATEGORY : s.category;
     const rawAddress = cleanText(s.addressEn, 200);
     const exact = exactAddress(rawAddress, item.city) || singaporeFallback(item.c.address, item.city);
     const addressEn = exact || rawAddress;
     const nameEn = cleanText(s.nameEn, 80), descriptionEn = cleanText(s.descriptionEn, 400);
-    const subcategories = beautySubcategories(s.category,
+    const subcategories = beautySubcategories(category,
       `${item.c.category_name ?? ""} ${parseList(item.c.categories).join(" ")} ${item.c.name ?? ""} ${nameEn}`,
       (s.subcategories || []).map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 3));
     if (!subcategories) continue; // clinics wait for the B11 register match
-    out.set(s.key, { nameEn, descriptionEn, category: s.category, addressEn,
+    out.set(s.key, { nameEn, descriptionEn, category, addressEn,
       exactAddress: Boolean(exact),
       subcategories,
       tipsEn: (s.tipsEn || []).map((t) => cleanText(t, 100)).filter(Boolean).slice(0, 3),

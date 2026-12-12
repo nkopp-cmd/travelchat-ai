@@ -21,7 +21,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { compactName, distanceKm, MAX_CITY_KM, WATCH_CITIES, WATCH_DAYS } from "./promote-candidates.mjs";
+import { BEAUTY_SIGNAL, compactName, distanceKm, MAX_CITY_KM, WATCH_CITIES, WATCH_DAYS } from "./promote-candidates.mjs";
 import { parseCityList } from "./discover-new-places.mjs";
 import { commonsFileUrl, imageNear, p18Files } from "./photos/osm-spot-photo.mjs";
 
@@ -50,9 +50,23 @@ export const KINDS = {
   historic: ["castle", "monument", "memorial", "palace", "fort", "city_gate"],
 };
 
+/** Beauty pass (shared/plans/localley-beauty-spots.md B4a): bathhouses, saunas, cosmetics, massage and salons. A Wikidata
+ * item is enough (no Wikipedia article needed): these places rarely have one, and the P18 photo gate below still
+ * demands a Wikidata image within 1 km. Anything tagged healthcare=* (clinics) is left out in the query. Brand
+ * flagships and beauty streets have no own Wikidata photo, so they come from the curated seed list (B4d), not here. */
+export const BEAUTY_KINDS = {
+  shop: ["cosmetics", "beauty", "massage", "hairdresser"],
+  leisure: ["sauna"],
+  amenity: ["public_bath"],
+};
+export { BEAUTY_SIGNAL };
+
 export function overpassQuery(city, radiusM = RADIUS_M) {
   const parts = Object.entries(KINDS).map(([k, vs]) =>
     `nwr(around:${radiusM},${city.lat},${city.lng})["name"]["wikidata"]["${k}"~"^(${vs.join("|")})$"];`);
+  for (const [k, vs] of Object.entries(BEAUTY_KINDS)) {
+    parts.push(`nwr(around:${radiusM},${city.lat},${city.lng})["name"]["wikidata"]["${k}"~"^(${vs.join("|")})$"][!"healthcare"];`);
+  }
   return `[out:json][timeout:90];(${parts.join("")});out center tags;`;
 }
 
@@ -61,6 +75,8 @@ const str = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 /** First listed kind of an element, e.g. { key: "tourism", value: "museum" }, or null. */
 export function kindOf(tags) {
   for (const [key, values] of Object.entries(KINDS)) if (values.includes(tags[key])) return { key, value: tags[key] };
+  if (tags.healthcare) return null;
+  for (const [key, values] of Object.entries(BEAUTY_KINDS)) if (values.includes(tags[key])) return { key, value: tags[key], beauty: true };
   return null;
 }
 
@@ -104,7 +120,7 @@ export function normalizeOsm(el, city) {
   const name = str(tags["name:en"] || tags.name);
   const kind = kindOf(tags);
   const wiki = Object.keys(tags).some((k) => k === "wikipedia" || k.startsWith("wikipedia:"));
-  if (!name || !str(tags.wikidata) || !wiki || !kind || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (!name || !str(tags.wikidata) || !kind || !(wiki || kind.beauty) || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   if (tags.tourism === "hotel" || tags.building === "hotel" || tags.disused === "yes" || tags["disused:amenity"]) return null;
   if (distanceKm(city, { lat, lng }) > MAX_CITY_KM) return null;
   const osmType = { node: "node", way: "way", relation: "relation" }[el.type];
@@ -113,16 +129,20 @@ export function normalizeOsm(el, city) {
     placeId: `osm:${osmType}/${el.id}`, citySlug: city.slug, name, localName: str(tags.name),
     address: osmAddress(tags, city), latitude: Number(lat.toFixed(6)), longitude: Number(lng.toFixed(6)),
     mapsUrl: `https://www.openstreetmap.org/${osmType}/${el.id}`, categoryName: kind.value.replace(/_/g, " "),
-    categories: [kind.value, "wikipedia", `wikidata:${str(tags.wikidata)}`], kindKey: kind.key,
+    categories: [kind.value, ...(wiki ? ["wikipedia"] : []), ...(kind.beauty ? [BEAUTY_SIGNAL] : []), `wikidata:${str(tags.wikidata)}`],
+    kindKey: kind.key,
   };
 }
 
-/** Variety first: every non-worship place, then at most MAX_WORSHIP_PER_CITY places of worship; MAX_CONSIDER total. */
+/** Variety first: beauty places (few, and the current top goal), every other non-worship place, then at most
+ * MAX_WORSHIP_PER_CITY places of worship; MAX_CONSIDER total. */
 export function rankCandidates(list) {
   const seen = new Set();
   const uniq = list.filter((c) => c && !seen.has(c.placeId) && seen.add(c.placeId));
+  const beauty = (c) => c.categories.includes(BEAUTY_SIGNAL);
   const worship = uniq.filter((c) => c.categories[0] === "place_of_worship").slice(0, MAX_WORSHIP_PER_CITY);
-  return [...uniq.filter((c) => c.categories[0] !== "place_of_worship"), ...worship].slice(0, MAX_CONSIDER);
+  const rest = uniq.filter((c) => c.categories[0] !== "place_of_worship");
+  return [...rest.filter(beauty), ...rest.filter((c) => !beauty(c)), ...worship].slice(0, MAX_CONSIDER);
 }
 
 /** All cities (watch cities first, then lib/cities.ts order) sorted by fewest new spots in WATCH_DAYS, skipping cities
