@@ -351,6 +351,8 @@ on:
       - 'scripts/cf-static-public-html.mjs'
       - 'scripts/cf-defer-scripts.mjs'
       - '__tests__/cloudflare-defer-scripts.test.ts'
+      - '__tests__/cloudflare-flight-split.test.ts'
+      - 'cloudflare/opennext/flight-split.ts'
       - 'components/itineraries/wizard/index.tsx'
       - 'components/itineraries/wizard/generating-screen.tsx'
       - 'components/itineraries/wizard/step-*.tsx'

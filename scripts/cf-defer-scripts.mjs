@@ -35,6 +35,11 @@ export const SPOT_HERO = { marker: /<img\b[^>]*\bfetchPriority="high"/, selector
 // LCP entry the same way; a text element has no load event, so it counts as loaded at once.
 export const SPOT_TEXT = { marker: /<p\b[^>]*\bdata-testid="spot-intro"/, selector: 'p[data-testid="spot-intro"]' };
 export const DEFER_FALLBACK_MS = 3000;
+// Push NX3: a spot page whose RSC flight data moved to /_localley/flight/<hash>.js (cloudflare/opennext/flight-split.ts)
+// sets self.__llF to that URL. The loader then runs the flight script before the chunks (Next reads self.__next_f at
+// start-up) and preloads the chunks meanwhile. If the flight file is gone (edge cache evicted, other colo), the page
+// reloads once with this cookie; the Worker then skips the shared entry and sends the plain page with inline flight.
+export const FLIGHT_INLINE_COOKIE = "lly_nf";
 
 const CHUNK_SCRIPT = /<script\b(?=[^>]*\bsrc="(\/_next\/static\/[^"]+\.js)")(?=[^>]*\basync\b)(?![^>]*\bnomodule\b)[^>]*><\/script>/gi;
 const ASYNC_SHEET = /<link\b(?=[^>]*\brel="stylesheet")(?=[^>]*\bmedia="print")(?=[^>]*\bhref="(\/_next\/static\/[^"]+\.css)")[^>]*\/?>/gi;
@@ -44,7 +49,10 @@ export function loaderScript(scripts, preloads, sheets = [], selector = HERO_SEL
   const json = (list) => JSON.stringify(list).replace(/</g, "\\u003c");
   return `<script>(function(){var S=${json(scripts)},P=${json(preloads)},C=${json(sheets)},d=0,h=document.head;`
     + `function go(){if(d)return;d=1;C.forEach(function(u){var l=document.createElement("link");l.rel="stylesheet";l.href=u;l.setAttribute("data-precedence","next");h.appendChild(l)});P.forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=u;h.appendChild(l)});`
-    + `S.forEach(function(u){var e=document.createElement("script");e.src=u;e.async=true;h.appendChild(e)})}`
+    + `var F=self.__llF;if(!F)run();else{S.forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=u;h.appendChild(l)});`
+    + `var e=document.createElement("script");e.src=F;e.onload=run;e.onerror=function(){try{if(!sessionStorage.getItem("llnf")){sessionStorage.setItem("llnf","1");`
+    + `document.cookie="${FLIGHT_INLINE_COOKIE}=1; path=/; max-age=120; samesite=lax";location.reload()}}catch(x){}};h.appendChild(e)}}`
+    + `function run(){S.forEach(function(u){var e=document.createElement("script");e.src=u;e.async=true;h.appendChild(e)})}`
     + `function later(){requestAnimationFrame(function(){setTimeout(go,0)})}`
     + `var i=document.querySelector(${JSON.stringify(selector).replace(/</g, "\\u003c")});`
     + `var L=0,H=0,M=0,t=self.PerformanceObserver,y=t&&t.supportedEntryTypes;`

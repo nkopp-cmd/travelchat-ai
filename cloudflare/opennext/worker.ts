@@ -13,7 +13,8 @@ import { default as handler } from "../../.open-next/worker.js";
 // lazily inside fetch, so a cold isolate that answers /api/version, a signed-out redirect or an edge-cache HIT never
 // evaluates it. The eager import (#1091) made every cold isolate pay it at startup: cached /sign-up HITs 3-5 s and
 // /api/version 2-3 s TTFB on 2026-11-27 (guard: __tests__/cloudflare-edge-html-cache.test.ts).
-import { serveWithEdgeCache } from "./edge-html-cache";
+import { EDGE_STALE_SECONDS, edgeTtlSeconds, serveWithEdgeCache } from "./edge-html-cache";
+import { serveFlight, withSplitFlight } from "./flight-split";
 import { loadCriticalCss, withCriticalCss } from "./critical-css";
 import { withHostRobots } from "./robots-host";
 import { signedOutRedirect } from "./signed-out-redirect";
@@ -31,6 +32,9 @@ interface FetchEnv extends SpotRoomEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
 }
 
+// A flight file outlives every HTML entry that names it: spot TTL + stale window + 1 h for a page opened at the end.
+const SPOT_FLIGHT_LIFETIME_SECONDS = (edgeTtlSeconds("/spots/00000000-0000-0000-0000-000000000000") ?? 3600) + EDGE_STALE_SECONDS + 3600;
+
 const worker = {
   async fetch(request: Request, env: FetchEnv, ctx: WorkerExecutionContext) {
     const room = await spotRoomSocket(request, env);
@@ -39,13 +43,17 @@ const worker = {
     if (version) return withHostRobots(request, version);
     const redirect = signedOutRedirect(request);
     if (redirect) return redirect;
+    const cache = (caches as unknown as { default: Cache }).default;
+    const flight = await serveFlight(request, cache);
+    if (flight) return flight;
     return withHostRobots(request, await serveWithEdgeCache(
       request,
       env.CF_VERSION_METADATA?.id,
-      (caches as unknown as { default: Cache }).default,
+      cache,
       (promise) => ctx.waitUntil(promise),
       (forwarded) => handler.fetch(forwarded, env, ctx),
-      async (response) => withCriticalCss(response, await loadCriticalCss(env.ASSETS)),
+      async (response) => withSplitFlight(await withCriticalCss(response, await loadCriticalCss(env.ASSETS)), cache,
+        new URL(request.url).origin, SPOT_FLIGHT_LIFETIME_SECONDS),
     ));
   },
   async scheduled(controller: ScheduledController, env: ScheduledEnv, ctx: WorkerExecutionContext) {
