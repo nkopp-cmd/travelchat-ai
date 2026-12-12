@@ -1,4 +1,5 @@
 import { isFreeStop } from "@/lib/booking/match";
+import { beautyGroup } from "@/lib/spots/beauty-category.mjs";
 
 /**
  * Push DR1 / booking plan B7: one GetYourGuide search link for a paid-entry landmark spot.
@@ -88,7 +89,39 @@ const NOT_SHOPPING_CATEGORY = /\b(coffee|cafe|café|tea|barber|repair|tattoo|wor
 /** Push UA3: a pier or ferry terminal is where boat trips start; a station or road link is not. */
 const BOAT_START_NAME = /\b(pier|piers|ferry terminal|ferry pier|wharf|jetty)\b/;
 
-export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping" | "boat" | "transport";
+export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping" | "boat" | "transport" | "spa";
+
+/**
+ * Beauty plan B9: cities where a "<city> spa massage" search finds real, bookable spa or massage products that name
+ * the city (Viator partner freetext check 2026-12-12, at least 2 such products; evidence in CyberLink
+ * claude-work/evidence/localley-beauty/b9/). Other cities get no spa link, so the page never shows an empty search.
+ */
+export const SPA_BOOKABLE_CITIES: ReadonlySet<string> = new Set([
+    "bangkok", "singapore", "osaka", "kyoto", "hanoi", "ubud, bali", "ubud", "chiang mai", "da nang", "phuket", "siem reap", "hoi an",
+]);
+
+type SpaSpot = { name?: string | null; category?: string | null; city?: string | null; subcategories?: readonly string[] | null };
+
+/** The Beauty group of a spot: its first known subcategory, else the keyword group of its name. */
+function spotBeautyGroup(spot: SpaSpot): string | null {
+    const tags = (spot.subcategories ?? []).map((tag) => String(tag).trim());
+    const known = tags.find((tag) => ["Spa & bath", "Beauty services", "Cosmetics", "Clinics"].includes(tag));
+    return known ?? beautyGroup(`${spot.name ?? ""} ${tags.join(" ")}`);
+}
+
+/**
+ * Beauty plan B9: one GetYourGuide "<city> spa massage" search for a Spa & bath spot in a city with proven spa
+ * products. Null for every other Beauty group (clinics never get a booking link), other cities, or no partner id.
+ */
+export function gygSpaUrl(spot: SpaSpot, partnerId: string | null): string | null {
+    const city = spot.city?.trim();
+    if (!partnerId || !city) return null;
+    if ((spot.category ?? "").trim().toLowerCase() !== "beauty") return null;
+    if (spotBeautyGroup(spot) !== "Spa & bath") return null;
+    if (!SPA_BOOKABLE_CITIES.has(city.toLowerCase())) return null;
+    const params = new URLSearchParams({ q: `${city.split(",")[0]} spa massage`, partner_id: partnerId, cmp: "localley-spot-spa" });
+    return `https://www.getyourguide.com/s/?${params.toString()}`;
+}
 type GygCitySearchKind = "night" | "outdoor" | "shopping" | "boat" | "transport";
 
 /** City-wide search per spot kind: a nightlife spot or a trail has no ticket, so the city tour search fits it. */
@@ -122,9 +155,14 @@ export function gygCitySearchUrl(
 
 /** The spot page link: the named search first, else the city food tour, nightlife tour, day trip, shopping, boat or city tour. */
 export function gygSpotLink(
-    spot: { name?: string | null; category?: string | null; city?: string | null },
+    spot: SpaSpot,
     partnerId: string | null,
 ): { url: string; kind: GygSpotLinkKind } | null {
+    // Beauty plan B9: a Beauty spot gets the spa search or nothing (no landmark, food or shopping search for a salon).
+    if ((spot.category ?? "").trim().toLowerCase() === "beauty") {
+        const spa = gygSpaUrl(spot, partnerId);
+        return spa ? { url: spa, kind: "spa" } : null;
+    }
     const named = gygSpotSearchUrl(spot, partnerId);
     if (named) return { url: named, kind: "spot" };
     const food = gygFoodTourUrl(spot, partnerId);

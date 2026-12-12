@@ -19,7 +19,7 @@ describe("SpotActivities", () => {
   });
 
   it("no booking heading names the spot as the tour seller, and heading and card title differ (Push SB1)", () => {
-    for (const kind of ["spot", "food", "night", "outdoor", "shopping", "boat", "transport"] as const) {
+    for (const kind of ["spot", "food", "night", "outdoor", "shopping", "boat", "transport", "spa"] as const) {
       const copy = gygSpotLinkCopy(kind, "Three Kings Monument", "Chiang Mai");
       expect(copy.heading).not.toMatch(/\bwith Three Kings Monument\b/);
       expect(copy.heading).not.toBe(copy.title);
@@ -126,6 +126,27 @@ describe("SpotActivities requests", () => {
     expect((await findByTestId("spot-gyg-link")).getAttribute("href")).toBe(url);
     expect(getByText("Boat tours in Bangkok")).toBeTruthy();
     expect(getByText("See Bangkok from the water")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the spa box on a signed-in Spa & bath spot and makes no Viator request (Beauty B9)", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    auth.state = { isLoaded: true, isSignedIn: true };
+    const url = "https://www.getyourguide.com/s/?q=Bangkok+spa+massage&partner_id=AB12CDE&cmp=localley-spot-spa";
+    const { findByTestId, getByText, container } = render(<SpotActivities spotId="s7" city="Bangkok" spotName="Health Land Spa" category="Beauty" gygLink={{ url, kind: "spa" }} />);
+    expect((await findByTestId("spot-gyg-link")).getAttribute("href")).toBe(url);
+    expect(getByText("Spa and massage in Bangkok")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/\$|USD|from \d/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("renders nothing for a Beauty spot without a spa link (clinic, salon), signed in or not (Beauty B9)", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    auth.state = { isLoaded: true, isSignedIn: true };
+    const { container } = render(<SpotActivities spotId="s8" city="Seoul" spotName="Gangnam Dermatology Clinic" category="Beauty" gygLink={null} />);
+    await waitFor(() => expect(container.innerHTML).toBe(""));
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

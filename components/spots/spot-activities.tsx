@@ -64,16 +64,19 @@ export function SpotActivities({ spotId, city, spotName, category, gygLink }: Sp
     const [item, setItem] = useState<BookableItem | null>(null);
     const { isLoaded, isSignedIn } = useAuth();
     const free = isFreeStop({ name: spotName, category: category?.toLowerCase() });
+    // Beauty plan B9: a Beauty spot never gets a matched city product (a name match could pair a clinic or a salon
+    // with an unrelated tour); its only booking step is the proven spa search link.
+    const beauty = category?.trim().toLowerCase() === "beauty";
 
     useEffect(() => {
         // /api/viator/search requires a session; a free place needs no booking.
-        if (!isLoaded || !isSignedIn || free || !city) return;
+        if (!isLoaded || !isSignedIn || free || beauty || !city) return;
         let live = true;
         searchCityActivities(city)
             .then((activities) => { if (live) setItem(activities ? pickSpotProduct(activities, { name: spotName, category }) : null); })
             .catch(() => undefined);
         return () => { live = false; };
-    }, [city, spotName, category, free, isLoaded, isSignedIn]);
+    }, [city, spotName, category, free, beauty, isLoaded, isSignedIn]);
 
     // Push TG2: a shop is a free stop, but its city shopping-tour link is the one bookable step.
     if (free && gygLink?.kind !== "shopping") return null;
@@ -124,6 +127,13 @@ export function gygSpotLinkCopy(kind: GygSpotLinkKind, spotName?: string, city?:
             heading: `Just arrived in ${city || "the city"}?`,
             title: `City tours${city ? ` in ${city}` : ""}`,
             detail: "Guided walks and hop-on hop-off buses that cover the main sights in one day, compared on GetYourGuide",
+        };
+    }
+    if (kind === "spa") {
+        return {
+            heading: `Spa time in ${city || "the city"}`,
+            title: `Spa and massage${city ? ` in ${city}` : ""}`,
+            detail: "Massage, spa and bath sessions you can book ahead, compared on GetYourGuide",
         };
     }
     if (kind === "food") {
