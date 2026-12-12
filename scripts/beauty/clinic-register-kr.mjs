@@ -119,16 +119,25 @@ export function lintRows(rows) {
 }
 
 const ROMAN_SCHEMA = { type: "object", additionalProperties: false, required: ["items"], properties: { items: { type: "array", items: {
-  type: "object", additionalProperties: false, required: ["key", "nameEn", "addressEn"],
-  properties: { key: { type: "string" }, nameEn: { type: "string" }, addressEn: { type: "string" } } } } } };
+  type: "object", additionalProperties: false, required: ["key", "nameKo", "nameEn", "addressEn"],
+  properties: { key: { type: "string" }, nameKo: { type: "string" }, nameEn: { type: "string" }, addressEn: { type: "string" } } } } } };
+
+/** Prompt key of the i-th clinic (the encrypted register ids share long suffixes, so they cannot be keys). */
+export const romanKey = (i) => `c${i + 1}`;
+
+/** True when a romanized address ends in the clinic's own district and city (catches a mixed-up answer). */
+export function romanAddressFits(clinic, addressEn) {
+  const tail = `, ${clinic.seed.areaEn}, South Korea`;
+  return typeof addressEn === "string" && addressEn.endsWith(tail) && /\d/.test(addressEn.slice(0, -tail.length));
+}
 
 export function romanPrompt(clinics) {
-  return `Romanize these Korean clinic names and road addresses. Return JSON {items:[{key,nameEn,addressEn}]}.
+  return `Romanize these Korean clinic names and road addresses. Return JSON {items:[{key,nameKo,nameEn,addressEn}]}; nameKo repeats the Korean name exactly.
 nameEn: the clinic's own English name if it is widely used, else the Revised Romanization of the name, keeping "Clinic"
 for 의원, "Plastic Surgery" for 성형외과, "Dermatology" for 피부과. Facts only: no adjectives.
 addressEn: the road address in Revised Romanization, house number first, then floor if given, ending exactly with
 ", <district>, <city>, South Korea", e.g. "부산광역시 해운대구 센텀중앙로 55, 3층" -> "3F, 55 Centumjungang-ro, Haeundae-gu, Busan, South Korea".
-${clinics.map((c) => `key=${c.registerId.slice(-12)} | ${c.nameKo} | ${c.addressKo}`).join("\n")}`;
+${clinics.map((c, i) => `key=${romanKey(i)} | ${c.nameKo} | ${c.addressKo}`).join("\n")}`;
 }
 
 function codex(schema, prompt) {
@@ -148,7 +157,7 @@ async function d1(sql, params = []) {
     body: JSON.stringify({ sql, params }), signal: AbortSignal.timeout(30000),
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data?.success) throw new Error(`D1 query failed (${response.status})`);
+  if (!response.ok || !data?.success) throw new Error(`D1 query failed (${response.status}): ${JSON.stringify(data?.errors ?? null).slice(0, 300)}`);
   return data.result[0].results;
 }
 
@@ -166,13 +175,13 @@ async function main() {
   const clinics = seedClinics(readZipCsv(zip, 0), readZipCsv(zip, 4));
   console.log(`register clinics in seed districts: ${clinics.length}`);
   const stored = apply || process.env.CLOUDFLARE_API_TOKEN
-    ? new Set((await d1("SELECT json_extract(value, '$.id') AS rid FROM spots, json_each(spots.source_urls) WHERE json_valid(spots.source_urls) AND json_extract(value, '$.register') = 'KR-HIRA'")).map((r) => r.rid))
+    ? new Set((await d1("SELECT json_extract(j.value, '$.id') AS rid FROM spots, json_each(spots.source_urls) AS j WHERE json_valid(spots.source_urls) AND json_type(spots.source_urls) = 'array' AND j.type = 'object' AND json_extract(j.value, '$.register') = 'KR-HIRA'")).map((r) => r.rid))
     : new Set();
   const todo = clinics.filter((c) => !stored.has(c.registerId));
   const roman = new Map(codex(ROMAN_SCHEMA, romanPrompt(todo)).items.map((i) => [i.key, i]));
-  const rows = todo.flatMap((clinic) => {
-    const r = roman.get(clinic.registerId.slice(-12));
-    if (!r || !/, South Korea$/.test(r.addressEn) || !/\d/.test(r.addressEn)) { console.log(`skip (no exact romanized address): ${clinic.nameKo}`); return []; }
+  const rows = todo.flatMap((clinic, i) => {
+    const r = roman.get(romanKey(i));
+    if (!r || r.nameKo?.trim() !== clinic.nameKo || !romanAddressFits(clinic, r.addressEn)) { console.log(`skip (no exact romanized address): ${clinic.nameKo}`); return []; }
     return [clinicRows({ clinic, roman: r })];
   });
   const problems = lintRows(rows);

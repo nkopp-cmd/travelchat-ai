@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   CLINIC_PAGE_NOTE, clinicCopyLint, clinicDescription, clinicRegisterEntry, isClinicRow, matchClinic,
 } from "@/lib/spots/clinic-register.mjs";
-import { clinicRows, csvFields, lintRows, parseCsv, registerSource, seedClinics } from "@/scripts/beauty/clinic-register-kr.mjs";
+import {
+  clinicRows, csvFields, KR_SEEDS, lintRows, parseCsv, registerSource, romanAddressFits, romanKey, seedClinics,
+} from "@/scripts/beauty/clinic-register-kr.mjs";
 import { getPublicSpotQualityIssue, shouldShowPublicSpot } from "@/lib/spots/public-quality";
 
 const INST_HEAD = "암호화요양기호,요양기관명,종별코드명,시도코드명,시군구코드명,읍면동,주소,전화번호,병원홈페이지,개설일자,총의사수,좌표(X),좌표(Y)";
@@ -132,5 +134,13 @@ describe("register file seed", () => {
     const seeds = seedClinics(institutions, departments);
     expect(seeds.map((s) => s.registerId)).toEqual(["B002", "A001"]);
     expect(seeds[1]).toMatchObject({ area: "Sinsa-dong, Gangnam-gu, Seoul", specialists: 2, departments: [{ code: "08", specialists: 2 }] });
+  });
+
+  it("accepts a romanized address only in the clinic's own district", () => {
+    const seoul = { seed: KR_SEEDS[0] };
+    expect(romanAddressFits(seoul, "2F, 1 Dosan-daero, Gangnam-gu, Seoul, South Korea")).toBe(true);
+    expect(romanAddressFits(seoul, "5F, 697 Jungang-daero, Busanjin-gu, Busan, South Korea")).toBe(false);
+    expect(romanAddressFits(seoul, "Dosan-daero, Gangnam-gu, Seoul, South Korea")).toBe(false);
+    expect(new Set([0, 1, 2].map(romanKey)).size).toBe(3);
   });
 });
