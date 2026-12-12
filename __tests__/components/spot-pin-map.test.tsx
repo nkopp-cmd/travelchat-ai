@@ -346,3 +346,16 @@ describe("fitCore", () => {
         expect(fitCore([[126.9, 37.5], [129.1, 35.1]])).toHaveLength(2);
     });
 });
+
+describe("spot chat button placement (Push NX1)", () => {
+  it("renders outside the animate-in wrapper, so the fixed button does not jump when the enter animation ends", () => {
+    const page = readFileSync("app/spots/[id]/page.tsx", "utf8");
+    const wrapperStart = page.indexOf('animate-in fade-in duration-500');
+    const wrapperEnd = page.indexOf("</footer>\n      </div>", wrapperStart);
+    const button = page.indexOf("<SpotChatButton");
+    expect(wrapperStart).toBeGreaterThan(0);
+    expect(wrapperEnd).toBeGreaterThan(wrapperStart);
+    expect(page.split("<SpotChatButton").length - 1).toBe(1);
+    expect(button).toBeGreaterThan(wrapperEnd);
+  });
+});
