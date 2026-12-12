@@ -85,6 +85,20 @@ describe("newsletter form placement", () => {
     expect(few.lastElementChild!.querySelector("[data-form]")).not.toBeNull();
   });
 
+  it.each([
+    ["app/help/[country]/page.tsx", 'source="help"', "</section>,", "<HelpPlanLink"],
+    ["app/help/[country]/pay/page.tsx", 'source="help-pay"', "</section>,", "<HelpPlanLink"],
+  ])("%s renders the form after the first guide block, not at the page end (Push NV2)", (file, source, block, end) => {
+    const page = readFileSync(path.join(process.cwd(), file), "utf8");
+    const forms = page.match(/<LocalleySignup\b[^>]*>/g) ?? [];
+    expect(forms.length).toBeGreaterThan(0);
+    expect(forms.every((form) => form.includes(source))).toBe(true);
+    const form = page.indexOf("<LocalleySignup");
+    expect(form).toBeGreaterThan(page.indexOf(block));
+    expect(form).toBeLessThan(page.indexOf(end));
+    expect(page).toContain("index === 0 ? <LocalleySignup");
+  });
+
   it("/spots and city hubs render the form once, right after the spot grid (Push NS4)", () => {
     const page = readFileSync(path.join(process.cwd(), "app/spots/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source={hub.city ? "city-hub" : "spots"}')]);
