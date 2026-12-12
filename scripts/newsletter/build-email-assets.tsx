@@ -6,23 +6,17 @@ import path from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
-import { Camera } from "../../components/ui/icon-glyphs/Camera";
-import { CreditCard } from "../../components/ui/icon-glyphs/CreditCard";
-import { CrownSimple } from "../../components/ui/icon-glyphs/CrownSimple";
-import { Fire } from "../../components/ui/icon-glyphs/Fire";
-import { Heart } from "../../components/ui/icon-glyphs/Heart";
-import { MapPin } from "../../components/ui/icon-glyphs/MapPin";
-import { Sparkle } from "../../components/ui/icon-glyphs/Sparkle";
-import { Train } from "../../components/ui/icon-glyphs/Train";
-import { TrendUp } from "../../components/ui/icon-glyphs/TrendUp";
-import { UsersThree } from "../../components/ui/icon-glyphs/UsersThree";
-import { Warning } from "../../components/ui/icon-glyphs/Warning";
+// The app glyphs point at the external sprite (NX6), which sharp cannot follow: render the same pinned Phosphor
+// geometry inline from the SSR build, in the app's duotone weight.
+import {
+  Camera, CreditCard, CrownSimple, Fire, Heart, MapPin, Sparkle, Train, TrendUp, UsersThree, Warning,
+} from "@phosphor-icons/react/dist/ssr";
 import { EMAIL_ICONS } from "../../emails/newsletter-assets";
 
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "public/email/v1");
 
-const GLYPHS: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
+const GLYPHS: Record<string, React.ComponentType<{ size?: number; color?: string; weight?: "duotone" }>> = {
   Warning, Camera, UsersThree, Heart, Sparkle, CrownSimple, CreditCard, MapPin, TrendUp, Fire, Train,
 };
 
@@ -30,7 +24,7 @@ async function icons() {
   for (const icon of EMAIL_ICONS) {
     const Glyph = GLYPHS[icon.glyph];
     if (!Glyph) throw new Error(`missing glyph ${icon.glyph}`);
-    const svg = renderToStaticMarkup(<Glyph size={256} color={icon.color} />);
+    const svg = renderToStaticMarkup(<Glyph size={256} color={icon.color} weight="duotone" />);
     await sharp(Buffer.from(svg)).resize(96, 96).png({ compressionLevel: 9 }).toFile(path.join(OUT, `${icon.file}`));
   }
 }
