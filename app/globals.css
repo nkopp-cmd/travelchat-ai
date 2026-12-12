@@ -281,7 +281,12 @@
 
   /* Beauty sub-filter (B5): radio chips; the checked one is filled, and :has() hides the other groups' cards. */
   .beauty-sub-chip {
-    @apply flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-raised px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-overlay has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violet-300 sm:px-3.5 sm:py-1.5 sm:text-sm;
+    @apply flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-raised px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-overlay has-[:checked]:bg-primary has-[:checked]:text-primary-foreground sm:px-3.5 sm:py-1.5 sm:text-sm;
+  }
+
+  .beauty-sub-chip:has(:focus-visible) {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
   }
 
   .spot-card-title {
