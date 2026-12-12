@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import {
   hasSearchDemand, hubGuidePicks, hubIndexable, hubOf, MIN_HUB_GUIDE_LINKS, hubSpotCounts, indexableOnly, indexableSitemapRows, isSpotIndexable, MIN_GUIDE_WORDS, MIN_HUB_SPOTS,
-  onEnabledHub, SITEMAP_SPOTS_PER_HUB, sitemapSpotSelection, spotsHubHeading, wordCount,
+  onEnabledHub, searchDemandSince, SITEMAP_SPOTS_PER_HUB, sitemapLastmod, sitemapSpotSelection, spotsHubHeading, wordCount,
 } from "@/lib/seo/spot-indexable";
 import { guideUploadDate } from "@/lib/spots/guide-store";
 import searchDemand from "@/lib/seo/spot-search-demand.json";
@@ -286,5 +286,42 @@ describe("SD1 search demand keeps a guide spot indexable without an own photo", 
     expect(withGuide.find((r) => r.id === minBuri)?.indexable).toBe(true);
     expect(withGuide.find((r) => r.id === other.id)?.indexable).toBe(false);
     expect(indexableSitemapRows([row], new Map())).toEqual([]);
+  });
+});
+
+describe("NY1 sitemap lastmod moves to the demand join date", () => {
+  const minBuri = "54f88d62-cbff-4ddf-97dd-0c9d0e3ff0b6";
+  const date = fc.date({ min: new Date("2025-01-01T00:00:00Z"), max: new Date("2027-12-31T00:00:00Z"), noInvalidDate: true })
+    .map((d) => `${d.toISOString().slice(0, 19)}+00:00`);
+  const demandIds = searchDemand.ids;
+
+  it("every listed id has a since date in sitemap format", () => {
+    for (const id of demandIds) expect(searchDemandSince(id)).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00\+00:00$/);
+    expect(Object.keys((searchDemand as { since: Record<string, string> }).since).sort()).toEqual([...demandIds].sort());
+  });
+
+  it("demand-only rows: lastmod is never older than since and never older than the row date", () => {
+    fc.assert(fc.property(fc.option(date, { nil: null }), fc.constantFrom(...demandIds), (row, id) => {
+      const out = sitemapLastmod(row, false, id)!;
+      const since = searchDemandSince(id)!;
+      expect(out >= since).toBe(true);
+      if (row) expect(out >= row).toBe(true);
+      expect([row, since]).toContain(out);
+    }));
+  });
+
+  it("own-photo rows and ids off the list keep their row date", () => {
+    fc.assert(fc.property(fc.option(date, { nil: null }), fc.constantFrom(...demandIds), fc.uuid(), (row, id, other) => {
+      expect(sitemapLastmod(row, true, id)).toBe(row);
+      if (!searchDemandSince(other)) expect(sitemapLastmod(row, false, other)).toBe(row);
+    }));
+  });
+
+  it("indexableSitemapRows applies it", () => {
+    const row = { id: minBuri, lastmod: "2026-11-30T01:02:03+00:00", name: "Min Buri Market", address: "Bangkok", city: "Bangkok", hasOwnPhoto: false };
+    const [out] = indexableSitemapRows([row], new Map([[minBuri, null]]));
+    expect(out.lastmod).toBe(searchDemandSince(minBuri));
+    const [photo] = indexableSitemapRows([{ ...row, hasOwnPhoto: true }], new Map([[minBuri, null]]));
+    expect(photo.lastmod).toBe(row.lastmod);
   });
 });

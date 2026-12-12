@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { demandWindow, nextDemandIds, spotIdOf, spotImpressions } from "./spot-search-demand-lib.mjs";
+import { demandWindow, nextDemandIds, nextDemandSince, spotIdOf, spotImpressions } from "./spot-search-demand-lib.mjs";
 
 const A = "54f88d62-cbff-4ddf-97dd-0c9d0e3ff0b6";
 const B = "39d9136c-ffc7-487b-a4c1-16ba59972f58";
@@ -32,4 +32,11 @@ test("nextDemandIds: threshold for new ids, keep while > 0, drop at 0", () => {
 
 test("demandWindow is 30 days ending 2 days back", () => {
   assert.deepEqual(demandWindow(new Date("2026-12-14T07:00:00Z")), { startDate: "2026-11-13", endDate: "2026-12-12" });
+});
+
+test("nextDemandSince: kept ids keep their date, new ids get the run date, gone ids drop", () => {
+  const old = { a: "2026-12-07T00:00:00+00:00", b: "2026-12-07T00:00:00+00:00" };
+  const next = nextDemandSince(old, ["a", "c"], "2026-12-14T00:00:00+00:00");
+  assert.deepEqual(next, { a: "2026-12-07T00:00:00+00:00", c: "2026-12-14T00:00:00+00:00" });
+  assert.deepEqual(nextDemandSince(undefined, ["x"], "2026-12-14T00:00:00+00:00"), { x: "2026-12-14T00:00:00+00:00" });
 });

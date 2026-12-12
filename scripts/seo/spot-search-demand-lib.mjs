@@ -31,6 +31,16 @@ export function nextDemandIds(previousIds, impressions, minImpressions) {
   return [...next].sort();
 }
 
+/**
+ * NY1: the date each id joined the list (sitemap lastmod for spots indexable only through demand). Ids that stay keep
+ * their old date, new ids get `runDate`, ids that left are dropped. Keys follow the sorted `ids`.
+ */
+export function nextDemandSince(previousSince, ids, runDate) {
+  const since = {};
+  for (const id of ids) since[id] = previousSince?.[id] ?? runDate;
+  return since;
+}
+
 /** GSC window: 30 days ending 2 days before `today` (GSC data lags), as YYYY-MM-DD. */
 export function demandWindow(today = new Date()) {
   const day = (offset) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - offset)).toISOString().slice(0, 10);
