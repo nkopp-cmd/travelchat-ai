@@ -791,6 +791,22 @@ describe("each day stays compact (push PT2)", () => {
     expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm("relaxed"));
   });
 
+  it("a far model pick with a far same-area neighbour re-anchors the day on the dense area (seed -1990322448)", () => {
+    const categories = ["Food", "Cafe", "Park", "Culture", "Shopping", "Nightlife", "Museum", "Market"];
+    const cluster = Array.from({ length: 40 }, (_, index) =>
+      at(String(index + 1), `Cluster ${index + 1}`, categories[index % categories.length],
+        103.85 + (index % 7) * 0.002, 1.3 + Math.floor(index / 7) * 0.002));
+    const far = [0, -0.1618778890653715, -0.15956885980088675, 0].map((dLat, index) =>
+      at(String(100 + index), `Far ${index}`, categories[(index + 3) % categories.length], 103.85, 1.3 + dLat));
+    const pool = [...cluster, ...far];
+    const plans = [
+      { day: 1, theme: "Day 1", activities: ["9:00 AM", "11:00 AM", "1:00 PM", "4:00 PM"].map((time) => ({ spotId: "1", name: "x", time })) },
+      { day: 2, theme: "Day 2", activities: [{ spotId: "102", name: "x", time: "9:00 AM" }] },
+    ];
+    const result = groundGeneratedDailyPlans(plans, pool, { days: 2, interests: [], localnessLevel: 3, pace: "moderate" });
+    for (const day of result) expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm("moderate"));
+  });
+
   it("property: with a dense verified area in the pool, no day is wider than its pace limit", () => {
     const categories = ["Food", "Cafe", "Park", "Culture", "Shopping", "Nightlife", "Museum", "Market"];
     fc.assert(fc.property(

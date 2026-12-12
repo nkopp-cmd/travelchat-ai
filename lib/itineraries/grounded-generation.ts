@@ -415,10 +415,30 @@ function anchorDayOnCentralStop(
   const halfLeg = maximumRouteLegKm(pace) / 2;
   const reach = (index: number) => Math.max(...selected.map(({ spot }, other) =>
     other === index ? 0 : distanceBetweenSpots(selected[index].spot, spot)));
-  let anchorIndex = 0;
-  for (let index = 1; index < selected.length; index += 1) {
-    if (reach(index) < reach(anchorIndex)) anchorIndex = index;
+  // Try the most central stop first, then every other stop. Property counterexample (seed -1990322448): two far
+  // stops next to each other and one stop in the dense area; the most central stop is a far one with no same-kind
+  // neighbours, while anchoring on the dense-area stop works.
+  const anchors = selected.map((_, index) => index).sort((left, right) => reach(left) - reach(right));
+  for (const anchorIndex of anchors) {
+    const plan = [...selected];
+    const used = new Set(usedSpotIds);
+    if (!anchorDayOn(plan, anchorIndex, rankedSpots, used, halfLeg, requestedGroups)) continue;
+    selected.splice(0, selected.length, ...plan);
+    usedSpotIds.clear();
+    used.forEach((id) => usedSpotIds.add(id));
+    return true;
   }
+  return false;
+}
+
+function anchorDayOn(
+  selected: Array<{ activity: GeneratedActivity; spot: ItineraryGroundingSpot }>,
+  anchorIndex: number,
+  rankedSpots: ItineraryGroundingSpot[],
+  usedSpotIds: Set<string>,
+  halfLeg: number,
+  requestedGroups: string[],
+): boolean {
   const anchor = selected[anchorIndex].spot;
   for (let slot = 0; slot < selected.length; slot += 1) {
     const old = selected[slot].spot;
