@@ -39,6 +39,11 @@ export const BEAUTY_SIGNAL = "beauty_wikidata";
 export const isOsmCandidate = (c) => String(c?.place_id ?? "").startsWith("osm:");
 // KTO rows (discover-kto-places.mjs): place_id "kto:<contentid>", a Korea Tourism Organization listing with its KOGL photo.
 export const isKtoCandidate = (c) => String(c?.place_id ?? "").startsWith("kto:");
+// Curated seed rows (scripts/beauty/seed-candidates.mjs): place_id "seed:<city>/<slug>", researched on the subscription with
+// two address sources (categories tag "two_sources") and a Commons file page as the photo; promoted like OSM rows.
+export const isSeedCandidate = (c) => String(c?.place_id ?? "").startsWith("seed:");
+/** Rows whose photo is a Commons file page stored in R2 (no Google place, no runtime photo lookup). */
+const isCommonsCandidate = (c) => isOsmCandidate(c) || isSeedCandidate(c);
 const KOGL = { "kogl:Type1": "KOGL Type 1", "kogl:Type3": "KOGL Type 3" };
 /** The free KOGL licence of a KTO row (from its categories tag), or "". */
 export function ktoLicence(c) {
@@ -88,11 +93,12 @@ export function gateCandidate(c, cities, { listed = false, nearby = [] } = {}) {
   // KTO rows have no reviews either: a listing in the national tourism database is the signal.
   // Beauty rows (B4a) carry "beauty_wikidata" instead: a Wikidata item with its own image, which no_photo checks below.
   const signal = isOsmCandidate(c) ? parseList(c.categories).some((t) => t === "wikipedia" || t === BEAUTY_SIGNAL)
+    : isSeedCandidate(c) ? parseList(c.categories).includes("two_sources")
     : isKtoCandidate(c) ? parseList(c.categories).includes("korservice2")
     : (Number(c.reviews_count) || 0) >= MIN_REVIEWS && (Number(c.total_score) || 0) >= MIN_RATING;
   if (!signal) return { reject: "weak_signal" };
   // OSM spots have no Google photo lookup: without their Wikidata image (a Commons file page) they cannot pass the public photo rule.
-  if (isOsmCandidate(c) && !commonsFileName(c.primary_image_url)) return { reject: "no_photo" };
+  if (isCommonsCandidate(c) && !commonsFileName(c.primary_image_url)) return { reject: "no_photo" };
   if (isKtoCandidate(c) && (!KTO_IMAGE_HOST.test(String(c.primary_image_url ?? "")) || !ktoLicence(c))) return { reject: "no_photo" };
   const cats = [c.category_name, ...parseList(c.categories)].join(" ").toLowerCase();
   if (/\b(hotel|hostel|resort|guest ?house|lodging|motel)\b/.test(cats)) return { reject: "hotel" };
@@ -195,7 +201,7 @@ export function parseCopy(raw, items) {
 /** The D1 rows of a new spot (same shape as the viral scout's buildSpotRows), from a map-discovery candidate. */
 export function buildCandidateRows({ id = randomUUID(), c, city, copy, photo = null, now = new Date().toISOString() }) {
   const lat = Number(c.latitude), lng = Number(c.longitude);
-  const osm = isOsmCandidate(c) || isKtoCandidate(c); // "osm:node/1" / "kto:123" are no Google place IDs: no listing row, no runtime photo lookup
+  const osm = isCommonsCandidate(c) || isKtoCandidate(c); // "osm:node/1" / "kto:123" / "seed:x/y" are no Google place IDs: no listing row, no runtime photo lookup
   const score = [3, 4, 5].includes(Number(c.recommended_localley_score)) ? Number(c.recommended_localley_score) : 3;
   const name = { en: copy.nameEn };
   const address = { en: copy.addressEn, local: cleanText(c.address, 200) };
@@ -286,7 +292,7 @@ export async function run({ apply = false, city: onlyCity = null, limit = 500, l
       }
       const id = randomUUID();
       let photo = null;
-      if (isOsmCandidate(item.c) || isKtoCandidate(item.c)) {
+      if (isCommonsCandidate(item.c) || isKtoCandidate(item.c)) {
         photo = await (isKtoCandidate(item.c)
           ? fetchKtoSpotPhoto(item.c.primary_image_url, id, { apply, licence: ktoLicence(item.c) })
           : fetchSpotPhoto(commonsFileName(item.c.primary_image_url), id, { apply })).catch((e) => ({ problem: `photo: ${e.message}` }));

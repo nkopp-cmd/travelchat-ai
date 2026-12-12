@@ -79,6 +79,7 @@ VITEST_FILES=(
   __tests__/lib/spot-plan-link.test.ts
   __tests__/lib/viral-scout-rows.test.ts
   __tests__/lib/promote-candidates-rows.test.ts
+  __tests__/lib/beauty-seed-candidates.test.ts
   __tests__/lib/discover-osm-places.test.ts
   __tests__/lib/discover-kto-places.test.ts
   __tests__/lib/osm-spot-photo.test.ts
@@ -961,6 +962,7 @@ ESLINT_FILES=(
   __tests__/lib/spots-public-quality.test.ts
   __tests__/lib/viral-scout-rows.test.ts
   __tests__/lib/promote-candidates-rows.test.ts
+  __tests__/lib/beauty-seed-candidates.test.ts
   __tests__/lib/discover-osm-places.test.ts
   __tests__/lib/discover-kto-places.test.ts
   __tests__/lib/osm-spot-photo.test.ts
