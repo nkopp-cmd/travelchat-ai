@@ -755,6 +755,42 @@ describe("each day stays compact (push PT2)", () => {
     expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm("relaxed"));
   });
 
+  it("swaps a far first stop when the later swap drags the day into a far area (CI seed -1072207598)", () => {
+    const pool = [
+      at("1", "Tekka Centre", "Food", 103.85, 1.3),
+      at("2", "Jalan Besar Coffee", "Cafe", 103.852, 1.3),
+      at("3", "Little India Arcade", "Food", 103.854, 1.302),
+      at("6", "Haji Lane Bar", "Nightlife", 103.86, 1.3),
+      at("102", "Far South Bar", "Nightlife", 103.85, 1.3 - 0.10790006740169711),
+      at("105", "Far South Kitchen", "Food", 103.85, 1.3 - 0.1074545019414538),
+    ];
+    const [day] = groundGeneratedDailyPlans([{ day: 1, theme: "Day 1", activities: [
+      { spotId: "105", name: "x", time: "9:00 AM" },
+      { spotId: "6", name: "x", time: "11:00 AM" },
+      { spotId: "2", name: "x", time: "1:00 PM" },
+      { spotId: "1", name: "x", time: "4:00 PM" },
+    ] }], pool, { days: 1, interests: [], localnessLevel: 3, pace: "relaxed" });
+    expect(day.activities?.some((activity) => activity.name?.startsWith("Far"))).toBe(false);
+    expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm("relaxed"));
+  });
+
+  it("re-anchors a day whose two far stops sit on opposite sides (CI seed 788452552)", () => {
+    const pool = [
+      at("1", "Tekka Centre", "Food", 103.85, 1.3),
+      at("4", "Sri Veeramakaliamman", "Culture", 103.852, 1.3),
+      at("8", "Tekka Wet Market", "Market", 103.854, 1.302),
+      at("100", "Far East Gallery", "Culture", 103.85 + 0.11548215994326227, 1.3),
+      at("104", "Far West Market", "Market", 103.85 - 0.10794637710957744, 1.3),
+    ];
+    const [day] = groundGeneratedDailyPlans([{ day: 1, theme: "Day 1", activities: [
+      { spotId: "100", name: "x", time: "9:00 AM" },
+      { spotId: "104", name: "x", time: "11:00 AM" },
+      { spotId: "1", name: "x", time: "1:00 PM" },
+    ] }], pool, { days: 1, interests: [], localnessLevel: 3, pace: "relaxed" });
+    expect(day.activities?.map((activity) => activity.name)).toEqual(["Sri Veeramakaliamman", "Tekka Wet Market", "Tekka Centre"]);
+    expect(spread(day.activities)).toBeLessThanOrEqual(maximumDaySpreadKm("relaxed"));
+  });
+
   it("property: with a dense verified area in the pool, no day is wider than its pace limit", () => {
     const categories = ["Food", "Cafe", "Park", "Culture", "Shopping", "Nightlife", "Museum", "Market"];
     fc.assert(fc.property(
