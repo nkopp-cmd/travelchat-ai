@@ -145,6 +145,13 @@ describe("static public HTML assets", () => {
     expect(fixture).toContain(">Start planning<");
     expect(fixture).toMatch(/class="[^"]*\bsm:inline-flex\b/);
     expect(fixture).toMatch(/class="[^"]*\bsm:hidden\b/);
+    // NX1b: the round chat button (fixed, bottom right) and the phone free-plan lead with its GetYourGuide line were
+    // missing from the template; the button painted in the page flow, then jumped into the corner when the full
+    // sheet arrived (PSI mobile CLS 0.084).
+    expect(fixture).toMatch(/<button\b[^>]*data-testid="spot-chat-open"[^>]*class="[^"]*\bfixed\b[^"]*\bh-14\b/);
+    expect(fixture).toContain('data-testid="spot-plan-lead-mobile"');
+    expect(fixture).toContain('data-testid="spot-gyg-top-link"');
+    expect(fixture).not.toMatch(/<style\b|<noscript>|rel="(?:module)?preload"/);
     expect(SPOT_CRITICAL_CSS_ASSET).toBe("_localley/critical-spot.json");
   });
 });
