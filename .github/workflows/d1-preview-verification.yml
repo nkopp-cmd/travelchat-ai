@@ -490,6 +490,7 @@ on:
       - '__tests__/lib/pin-index.test.ts'
       - '__tests__/lib/beauty-category.test.ts'
       - '__tests__/lib/beauty-chat-planner.test.ts'
+      - '__tests__/lib/hub-plan-link.test.ts'
       - 'lib/spots/beauty-category.mjs'
       - '__tests__/lib/clinic-register.test.ts'
       - 'lib/spots/clinic-register.mjs'

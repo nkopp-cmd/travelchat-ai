@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { hubPlanLink } from "@/lib/seo/category-landing";
 
 describe("public page metadata and prefetch", () => {
   it("resolves URLs on localley.io and never inherits a root canonical or og:url", () => {
@@ -21,8 +22,10 @@ describe("public page metadata and prefetch", () => {
 
   it("keeps /spots calls to action from prefetching the zod-heavy submission routes on view", () => {
     const page = readFileSync("app/spots/page.tsx", "utf8");
-    // The planner CTA carries the hub city (?city=), so its href is an expression.
-    expect(page).toMatch(/<IntentLink href=\{[^\n]*`\/itineraries\/new\?/);
+    // The planner CTA href comes from hubPlanLink (NZ1: city + Beauty interest), always a /itineraries/new URL.
+    expect(page).toContain("<IntentLink href={hubPlan.href}");
+    expect(hubPlanLink("Bangkok", "Beauty").href).toMatch(/^\/itineraries\/new\?/);
+    expect(hubPlanLink(undefined, undefined).href).toMatch(/^\/itineraries\/new/);
     for (const href of ["/spots/submit", "/spots/submissions"]) {
       expect(page).toContain(`<IntentLink href="${href}">`);
     }
