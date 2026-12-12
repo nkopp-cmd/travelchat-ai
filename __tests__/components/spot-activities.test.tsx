@@ -69,6 +69,7 @@ describe("SpotActivities requests", () => {
     const link = await findByTestId("spot-gyg-link");
     expect(link.getAttribute("href")).toBe(url);
     expect(link.getAttribute("rel")).toContain("sponsored");
+    expect(link.getAttribute("data-placement")).toBe("spot");
     expect(fetchMock).not.toHaveBeenCalledWith("/api/viator/search", expect.anything());
     link.click();
     const body = JSON.parse((fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body as string);
@@ -135,10 +136,16 @@ describe("SpotActivities requests", () => {
     auth.state = { isLoaded: true, isSignedIn: true };
     const url = "https://www.getyourguide.com/s/?q=Bangkok+spa+massage&partner_id=AB12CDE&cmp=localley-spot-spa";
     const { findByTestId, getByText, container } = render(<SpotActivities spotId="s7" city="Bangkok" spotName="Health Land Spa" category="Beauty" gygLink={{ url, kind: "spa" }} />);
-    expect((await findByTestId("spot-gyg-link")).getAttribute("href")).toBe(url);
+    const link = await findByTestId("spot-gyg-link");
+    expect(link.getAttribute("href")).toBe(url);
     expect(getByText("Spa and massage in Bangkok")).toBeTruthy();
     expect(container.textContent).not.toMatch(/\$|USD|from \d/);
     expect(fetchMock).not.toHaveBeenCalled();
+    // Push NZ3: the spa click is a counted booking click in its own probe bucket.
+    expect(link.getAttribute("data-placement")).toBe("spot-spa");
+    link.click();
+    const body = JSON.parse((fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body as string);
+    expect(body).toMatchObject({ partner: "getyourguide", trackingId: "getyourguide-s7-spot-spa", eventType: "click" });
   });
 
   it("renders nothing for a Beauty spot without a spa link (clinic, salon), signed in or not (Beauty B9)", async () => {
