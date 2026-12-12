@@ -80,6 +80,7 @@ import { getCityBySlug } from "@/lib/cities";
 import { BookNear } from "@/components/booking/book-near";
 import { SpotJournalLinks } from "@/components/blog/spot-journal-links";
 import { PostToursInline } from "@/components/blog/post-tours-link";
+import { CLINIC_PAGE_NOTE, isClinicRow } from "@/lib/spots/clinic-register.mjs";
 
 const LIQUID_CARD =
   "rounded-lg bg-surface/[0.86] backdrop-blur-xl";
@@ -329,6 +330,10 @@ async function readSpotSource(id: string, candidate = false) {
       location: spot.location,
       photos: spot.photos,
       google_place_id: spot.google_place_id,
+      // B11: clinics pass on their register entry, never on a photo.
+      category: spot.category,
+      subcategories: spot.subcategories,
+      source_urls: spot.source_urls,
     })
   ) {
     return null;
@@ -655,7 +660,8 @@ export default async function SpotPage({
   const photosPossible = !candidate && spot.hasIndexPhoto;
 
   const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity: knownCity, lat: spot.location.lat, lng: spot.location.lng }, offeredPlannerCities);
-  const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city, subcategories: spot.subcategories }, gygPartnerId());
+  // B11: a clinic page carries one risk note and no booking or partner link.
+  const clinic = isClinicRow({ category: spot.category, subcategories: spot.subcategories });
 
   return (
     <VenuePhotoProvider key={spot.id} spotId={spot.id} allowFetch={photosPossible} directPhotos={directSpotPhotos(spot)}
@@ -699,7 +705,7 @@ export default async function SpotPage({
         {!candidate && (
           <div data-testid="spot-plan-lead-mobile" className="lg:hidden">
             <PlanTripButton spotId={spot.id} spotName={spot.name} href={plan.href} testId="spot-plan-trip-top" label={plan.label} />
-            {gygLink && knownCity && <PostToursInline city={knownCity} source="spot-top" />}
+            {gygLink && !clinic && knownCity && <PostToursInline city={knownCity} source="spot-top" />}
           </div>
         )}
 
@@ -742,7 +748,7 @@ export default async function SpotPage({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
           <div className="space-y-5 lg:col-span-2">
             {intro && <p data-testid="spot-intro" className="text-base font-medium leading-7 text-foreground">{intro}</p>}
-            {!candidate && <PricingLineLink pageKey={spot.id} />}
+            {!candidate && !clinic && <PricingLineLink pageKey={spot.id} />}
             {(guide?.guide || description.text) && (
               <section data-testid="spot-guide" className={`${LIQUID_CARD} space-y-3 p-4 sm:p-6`}>
                 {(guide?.guide || description.text).split(/\n{2,}/).map((paragraph, index) => (
@@ -750,6 +756,7 @@ export default async function SpotPage({
                 ))}
               </section>
             )}
+            {clinic && <p data-testid="clinic-note" className="text-sm leading-6 text-muted-foreground">{CLINIC_PAGE_NOTE}</p>}
 
             {guide && guide.orderOrDo.length > 0 && (
               <section className={`${LIQUID_CARD} space-y-3 p-4 sm:p-6`}>
@@ -770,7 +777,7 @@ export default async function SpotPage({
             )}
 
             {/* Push PV1: on mobile the booking step follows the practical facts, before tips, map and photos (was 3.2 screens down). */}
-            {!candidate && (
+            {!candidate && !clinic && (
               <div className="lg:hidden">
                 <SpotActivities spotId={spot.id} city={city} spotName={spot.name} category={spot.category} gygLink={gygLink} />
               </div>
@@ -792,7 +799,7 @@ export default async function SpotPage({
               <PlanTripButton spotId={spot.id} spotName={spot.name} href={plan.href} testId="spot-plan-trip" label={plan.shortLabel} />
             )}
             {/* Push PV2: on desktop the booking step sits in the aside under the plan button (main column put it at 2.2 screens). */}
-            {!candidate && (
+            {!candidate && !clinic && (
               <div className="hidden lg:block">
                 <SpotActivities spotId={spot.id} city={city} spotName={spot.name} category={spot.category} gygLink={gygLink} />
               </div>
@@ -813,7 +820,7 @@ export default async function SpotPage({
         <VenuePhotoThumbnails name={spot.name} />
 
         {/* Push BK1: stay + tours near this spot; /go/book and /go/gyg add the partner ids at click time. */}
-        {!candidate && knownCity ? (
+        {!candidate && !clinic && knownCity ? (
           <BookNear city={knownCity} countryCode={citySlug ? getCityBySlug(citySlug)?.countryCode : null}
             coords={{ lat: spot.location.lat, lng: spot.location.lng }} area={primaryArea} spotId={spot.id} source="book-spot" />
         ) : null}
