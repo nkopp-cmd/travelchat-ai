@@ -43,6 +43,15 @@ describe("newsletter form placement", () => {
     expect(items.slice(0, 3).every((li) => li.querySelector('a[href^="/blog/"]'))).toBe(true);
   });
 
+  it("/help puts the plan link and the form right after the country grid (Push NV4)", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/help/page.tsx"), "utf8");
+    const plan = page.indexOf('testId="help-index-plan-trip"');
+    const form = page.indexOf('<LocalleySignup source="help-index"');
+    expect(plan).toBeGreaterThan(page.indexOf("HELP_COUNTRIES.map"));
+    expect(form).toBeGreaterThan(plan);
+    expect(form).toBeLessThan(page.indexOf('aria-labelledby="help-pay"'));
+  });
+
   it("home renders the form once with source home", () => {
     const page = readFileSync(path.join(process.cwd(), "app/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="home"')]);

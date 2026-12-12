@@ -46,6 +46,9 @@ export default function HelpPage() {
           </li>
         ))}
       </ul>
+      {/* Push NV4: plan link (y 1856) and form (y 2096 of 2420) sat in the last phone screen; they now follow the country grid. */}
+      <FreePlanLink label="Plan a free trip" testId="help-index-plan-trip" />
+      <LocalleySignup source="help-index" className="mt-8" />
       {/* Push CL4: the pay cards are the most used help pages but had no link from /help itself. */}
       <section aria-labelledby="help-pay" className="mt-8">
         <h2 id="help-pay" className="text-lg font-semibold text-foreground">How to pay</h2>
@@ -93,8 +96,6 @@ export default function HelpPage() {
       </section>
       {/* Push EI2: /help is indexed; Google did not know /blog/paying-in-seoul (2026-11-28). */}
       <HelpJournalLinks posts={payingPosts()} id="help-paying" title="How to pay, city by city" />
-      <FreePlanLink label="Plan a free trip" testId="help-index-plan-trip" />
-      <LocalleySignup source="help-index" className="mt-10" />
     </div>
   );
 }
