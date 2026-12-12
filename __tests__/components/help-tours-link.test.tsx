@@ -94,7 +94,7 @@ describe("help guide tours link (Push GC3)", () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("app/spots/page.tsx", "utf8");
     const plan = src.indexOf('data-testid="hub-plan-trip"');
-    const top = src.indexOf('<PostToursInline city={hub.city.name} source="city-top" />');
+    const top = src.indexOf('<PostToursInline city={hub.city.name} source={landing && BEAUTY_TOUR_CITIES.has(hub.city.slug) ? "beauty-top" : "city-top"} />');
     const grid = src.indexOf("<SpotsContent searchParams={params}");
     expect(plan).toBeGreaterThan(-1);
     expect(top).toBeGreaterThan(plan);
@@ -112,5 +112,14 @@ describe("help guide tours link (Push GC3)", () => {
     expect(plan).toBeGreaterThan(-1);
     expect(top).toBeGreaterThan(plan);
     expect(trending).toBeGreaterThan(top);
+  });
+
+  it("Push OC2: a Seoul/Tokyo Beauty landing link uses src beauty-tour copy and its own test id", () => {
+    render(<PostToursInline city="Seoul" source="beauty-top" />);
+    const link = screen.getByTestId("beauty-gyg-top-link");
+    expect(link.getAttribute("href")).toBe("/go/gyg?city=Seoul&src=beauty-top");
+    expect(link.textContent).toBe("Compare Seoul beauty tours →");
+    render(<PostToursInline city="Busan" source="city-top" />);
+    expect(screen.getByTestId("hub-gyg-top-link").textContent).toBe("Compare Busan tours and day trips →");
   });
 });

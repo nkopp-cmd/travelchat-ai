@@ -30,6 +30,7 @@ import { CitySpotDirectory, cityAzPath } from "@/components/spots/city-spot-dire
 import { ViralSpots } from "@/components/spots/viral-spots";
 import { CityJournalLinks } from "@/components/blog/city-journal-links";
 import { PostToursInline } from "@/components/blog/post-tours-link";
+import { BEAUTY_TOUR_CITIES } from "@/lib/booking/gyg";
 import { Images, MapPin, Plus } from "@/components/ui/icons";
 import { AppBackground } from "@/components/layout/app-background";
 import { GradientText } from "@/components/ui/gradient-text";
@@ -291,7 +292,8 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                                 </IntentLink>
                             </Button>
                             {/* Push PX3: the hub's only booking step sat 9-22 phone screens down (Busan had none). Server HTML. */}
-                            {hub.city ? <PostToursInline city={hub.city.name} source="city-top" /> : null}
+                            {/* Push OC2: a Seoul/Tokyo Beauty landing gets the "beauty tour" search instead (own probe bucket). */}
+                            {hub.city ? <PostToursInline city={hub.city.name} source={landing && BEAUTY_TOUR_CITIES.has(hub.city.slug) ? "beauty-top" : "city-top"} /> : null}
                             {socialSpotSubmissionsAvailable() && (
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     <Button asChild variant="secondary">
