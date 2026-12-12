@@ -217,8 +217,11 @@ describe("place photo proxy without substitution", () => {
     it.each(["Googlebot/2.1 (+http://www.google.com/bot.html)", "Mozilla/5.0 (Linux; Android 11) Chrome/136.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse"])(
         "sends crawlers the static placeholder, never a 404 or a billed call: %s", async ua => {
             const response = await GET(new NextRequest(`https://localley.io/api/places/photo?name=${encodeURIComponent(name)}`, { headers: { "user-agent": ua } }));
-            expect(response.status).toBe(302);
-            expect(response.headers.get("location")).toBe("https://localley.io/placeholder-spot.svg");
+            // Push NX2: the SVG itself in one response, no redirect hop that delays the lab LCP.
+            expect(response.status).toBe(200);
+            expect(response.headers.get("location")).toBeNull();
+            expect(response.headers.get("content-type")).toBe("image/svg+xml; charset=utf-8");
+            expect(await response.text()).toMatch(/^<svg [^>]*viewBox="0 0 800 600"[\s\S]*<\/svg>$/);
             expect(response.headers.get("cache-control")).toBe("no-store");
             expect(fetch).not.toHaveBeenCalled();
         },

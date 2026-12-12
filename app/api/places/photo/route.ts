@@ -14,9 +14,21 @@ function unavailable(status = 502) {
     });
 }
 
-/** Static, no billed call; no-store so a shared edge cache never gives a real visitor this redirect. */
-function automatedPlaceholder(req: NextRequest) {
-    return new NextResponse(null, { status: 302, headers: { ...noStore, Location: new URL("/placeholder-spot.svg", req.url).toString() } });
+/**
+ * public/placeholder-spot.svg, sent as the body (Push NX2): the old 302 to that file made a second request after the
+ * redirect, and on a page whose LCP image is a card photo (/trending/<event>) the lab LCP waited on that extra hop
+ * (PSI mobile LCP 1.2-1.5 s). Real visitors get the photo in one request, so one request here matches what they see.
+ */
+const AUTOMATED_PLACEHOLDER_SVG = '<svg width="800" height="600" viewBox="0 0 800 600" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    + '<defs><linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#f5f3ff"/>'
+    + '<stop offset="100%" style="stop-color:#ede9fe"/></linearGradient></defs><rect width="800" height="600" fill="url(#bgGrad)"/>'
+    + '<g transform="translate(400, 250)"><path d="M0,-80 C-45,-80 -70,-45 -70,0 C-70,35 0,100 0,100 C0,100 70,35 70,0 C70,-45 45,-80 0,-80 Z" '
+    + 'fill="#8b5cf6" opacity="0.3" stroke="#7c3aed" stroke-width="3"/><circle cx="0" cy="-10" r="25" fill="#ffffff" opacity="0.9"/>'
+    + '<circle cx="0" cy="-10" r="12" fill="#8b5cf6" opacity="0.6"/></g></svg>';
+
+/** Static, no billed call; no-store so a shared edge cache never gives a real visitor this placeholder. */
+function automatedPlaceholder() {
+    return new NextResponse(AUTOMATED_PLACEHOLDER_SVG, { status: 200, headers: { ...noStore, "Content-Type": "image/svg+xml; charset=utf-8" } });
 }
 
 function trustedImageUrl(value: string): URL {
@@ -110,7 +122,7 @@ export async function GET(req: NextRequest) {
 
     // Bots, Lighthouse and prefetches never cost a billed Places call.
     // They get the static placeholder, not a 404: crawlers and Lighthouse saw broken <img> tags on /spots (DW2).
-    if (isAutomatedPlacesRequest(req.headers)) return automatedPlaceholder(req);
+    if (isAutomatedPlacesRequest(req.headers)) return automatedPlaceholder();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12_000);
     try {
