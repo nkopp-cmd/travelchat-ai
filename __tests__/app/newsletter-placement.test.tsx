@@ -142,6 +142,15 @@ describe("newsletter form placement", () => {
     expect(form).toBeLessThan(page.indexOf("<PostToursLink"));
   });
 
+  it("/vs/wanderlog renders the form once, after the price table and before the switch steps (Push NW2)", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/vs/wanderlog/page.tsx"), "utf8");
+    expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="vs-wanderlog"')]);
+    expect(cleanSource("vs-wanderlog")).toBe("vs-wanderlog");
+    const form = page.indexOf("<LocalleySignup");
+    expect(form).toBeGreaterThan(page.indexOf('data-testid="vs-price-table"'));
+    expect(form).toBeLessThan(page.indexOf("Switch from Wanderlog</h2>"));
+  });
+
   it("blog posts render the form once, inline after the first section (Push NS1)", () => {
     const page = readFileSync(path.join(process.cwd(), "app/blog/[slug]/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="blog-inline"')]);
