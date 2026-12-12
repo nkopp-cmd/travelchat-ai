@@ -92,3 +92,19 @@ export function beautyLandingFaq(cityName: string, total: number, spots: readonl
   });
   return faq;
 }
+
+/** The planner interest a Beauty hub plan opens with (lib/trips/planner-query.ts ALLOWED_INTERESTS). */
+export const BEAUTY_PLANNER_INTEREST = "Beauty & Spa";
+
+/**
+ * Push NZ1: the hub "Plan a free trip" button. A hub filtered to Beauty opens the planner with the Beauty & Spa
+ * interest set, so the plan it builds matches the page the visitor came from. No planner city: the plain planner.
+ */
+export function hubPlanLink(plannerCityName: string | null | undefined, category?: string | null): { href: string; label: string } {
+  if (!plannerCityName) return { href: "/itineraries/new", label: "Plan a free trip" };
+  if (category === BEAUTY_CATEGORY) {
+    const query = new URLSearchParams({ city: plannerCityName, interests: BEAUTY_PLANNER_INTEREST });
+    return { href: `/itineraries/new?${query}`, label: `Plan a free ${plannerCityName} trip with spas & beauty` };
+  }
+  return { href: `/itineraries/new?${new URLSearchParams({ city: plannerCityName })}`, label: `Plan a free ${plannerCityName} trip` };
+}

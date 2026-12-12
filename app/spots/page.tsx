@@ -17,7 +17,7 @@ import { plannerCities } from "@/lib/cities-catalog";
 import { hubIndexable, spotsHubHeading } from "@/lib/seo/spot-indexable";
 import { sitemapSpotRows } from "@/lib/seo/sitemap-spots";
 import { BreadcrumbJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
-import { BEAUTY_LANDING_MIN, beautyLandingDescription, beautyLandingFaq, beautyLandingPath, beautyLandingTitle, isBeautyLandingRequest } from "@/lib/seo/category-landing";
+import { BEAUTY_LANDING_MIN, beautyLandingDescription, beautyLandingFaq, beautyLandingPath, beautyLandingTitle, hubPlanLink, isBeautyLandingRequest } from "@/lib/seo/category-landing";
 import { beautySpotCount } from "@/lib/seo/category-landing-store";
 import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import { spotsHubPagePath } from "@/lib/seo/spots-hub-page";
@@ -232,6 +232,7 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
     const hubPlanCity = city && (!offeredPlannerCities || offeredPlannerCities.some((offered) => offered.name === city.name))
         ? city
         : null;
+    const hubPlan = hubPlanLink(hubPlanCity?.name, params.category);
     const hubHeading = spotsHubHeading(hub.city);
     const heading = landing && city ? { title: landing.title, intro: beautyLandingDescription(city.name, landing.count) } : hubHeading;
     const totalSpots = filterOptions.cities.reduce((sum, c) => sum + c.count, 0);
@@ -275,8 +276,8 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                             </p>
                             {hub.city ? <PricingLineLink pageKey={hub.city.slug} className="mt-2 text-sm leading-6 text-muted-foreground" /> : null}
                             <Button asChild className="mt-4 min-h-11">
-                                <IntentLink href={hubPlanCity ? `/itineraries/new?${new URLSearchParams({ city: hubPlanCity.name })}` : "/itineraries/new"} data-testid="hub-plan-trip">
-                                    {hubPlanCity ? `Plan a free ${hubPlanCity.name} trip` : "Plan a free trip"}
+                                <IntentLink href={hubPlan.href} data-testid="hub-plan-trip">
+                                    {hubPlan.label}
                                 </IntentLink>
                             </Button>
                             {/* Push PX3: the hub's only booking step sat 9-22 phone screens down (Busan had none). Server HTML. */}
