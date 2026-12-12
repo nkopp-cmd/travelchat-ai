@@ -54,14 +54,16 @@ export default async function HelpPayPage({ params }: { params: Promise<{ countr
         Need to ask? <Link href={`/help/${country.slug}#h-pay`} prefetch={false} className="font-semibold underline">Show the paying phrases</Link>
         {country.language !== "en" ? ` in ${country.languageName}.` : "."}
       </p>
-      {PAY_SECTIONS.map((section) => (
+      {/* Push NV2: the form sat in the last phone screen (y 3182 of 3506); it now follows the first pay section. */}
+      {PAY_SECTIONS.map((section, index) => [
         <section key={section.id} aria-labelledby={`pay-${section.id}`} className="mt-6 rounded-2xl bg-surface p-4 shadow-surface">
           <h2 id={`pay-${section.id}`} className="font-semibold text-foreground">{section.title}</h2>
           <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-base leading-7 text-foreground">
             {guide[section.id].map((point) => <li key={point}>{point}</li>)}
           </ul>
-        </section>
-      ))}
+        </section>,
+        index === 0 ? <LocalleySignup key="newsletter-signup" source="help-pay" className="mt-6" /> : null,
+      ])}
       <section aria-labelledby="pay-tipping" className="mt-6 rounded-2xl bg-surface p-4 shadow-surface">
         <h2 id="pay-tipping" className="font-semibold text-foreground">Tipping</h2>
         <p className="mt-2 text-base leading-7 text-foreground">{guide.tipping}</p>
@@ -74,7 +76,6 @@ export default async function HelpPayPage({ params }: { params: Promise<{ countr
       </details>
       <HelpJournalLinks posts={journal} id="pay-journal" />
       <HelpPlanLink countrySlug={country.slug} />
-      <LocalleySignup source="help-pay" className="mt-10" />
     </div>
   );
 }
