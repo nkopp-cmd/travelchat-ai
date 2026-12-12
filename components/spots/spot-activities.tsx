@@ -137,6 +137,13 @@ export function gygSpotLinkCopy(kind: GygSpotLinkKind, spotName?: string, city?:
             detail: "Massage, spa and bath sessions you can book ahead, compared on GetYourGuide",
         };
     }
+    if (kind === "beauty") {
+        return {
+            heading: `Beauty time in ${city || "the city"}`,
+            title: `Beauty tours${city ? ` in ${city}` : ""}`,
+            detail: "Guided skincare, makeup and personal color tours you can book ahead, compared on GetYourGuide",
+        };
+    }
     if (kind === "food") {
         const where = city ? ` in ${city}` : "";
         return {

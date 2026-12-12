@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpaUrl, gygSpotLink, SPA_BOOKABLE_CITIES, gygSpotSearchUrl, isBookableRide, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
+import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygBeautyTourUrl, gygSpaUrl, gygSpotLink, BEAUTY_TOUR_CITIES, SPA_BOOKABLE_CITIES, gygSpotSearchUrl, isBookableRide, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
 
 describe("gygPartnerId (booking plan B7)", () => {
   it("returns the real id and never the placeholder", () => {
@@ -338,17 +338,60 @@ describe("gygSpotLink boat tour for piers and ferry terminals (Push UA3)", () =>
       expect([...SPA_BOOKABLE_CITIES].every((city) => city === city.toLowerCase())).toBe(true);
     });
 
-    it("property: a clinic, salon or cosmetics shop never gets any booking link", () => {
+    it("property: a clinic never gets any booking link, in any city", () => {
       fc.assert(
         fc.property(
-          fc.constantFrom("Clinics", "Beauty services", "Cosmetics"),
-          fc.constantFrom(...SPA_BOOKABLE_CITIES),
+          fc.constantFrom(...SPA_BOOKABLE_CITIES, ...BEAUTY_TOUR_CITIES, "Busan", "Seoul", "Tokyo"),
           fc.string({ maxLength: 30 }),
-          (group, city, name) => {
-            expect(gygSpotLink({ name: `${name} spa massage shop`, category: "Beauty", subcategories: [group], city }, "AB12CDE")).toBeNull();
+          (city, name) => {
+            expect(gygSpotLink({ name: `${name} spa massage skincare shop`, category: "Beauty", subcategories: ["Clinics"], city }, "AB12CDE")).toBeNull();
           },
         ),
       );
+    });
+
+    it("property: a salon or cosmetics shop gets no spa search, and a link only in a beauty tour city (Push OC1)", () => {
+      fc.assert(
+        fc.property(
+          fc.constantFrom("Beauty services", "Cosmetics"),
+          fc.constantFrom(...SPA_BOOKABLE_CITIES, "Busan", "Seoul", "Tokyo", "Taipei"),
+          fc.string({ maxLength: 30 }),
+          (group, city, name) => {
+            const link = gygSpotLink({ name: `${name} spa massage shop`, category: "Beauty", subcategories: [group], city }, "AB12CDE");
+            if (BEAUTY_TOUR_CITIES.has(city.toLowerCase())) {
+              expect(link?.kind).toBe("beauty");
+              expect(new URL(link!.url).searchParams.get("q")).toBe(`${city} beauty tour`);
+            } else {
+              expect(link).toBeNull();
+            }
+          },
+        ),
+      );
+    });
+  });
+
+  describe("Push OC1: beauty tour link", () => {
+    const shop = { name: "Olive Young Myeongdong", category: "Beauty", subcategories: ["Cosmetics"] };
+
+    it("gives a Seoul cosmetics shop one beauty tour search with its own campaign, no price", () => {
+      const link = gygSpotLink({ ...shop, city: "Seoul" }, "AB12CDE");
+      expect(link?.kind).toBe("beauty");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe("Seoul beauty tour");
+      expect(url.searchParams.get("cmp")).toBe("localley-spot-beauty");
+      expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+      expect(link!.url).not.toMatch(/price|\$/);
+      expect(gygSpotLink({ name: "Shibuya Hair Salon", category: "Beauty", subcategories: ["Beauty services"], city: "Tokyo" }, "AB12CDE")?.kind).toBe("beauty");
+    });
+
+    it("falls back to the name keyword group, keeps spas on the spa search, and needs a partner id", () => {
+      expect(gygSpotLink({ name: "Myeongdong Cosmetics Street Shop", category: "Beauty", city: "Seoul" }, "AB12CDE")?.kind).toBe("beauty");
+      expect(gygSpotLink({ name: "Dragon Hill Spa", category: "Beauty", subcategories: ["Spa & bath"], city: "Seoul" }, "AB12CDE")?.kind).toBe("spa");
+      expect(gygSpotLink({ name: "Maenohara Onsen", category: "Beauty", subcategories: ["Spa & bath"], city: "Tokyo" }, "AB12CDE")).toBeNull();
+      expect(gygSpotLink({ ...shop, city: "Seoul" }, null)).toBeNull();
+      expect(gygBeautyTourUrl({ ...shop, category: "Shopping", city: "Seoul" }, "AB12CDE")).toBeNull();
+      expect(gygSpotLink({ ...shop, city: "Busan" }, "AB12CDE")).toBeNull();
+      expect([...BEAUTY_TOUR_CITIES].every((city) => city === city.toLowerCase())).toBe(true);
     });
   });
 });

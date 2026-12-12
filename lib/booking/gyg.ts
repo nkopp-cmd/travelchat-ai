@@ -89,7 +89,7 @@ const NOT_SHOPPING_CATEGORY = /\b(coffee|cafe|café|tea|barber|repair|tattoo|wor
 /** Push UA3: a pier or ferry terminal is where boat trips start; a station or road link is not. */
 const BOAT_START_NAME = /\b(pier|piers|ferry terminal|ferry pier|wharf|jetty)\b/;
 
-export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping" | "boat" | "transport" | "spa";
+export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping" | "boat" | "transport" | "spa" | "beauty";
 
 /**
  * Beauty plan B9: cities where a "<city> spa massage" search finds real, bookable spa or massage products that name
@@ -124,6 +124,29 @@ export function gygSpaUrl(spot: SpaSpot, partnerId: string | null): string | nul
     const params = new URLSearchParams({ q: `${city.split(",")[0]} spa massage`, partner_id: partnerId, cmp: "localley-spot-spa" });
     return `https://www.getyourguide.com/s/?${params.toString()}`;
 }
+/**
+ * Push OC1: cities where a "<city> beauty tour" search finds at least 2 bookable beauty tours that name the city
+ * (Viator partner freetext check 2026-12-12 22:50Z, CyberLink claude-work/evidence/localley-beauty/oc1/): Seoul has a
+ * Gangnam personal color tour, a skincare + hair spa tour and K-beauty scalp spas; Tokyo has 2 beauty tours and 2
+ * makeup experiences. Busan and Bangkok had 0. Other cities get no beauty link.
+ */
+export const BEAUTY_TOUR_CITIES: ReadonlySet<string> = new Set(["seoul", "tokyo"]);
+
+/**
+ * Push OC1: one GetYourGuide "<city> beauty tour" search for a Cosmetics or Beauty services spot in a city with proven
+ * beauty tours. Null for clinics (never a booking link), spas (gygSpaUrl), other cities, or no partner id.
+ */
+export function gygBeautyTourUrl(spot: SpaSpot, partnerId: string | null): string | null {
+    const city = spot.city?.trim();
+    if (!partnerId || !city) return null;
+    if ((spot.category ?? "").trim().toLowerCase() !== "beauty") return null;
+    const group = spotBeautyGroup(spot);
+    if (group !== "Cosmetics" && group !== "Beauty services") return null;
+    if (!BEAUTY_TOUR_CITIES.has(city.toLowerCase())) return null;
+    const params = new URLSearchParams({ q: `${city} beauty tour`, partner_id: partnerId, cmp: "localley-spot-beauty" });
+    return `https://www.getyourguide.com/s/?${params.toString()}`;
+}
+
 type GygCitySearchKind = "night" | "outdoor" | "shopping" | "boat" | "transport";
 
 /** City-wide search per spot kind: a nightlife spot or a trail has no ticket, so the city tour search fits it. */
@@ -160,10 +183,12 @@ export function gygSpotLink(
     spot: SpaSpot,
     partnerId: string | null,
 ): { url: string; kind: GygSpotLinkKind } | null {
-    // Beauty plan B9: a Beauty spot gets the spa search or nothing (no landmark, food or shopping search for a salon).
+    // Beauty plan B9 + Push OC1: a Beauty spot gets the spa search, the beauty tour search or nothing (no landmark, food or shopping search for a salon).
     if ((spot.category ?? "").trim().toLowerCase() === "beauty") {
         const spa = gygSpaUrl(spot, partnerId);
-        return spa ? { url: spa, kind: "spa" } : null;
+        if (spa) return { url: spa, kind: "spa" };
+        const beauty = gygBeautyTourUrl(spot, partnerId);
+        return beauty ? { url: beauty, kind: "beauty" } : null;
     }
     const named = gygSpotSearchUrl(spot, partnerId);
     if (named) return { url: named, kind: "spot" };
