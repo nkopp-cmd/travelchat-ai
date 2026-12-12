@@ -1,4 +1,5 @@
 import { createSupabaseAdmin } from './supabase';
+import { BEAUTY_CATEGORY, beautyGroup } from '@/lib/spots/beauty-category.mjs';
 import {
   normalizeStoredSpotPhotoUrls,
   summarizeSpotPhotos,
@@ -131,7 +132,7 @@ function extractActivities(itinerary: UserItinerary): string[] {
 /**
  * Calculate category preferences from user's itinerary history
  */
-function calculateCategoryPreferences(itineraries: UserItinerary[]): CategoryPreference[] {
+export function calculateCategoryPreferences(itineraries: UserItinerary[]): CategoryPreference[] {
   const categoryCount: Record<string, number> = {};
 
   // Count categories from itineraries (inferred from activity keywords)
@@ -154,6 +155,10 @@ function calculateCategoryPreferences(itineraries: UserItinerary[]): CategoryPre
       }
       if (activity.includes('park') || activity.includes('outdoor') || activity.includes('nature')) {
         categoryCount['Outdoor'] = (categoryCount['Outdoor'] || 0) + 1;
+      }
+      const beauty = beautyGroup(activity);
+      if (beauty && beauty !== 'Clinics') {
+        categoryCount[BEAUTY_CATEGORY] = (categoryCount[BEAUTY_CATEGORY] || 0) + 1;
       }
     });
   });

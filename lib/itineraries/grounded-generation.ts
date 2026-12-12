@@ -62,6 +62,8 @@ const INTEREST_CATEGORY_TERMS: Record<string, string[]> = {
   street_food: ["food alley", "food market", "hawker", "street food"],
   vintage: ["antique", "flea", "thrift", "vintage"],
   music: ["club", "entertainment", "live music", "music", "performance", "theater"],
+  // Beauty spots always carry category "Beauty" (localley-beauty-spots.md B1); the rest catch older rows.
+  beauty: ["beauty", "massage", "sauna", "bathhouse", "jjimjil", "cosmetic"],
 };
 
 const INTEREST_LABEL_GROUPS: Record<string, string> = {
@@ -75,6 +77,7 @@ const INTEREST_LABEL_GROUPS: Record<string, string> = {
   "street food": "street_food",
   "vintage & thrift": "vintage",
   "music & entertainment": "music",
+  "beauty & spa": "beauty",
 };
 
 function localizedText(value: LocalizedText): string {
@@ -101,6 +104,7 @@ function categoryText(spot: ItineraryGroundingSpot): string {
 function categoryGroup(value: string): string {
   const category = value.toLowerCase();
   if (/market|bazaar/.test(category)) return "market";
+  if (/beauty|massage|sauna|bathhouse|cosmetic/.test(category)) return "beauty";
   if (/bar|beer|club|cocktail|nightlife|pub|wine/.test(category)) return "nightlife";
   if (/restaurant|food|bakery|dessert/.test(category)) return "food";
   if (/cafe|coffee|tea/.test(category)) return "cafe";

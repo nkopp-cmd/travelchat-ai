@@ -488,6 +488,7 @@ on:
       - '__tests__/lib/pin-clusters.test.ts'
       - '__tests__/lib/pin-index.test.ts'
       - '__tests__/lib/beauty-category.test.ts'
+      - '__tests__/lib/beauty-chat-planner.test.ts'
       - 'lib/spots/beauty-category.mjs'
       - 'components/spots/category-tone.tsx'
       - 'scripts/viral-scout.mjs'
