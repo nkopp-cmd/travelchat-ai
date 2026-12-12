@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookableCard, BookableSection, trackClick, viatorToBookable, type BookableItem } from "@/components/booking/bookable-card";
+import { gygSpotPlacement } from "@/lib/booking/track-click";
 import { ExternalLink } from "@/components/ui/icons";
 import { isFreeStop, matchStop } from "@/lib/booking/match";
 import type { ViatorActivity } from "@/types/viator";
@@ -157,6 +158,7 @@ export function gygSpotLinkCopy(kind: GygSpotLinkKind, spotName?: string, city?:
  */
 export function GygSpotLink({ spotId, spotName, city, url, kind = "spot" }: { spotId: string; spotName?: string; city?: string; url: string; kind?: GygSpotLinkKind }) {
     const copy = gygSpotLinkCopy(kind, spotName, city);
+    const placement = gygSpotPlacement(kind);
     return (
         <BookableSection
             title={copy.heading}
@@ -168,7 +170,8 @@ export function GygSpotLink({ spotId, spotName, city, url, kind = "spot" }: { sp
                 rel="sponsored nofollow noopener noreferrer"
                 data-bookable-card="getyourguide"
                 data-testid="spot-gyg-link"
-                onClick={() => trackClick({ partner: "getyourguide", productCode: spotId, title: copy.title }, "spot")}
+                data-placement={placement}
+                onClick={() => trackClick({ partner: "getyourguide", productCode: spotId, title: copy.title }, placement)}
                 className="flex max-w-md items-center justify-between gap-3 rounded-2xl bg-raised p-4 text-foreground transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
                 <span className="min-w-0">
