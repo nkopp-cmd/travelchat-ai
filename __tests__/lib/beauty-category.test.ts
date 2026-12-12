@@ -162,6 +162,16 @@ describe("B7 Beauty landing", async () => {
     expect(locs).toContain("https://www.localley.io/spots/city/seoul?category=Beauty");
     expect(pageEntries(rows, []).map((entry) => entry.loc).some((loc) => loc.includes("category="))).toBe(false);
   });
+
+  it("links a Beauty spot to its city landing only when the landing qualifies (push OA1)", () => {
+    const tokyo = { slug: "tokyo", name: "Tokyo" };
+    const five = Array.from({ length: 5 }, () => ({ category: "Beauty" }));
+    expect(landing.beautyLandingLink({ category: "Beauty" }, tokyo, [...five, { category: "Food" }]))
+      .toEqual({ href: "/spots/city/tokyo?category=Beauty", label: "More spas & beauty in Tokyo" });
+    expect(landing.beautyLandingLink({ category: "Beauty" }, tokyo, five.slice(1))).toBeNull();
+    expect(landing.beautyLandingLink({ category: "Food" }, tokyo, five)).toBeNull();
+    expect(landing.beautyLandingLink({ category: "Beauty" }, null, five)).toBeNull();
+  });
 });
 
 describe("B5 list sub-filter", () => {

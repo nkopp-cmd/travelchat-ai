@@ -36,6 +36,20 @@ export function countBeautyEntries(entries: readonly { category: string | null }
   return entries.filter((entry) => entry.category === BEAUTY_CATEGORY).length;
 }
 
+/**
+ * Push OA1: a Beauty spot page links its city's Beauty landing, but only when that landing qualifies
+ * (>= BEAUTY_LANDING_MIN in the same hourly directory the landing counts), so the link never lands on the plain hub.
+ */
+export function beautyLandingLink(
+  spot: { category?: string | null },
+  city: { slug: string; name: string } | null,
+  directory: readonly { category: string | null }[],
+): { href: string; label: string } | null {
+  if (!city || spot.category !== BEAUTY_CATEGORY) return null;
+  if (countBeautyEntries(directory) < BEAUTY_LANDING_MIN) return null;
+  return { href: beautyLandingPath(city.slug), label: `More spas & beauty in ${city.name}` };
+}
+
 type LandingSpot = { name: string; category?: string | null; subcategories?: readonly string[] | null; areaName?: string | null };
 
 /** The public Beauty group of a listed spot: its tagged group, else the keyword match, else "Beauty services". */
