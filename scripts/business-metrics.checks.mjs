@@ -215,6 +215,17 @@ test("external arrivals: referrer hosts outside localley.io, own hosts and direc
   assert.doesNotMatch(summarize({ users, sessions: [], subscriptions: [], funnel: [] }, now).notes, /external arrivals/);
 });
 
+test("external arrivals: outside loads with an Unknown browser are bots, counted apart (Push NY2)", () => {
+  const rows = [
+    { count: 3, dimensions: { refererHost: "www.bing.com", userAgentBrowser: "Chrome" } },
+    { count: 10, dimensions: { refererHost: "m.baidu.com", userAgentBrowser: "Unknown" } },
+    { count: 5, dimensions: { refererHost: "", userAgentBrowser: "Unknown" } },
+    { count: 2, dimensions: { refererHost: "localley.io", userAgentBrowser: "Unknown" } },
+  ];
+  assert.equal(externalArrivalsNote(rows), "3 (bing.com 3) of 20 page loads, unknown-browser 10 excluded");
+  assert.equal(externalArrivalsNote(rows.slice(0, 1)), "3 (bing.com 3) of 3 page loads");
+});
+
 test("auth attempts (Push CN1): real localley.io POSTs by kind, own checks and the preview host left out", () => {
   const ev = (url, { method = "POST", asn = 7922, status = 200, headers = [], cf = true } = {}) => ({
     $workers: { event: { request: { url, method, ...(cf ? { cf: { asn, requestHeaderNames: headers } } : {}) }, response: { status } } },
