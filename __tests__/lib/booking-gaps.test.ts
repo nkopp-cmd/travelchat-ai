@@ -24,6 +24,15 @@ describe("bookingGaps (Push UA2)", () => {
         expect(gygSpotLink({ name: "Saphan Taksin Pier", category: "Transportation", city: "Bangkok" }, "P1")?.kind).toBe("boat");
     });
 
+    it("Push OC1: Beauty gaps use the row city and subcategories (D1 JSON text or array)", () => {
+        expect(bookingGaps([
+            { name: "Olive Young Myeongdong", category: "Beauty", city: "Seoul", subcategories: '["Cosmetics"]' },
+            { name: "Dragon Hill Spa", category: "Beauty", city: "Seoul", subcategories: ["Spa & bath"] },
+            { name: "Gangnam Skin Clinic", category: "Beauty", city: "Seoul", subcategories: '["Clinics"]' },
+            { name: "Seomyeon Nail Salon", category: "Beauty", city: "Busan", subcategories: "not json" },
+        ])).toEqual({ total: 4, gaps: { beauty: 2 } });
+    });
+
     it("property: gaps + linked spots = total, and a gap is exactly a spot the page gives no link", () => {
         const word = fc.constantFrom("Museum", "Transportation", "Beach", "Shopping", "Cafe", "Park", "Nightlife", "", "Temple");
         const spot = fc.record({ name: fc.constantFrom("Station", "Tower", "Market", "Pier", "Tram"), category: word });

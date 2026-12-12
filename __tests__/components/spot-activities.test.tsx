@@ -148,6 +148,22 @@ describe("SpotActivities requests", () => {
     expect(body).toMatchObject({ partner: "getyourguide", trackingId: "getyourguide-s7-spot-spa", eventType: "click" });
   });
 
+  it("shows the beauty tour box on a Seoul cosmetics shop and counts it in spot-beauty (Push OC1)", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    auth.state = { isLoaded: true, isSignedIn: true };
+    const url = "https://www.getyourguide.com/s/?q=Seoul+beauty+tour&partner_id=AB12CDE&cmp=localley-spot-beauty";
+    const { findByTestId, getByText, container } = render(<SpotActivities spotId="s9" city="Seoul" spotName="Olive Young Myeongdong" category="Beauty" gygLink={{ url, kind: "beauty" }} />);
+    const link = await findByTestId("spot-gyg-link");
+    expect(link.getAttribute("href")).toBe(url);
+    expect(getByText("Beauty tours in Seoul")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/\$|USD|from \d/);
+    expect(link.getAttribute("data-placement")).toBe("spot-beauty");
+    link.click();
+    const body = JSON.parse((fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body as string);
+    expect(body).toMatchObject({ partner: "getyourguide", trackingId: "getyourguide-s9-spot-beauty", eventType: "click" });
+  });
+
   it("renders nothing for a Beauty spot without a spa link (clinic, salon), signed in or not (Beauty B9)", async () => {
     const fetchMock = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetchMock);

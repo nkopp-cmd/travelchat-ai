@@ -1,6 +1,6 @@
 /** Where a booking link sits. The probe (scripts/business-metrics.mjs PLACEMENTS) counts clicks by this suffix. */
 export const BOOKABLE_PLACEMENTS = [
-    "book-spot", "book-city", "itinerary", "spot-spa", "spot", "inline", "checklist", "itinerary-day", "city-hub", "blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "az-top", "help-top",
+    "book-spot", "book-city", "itinerary", "spot-spa", "spot-beauty", "spot", "inline", "checklist", "itinerary-day", "city-hub", "blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "az-top", "help-top", "beauty-top",
 ] as const;
 export type BookablePlacement = (typeof BOOKABLE_PLACEMENTS)[number];
 
@@ -27,9 +27,10 @@ export function trackClickBody(item: TrackClickItem, placement: BookablePlacemen
     };
 }
 
-/** Push NZ3: a Beauty spa search link counts in its own probe bucket ("getyourguide spot-spa"), other spot links in "spot". */
+/** Push NZ3 + OC1: a Beauty spa or beauty tour search link counts in its own probe bucket ("getyourguide spot-spa" / "spot-beauty"), other spot links in "spot". */
 export function gygSpotPlacement(kind?: string): BookablePlacement {
-    return kind === "spa" ? "spot-spa" : "spot";
+    if (kind === "spa") return "spot-spa";
+    return kind === "beauty" ? "spot-beauty" : "spot";
 }
 
 /** Booking plan B8: one fire-and-forget click row per partner link; tracking never blocks the link. */

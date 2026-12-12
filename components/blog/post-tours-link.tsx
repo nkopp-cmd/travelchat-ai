@@ -41,6 +41,7 @@ const TOP_LINK_TEST_ID = {
   "spot-top": "spot-gyg-top-link",
   "az-top": "az-gyg-top-link",
   "help-top": "help-gyg-top-link",
+  "beauty-top": "beauty-gyg-top-link",
 } as const;
 
 export function PostToursInline({ city, source = "blog-top" }: { city?: string; source?: keyof typeof TOP_LINK_TEST_ID }) {
@@ -54,7 +55,7 @@ export function PostToursInline({ city, source = "blog-top" }: { city?: string; 
         data-testid={TOP_LINK_TEST_ID[source]}
         className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        Compare {city} tours and day trips →
+        {source === "beauty-top" ? `Compare ${city} beauty tours →` : `Compare ${city} tours and day trips →`}
       </a>
       <span className="ml-1 text-muted-foreground">On GetYourGuide, our booking partner.</span>
     </p>
