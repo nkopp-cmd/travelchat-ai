@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { PROPERTY, serviceAccountJwt } from "./index-status-lib.mjs";
-import { demandWindow, nextDemandIds, spotImpressions } from "./spot-search-demand-lib.mjs";
+import { demandWindow, nextDemandIds, nextDemandSince, spotImpressions } from "./spot-search-demand-lib.mjs";
 
 const KEY_FILE = join(homedir(), "secrets/gsc-service-account.json");
 const LIST_FILE = new URL("../../lib/seo/spot-search-demand.json", import.meta.url);
@@ -49,5 +49,7 @@ const added = ids.filter((id) => !before.has(id));
 const removed = current.ids.filter((id) => !ids.includes(id));
 console.log(JSON.stringify({ window, ids: ids.length, added, removed }));
 if (process.argv.includes("--write") && (added.length || removed.length)) {
-  writeFileSync(LIST_FILE, `${JSON.stringify({ ...current, window: `${window.startDate}..${window.endDate}`, ids }, null, 2)}\n`);
+  const runDate = `${new Date().toISOString().slice(0, 10)}T00:00:00+00:00`;
+  const since = nextDemandSince(current.since, ids, runDate);
+  writeFileSync(LIST_FILE, `${JSON.stringify({ ...current, window: `${window.startDate}..${window.endDate}`, ids, since }, null, 2)}\n`);
 }

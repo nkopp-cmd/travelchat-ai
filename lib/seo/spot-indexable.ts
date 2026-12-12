@@ -13,6 +13,15 @@ export function isSpotIndexable(input: { hasGuide: boolean; hasOwnPhoto: boolean
 
 const SEARCH_DEMAND_IDS: ReadonlySet<string> = new Set(searchDemand.ids.map((id) => id.toLowerCase()));
 
+const SEARCH_DEMAND_SINCE: ReadonlyMap<string, string> = new Map(
+  Object.entries((searchDemand as { since?: Record<string, string> }).since ?? {}).map(([id, d]) => [id.toLowerCase(), d]),
+);
+
+/** NY1: the date the spot joined the demand list (its noindex -> index flip), or undefined. */
+export function searchDemandSince(id: string): string | undefined {
+  return SEARCH_DEMAND_SINCE.get(id.toLowerCase());
+}
+
 /** SD1: the spot page earned Google impressions in the last GSC window (lib/seo/spot-search-demand.json). */
 export function hasSearchDemand(id: string): boolean {
   return SEARCH_DEMAND_IDS.has(id.toLowerCase());
@@ -122,10 +131,19 @@ export function onEnabledHub(row: { city?: string | null; address: string }, hub
 const newer = (a: string | null, b: string | null | undefined) => (!b ? a : !a || b > a ? b : a);
 
 /**
+ * NY1: a spot indexable only through search demand flipped noindex -> index on the day it joined the list, but its
+ * row date can be older, so Google had no reason to recrawl it. lastmod is then never older than that join date.
+ * Own-photo rows keep their date (their indexability does not depend on the list).
+ */
+export function sitemapLastmod(lastmod: string | null, hasOwnPhoto: boolean, id: string): string | null {
+  return hasOwnPhoto ? lastmod : newer(lastmod, searchDemandSince(id));
+}
+
+/**
  * Sitemap rows worth a crawl: only rows an enabled hub lists (when `hubCities` is given), one row per name + city
  * (address when the city is unknown; the first row in the given score order wins), and only rows with a guide.
  * Each row carries `indexable` (guide + own photo or search demand); hub counts use every guide row.
- * lastmod = the newer of the row date and the guide upload date. Sorted by id so chunks stay stable between runs.
+ * lastmod = the newer of the row date and the guide upload date (and the demand join date, see sitemapLastmod). Sorted by id so chunks stay stable between runs.
  */
 export function indexableSitemapRows(
   rows: SitemapCandidate[], guides: ReadonlyMap<string, string | null>, hubCities?: readonly string[],
@@ -141,7 +159,7 @@ export function indexableSitemapRows(
     const id = row.id.toLowerCase();
     if (!guides.has(id)) continue;
     kept.push({
-      id: row.id, lastmod: newer(row.lastmod, guides.get(id)), hub, name: row.name.trim(),
+      id: row.id, lastmod: sitemapLastmod(newer(row.lastmod, guides.get(id)), row.hasOwnPhoto === true, id), hub, name: row.name.trim(),
       indexable: isSpotIndexable({ hasGuide: true, hasOwnPhoto: row.hasOwnPhoto === true, hasSearchDemand: hasSearchDemand(id) }),
       rank,
     });
