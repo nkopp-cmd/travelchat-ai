@@ -19,6 +19,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { BEAUTY_PROMPT_RULE, beautySubcategories } from "../lib/spots/beauty-category.mjs";
 
 const ACCOUNT = "664f242340bcec2f32daaeee15f58bde";
 const APP_DB = "f1cc916b-5606-443f-9c4f-695c4ccc4a63"; // localley-app (production)
@@ -35,7 +36,7 @@ export const VISIBILITY_VERSION = "public-spot-visibility-v9"; // must equal PUB
 /** The shared Naver counter allows 2,000 calls a day; the scout stops at 1,600 so visitors keep 400. */
 export const NAVER_SHARED_STOP = 1600;
 export const NAVER_SCOUT_DAILY = 400;
-export const CATEGORIES = ["Food", "Cafe", "Nightlife", "Shopping", "Market", "Culture", "Outdoor", "Entertainment", "Historic Site", "Nature"];
+export const CATEGORIES = ["Food", "Cafe", "Nightlife", "Shopping", "Market", "Culture", "Outdoor", "Entertainment", "Historic Site", "Nature", "Beauty"];
 export const CITIES = {
   seoul: { name: "Seoul", ko: "서울" }, busan: { name: "Busan", ko: "부산" },
   jeju: { name: "Jeju", ko: "제주" }, gyeongju: { name: "Gyeongju", ko: "경주", addr: ["경상북도 경주", "경북 경주"] }, // addresses start with the province
@@ -477,7 +478,7 @@ export function buildCopyPrompt(candidates) {
 For each key: nameEn = the venue's English name (romanize the Korean brand name if there is no English one;
 no "restaurant" suffix unless it is part of the name). descriptionEn = 2 sentences, at most 45 words, in your own
 words: what the place is and what to order or see. You may mention that a celebrity visited, but do not quote news.
-category: one of ${CATEGORIES.join(", ")}. subcategories: 2-3 short tags. tipsEn: 2-3 practical tips, each at most
+category: one of ${CATEGORIES.join(", ")}. ${BEAUTY_PROMPT_RULE} subcategories: 2-3 short tags. tipsEn: 2-3 practical tips, each at most
 12 words, no invented facts (no prices, hours or menu items you do not know). bestTimesEn: e.g. "Lunch" or "Evening".
 addressEn: the road address romanized, from most to least specific, exactly like
 "8-7 Dosan-daero 45-gil, Gangnam-gu, <City>, South Korea" (outside Korea: copy roadAddress as it is). localPercentage: 30-80, your estimate of local guests.
@@ -502,8 +503,11 @@ export function parseCopy(raw, candidates) {
     if (!isKorean(c.city) && !addressEn) continue;
     const nameEn = cleanText(s.nameEn, 80), descriptionEn = cleanText(s.descriptionEn, 400);
     if (!nameEn || !descriptionEn) continue;
+    const subcategories = beautySubcategories(s.category, `${c.naver.category ?? ""} ${c.naver.title ?? ""} ${nameEn}`,
+      (s.subcategories || []).map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 3));
+    if (!subcategories) continue; // clinics wait for the B11 register match
     out.set(s.key, { nameEn, descriptionEn, category: s.category, addressEn,
-      subcategories: (s.subcategories || []).map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 3),
+      subcategories,
       tipsEn: (s.tipsEn || []).map((t) => cleanText(t, 100)).filter(Boolean).slice(0, 3),
       bestTimesEn: cleanText(s.bestTimesEn, 40) || "Anytime",
       localPercentage: Math.min(80, Math.max(30, Number.isInteger(s.localPercentage) ? s.localPercentage : 50)) });

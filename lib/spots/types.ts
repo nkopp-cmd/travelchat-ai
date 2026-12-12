@@ -94,6 +94,7 @@ export const CATEGORY_OPTIONS = [
     "Shopping",
     "Outdoor",
     "Market",
+    "Beauty",
 ] as const;
 
 export type SortOption = typeof SORT_OPTIONS[number]["value"];

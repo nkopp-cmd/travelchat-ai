@@ -26,6 +26,7 @@ import * as path from 'path';
 import { parse } from 'csv-parse/sync';
 import * as dotenv from 'dotenv';
 import { getCityBySlug, getCityByName, CityConfig, REQUIRED_CATEGORIES } from '../lib/cities';
+import { beautyGroup, isClinicText } from '../lib/spots/beauty-category.mjs';
 
 dotenv.config({ path: '.env.local' });
 
@@ -138,9 +139,9 @@ const INTEREST_TO_CATEGORY: Record<string, { category: string; subcategories: st
     'temples': { category: 'Culture', subcategories: ['Temple'] },
 
     // Wellness
-    '🧘 wellness': { category: 'Outdoor', subcategories: ['Wellness', 'Spa'] },
-    'wellness': { category: 'Outdoor', subcategories: ['Wellness'] },
-    'spa': { category: 'Outdoor', subcategories: ['Spa', 'Wellness'] },
+    '🧘 wellness': { category: 'Beauty', subcategories: ['Spa & bath', 'Wellness'] },
+    'wellness': { category: 'Beauty', subcategories: ['Spa & bath', 'Wellness'] },
+    'spa': { category: 'Beauty', subcategories: ['Spa & bath', 'Spa'] },
 
     // Neighborhoods (treat as Outdoor/Walking)
     '🏘️ neighborhoods': { category: 'Outdoor', subcategories: ['Walking', 'Neighborhood'] },
@@ -404,6 +405,12 @@ function parseInterest(interest: string): { category: string; subcategories: str
         return INTEREST_TO_CATEGORY[normalized];
     }
 
+    // Beauty groups (spa, salons, cosmetics, clinics) before the fuzzy match
+    const group = beautyGroup(normalized);
+    if (group) {
+        return { category: 'Beauty', subcategories: [group] };
+    }
+
     // Try without emoji
     const withoutEmoji = normalized.replace(/[\u{1F300}-\u{1F9FF}]/gu, '').trim();
     if (INTEREST_TO_CATEGORY[withoutEmoji]) {
@@ -531,6 +538,12 @@ async function convertRowToSpot(
 
     // Parse category from Interest
     const { category, subcategories } = parseInterest(interest);
+
+    // Clinics publish only after a health-register match (beauty plan B11).
+    if (subcategories.includes('Clinics') || isClinicText(`${placeName} ${interest}`)) {
+        console.warn(`  Skipping "${placeName}": clinic needs a register match (B11)`);
+        return null;
+    }
 
     // Parse localley score from Local Level
     const localleyScore = parseLocalLevel(localLevel);

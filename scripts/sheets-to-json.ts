@@ -138,7 +138,7 @@ function validateCategory(category: string): string {
     if (found) return found;
 
     // Extended categories
-    const extended = ['Culture', 'Nature', 'Entertainment', 'Historic', 'Other'];
+    const extended = ['Culture', 'Nature', 'Entertainment', 'Historic', 'Beauty', 'Other'];
     const extFound = extended.find(c => c.toLowerCase() === normalized.toLowerCase());
     if (extFound) return extFound;
 
@@ -156,6 +156,11 @@ function validateCategory(category: string): string {
         'museum': 'Culture',
         'gallery': 'Culture',
         'temple': 'Culture',
+        'spa': 'Beauty',
+        'massage': 'Beauty',
+        'wellness': 'Beauty',
+        'cosmetics': 'Beauty',
+        'salon': 'Beauty',
     };
 
     return mappings[normalized.toLowerCase()] || normalized;
