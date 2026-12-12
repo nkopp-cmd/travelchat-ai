@@ -1,8 +1,14 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { BeautySubFilter } from "@/components/spots/beauty-sub-filter";
 import {
     BEAUTY_GROUPS,
     beautyGroup,
+    BEAUTY_GROUP_SLUGS,
+    beautyGroupOfSpot,
     beautySubcategories,
+    beautySubFilterOptions,
     DEFAULT_BEAUTY_GROUPS,
     isClinicSpot,
     isClinicText,
@@ -156,4 +162,50 @@ describe("B7 Beauty landing", async () => {
     expect(locs).toContain("https://www.localley.io/spots/city/seoul?category=Beauty");
     expect(pageEntries(rows, []).map((entry) => entry.loc).some((loc) => loc.includes("category="))).toBe(false);
   });
+});
+
+describe("B5 list sub-filter", () => {
+    it("reads the tagged group first, then keywords, then falls back to Beauty services", () => {
+        expect(beautyGroupOfSpot({ name: "Somewhere", subcategories: ["Spa & bath", "Sauna"] })).toBe("Spa & bath");
+        expect(beautyGroupOfSpot({ name: "Olive Young Myeongdong", subcategories: [] })).toBe("Cosmetics");
+        expect(beautyGroupOfSpot({ name: "Unnamed", subcategories: null })).toBe("Beauty services");
+    });
+
+    it("lists the default groups present, in order, with counts; clinics never get a chip", () => {
+        const opts = beautySubFilterOptions([
+            { name: "A", subcategories: ["Cosmetics"] },
+            { name: "B", subcategories: ["Spa & bath"] },
+            { name: "C", subcategories: ["Spa & bath"] },
+            { name: "D", subcategories: ["Clinics"] },
+        ]);
+        expect(opts).toEqual([
+            { group: "Spa & bath", slug: "spa", count: 2 },
+            { group: "Cosmetics", slug: "cosmetics", count: 1 },
+        ]);
+        expect(opts.map((o) => o.group)).not.toContain("Clinics");
+    });
+
+    it("hides the row when fewer than 2 groups are present", () => {
+        expect(beautySubFilterOptions([{ name: "A", subcategories: ["Spa & bath"] }])).toEqual([]);
+        expect(beautySubFilterOptions([])).toEqual([]);
+    });
+
+    it("every group has a unique CSS-safe slug", () => {
+        const slugs = BEAUTY_GROUPS.map((g) => BEAUTY_GROUP_SLUGS[g]);
+        expect(new Set(slugs).size).toBe(BEAUTY_GROUPS.length);
+        for (const slug of slugs) expect(slug).toMatch(/^[a-z]+$/);
+    });
+
+    it("renders radio chips with an All default and nothing for a one-group page", () => {
+        const html = renderToStaticMarkup(createElement(BeautySubFilter, { spots: [
+            { name: "A", subcategories: ["Spa & bath"] },
+            { name: "B", subcategories: ["Cosmetics"] },
+        ] }));
+        expect(html).toContain('data-testid="beauty-sub-filter"');
+        expect(html).toMatch(/<input[^>]*value="all"[^>]*checked=""|<input[^>]*checked=""[^>]*value="all"/);
+        expect(html).toContain('value="spa"');
+        expect(html).toContain('value="cosmetics"');
+        expect(html).not.toContain("<script");
+        expect(renderToStaticMarkup(createElement(BeautySubFilter, { spots: [{ name: "A", subcategories: ["Spa & bath"] }] }))).toBe("");
+    });
 });
