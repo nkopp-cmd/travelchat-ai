@@ -208,7 +208,8 @@ export function authAttemptsNote(events) {
 }
 
 /** Push CM3: CF RUM page loads 7d grouped by referrer host -> "N (bing.com 9, facebook.com 2) of M page loads".
- * Own hosts (localley.io and subdomains) and empty referrers (direct, our own checks) are not arrivals. */
+ * Own hosts (localley.io and subdomains) and empty referrers (direct, our own checks) are not arrivals. Push NY2: outside
+ * loads whose browser RUM reports as "Unknown" are bots; they are counted apart ("unknown-browser N excluded"). */
 export function externalArrivalsNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
   // Push PU1: our own checks load pages every day, so an empty RUM answer is a bad read, never "0 of 0".
@@ -217,12 +218,15 @@ export function externalArrivalsNote(rows) {
   const landing = {};
   let total = 0;
   let dev = 0;
+  let unknownBrowser = 0;
   for (const row of rows) {
     const n = Number(row?.count || 0);
     total += n;
     const host = String(row?.dimensions?.refererHost ?? "").trim().toLowerCase().replace(/^www\./, "");
     if (!host || host === "localley.io" || host.endsWith(".localley.io")) continue;
     if (isDevHost(host)) { dev += n; continue; }
+    // Push NY2: RUM names no browser for headless crawlers (2026-12-12: 10 m.baidu.com loads = one CN tablet on one page).
+    if (String(row?.dimensions?.userAgentBrowser ?? "").trim().toLowerCase() === "unknown") { unknownBrowser += n; continue; }
     counts[host] = (counts[host] ?? 0) + n;
     const path = row?.dimensions?.requestPath;
     if (typeof path === "string" && path) {
@@ -235,7 +239,8 @@ export function externalArrivalsNote(rows) {
   const external = hosts.reduce((sum, h) => sum + counts[h], 0);
   const pages = byCount(landing).slice(0, 5);
   return `${external}${external ? ` (${hosts.map((h) => `${h} ${counts[h]}`).join(", ")})` : ""} of ${total} page loads`
-    + `${pages.length ? `, landing ${pages.map((p) => `${p} ${landing[p]}`).join(", ")}` : ""}${dev ? `, dev ${dev}` : ""}`;
+    + `${pages.length ? `, landing ${pages.map((p) => `${p} ${landing[p]}`).join(", ")}` : ""}${dev ? `, dev ${dev}` : ""}`
+    + `${unknownBrowser ? `, unknown-browser ${unknownBrowser} excluded` : ""}`;
 }
 
 /** Push QK1: the paid path as page loads 7d from the same CF RUM rows as the arrivals (no new query). Each money page is
@@ -581,8 +586,8 @@ export async function rumRetry(read) {
 /** Read-only CF RUM (Web Analytics) query: page loads 7d by referrer host and landing path (Push DE1). null when it cannot be read. */
 async function rumArrivals(auth, now = Date.now()) {
   const since = new Date(now - 7 * DAY).toISOString().slice(0, 10);
-  const query = `{viewer{accounts(filter:{accountTag:"${ACCOUNT}"}){rumPageloadEventsAdaptiveGroups(limit:2000,`
-    + `filter:{date_geq:"${since}",requestHost_like:"%localley.io"}){count dimensions{refererHost requestPath}}}}}`;
+  const query = `{viewer{accounts(filter:{accountTag:"${ACCOUNT}"}){rumPageloadEventsAdaptiveGroups(limit:5000,`
+    + `filter:{date_geq:"${since}",requestHost_like:"%localley.io"}){count dimensions{refererHost requestPath userAgentBrowser}}}}}`;
   try {
     const response = await fetch("https://api.cloudflare.com/client/v4/graphql", {
       method: "POST", headers: { authorization: `Bearer ${auth}`, "content-type": "application/json" }, body: JSON.stringify({ query }),

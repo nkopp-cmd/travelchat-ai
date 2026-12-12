@@ -376,13 +376,85 @@ function repairLongRouteLegs(
   pace: string | undefined,
   requestedGroups: string[],
 ): boolean {
+  // Try both swap orders on copies and keep the narrower feasible day. Swapping the later stop first can drag the day
+  // into a far area (property counterexample: a far first stop with a far same-kind neighbour, then a dense area):
+  // the next leg then has no fix, while swapping the far first stop would have worked.
+  let best: { plan: typeof selected; used: Set<string>; spread: number } | undefined;
+  for (const earlierFirst of [false, true]) {
+    const plan = [...selected];
+    const used = new Set(usedSpotIds);
+    if (!repairLongRouteLegsInOrder(plan, rankedSpots, used, pace, requestedGroups, earlierFirst)) continue;
+    const spread = daySpreadKm(plan.map(({ spot }) => spot));
+    if (!best || spread < best.spread) best = { plan, used, spread };
+  }
+  if (!best) {
+    // Property counterexample (seed 788452552): two far stops on opposite sides, so no single swap fixes the leg.
+    // Anchor on the most central stop and move every stop further than half a leg from it to one near it; by the
+    // triangle inequality every leg is then within the limit.
+    const plan = [...selected];
+    const used = new Set(usedSpotIds);
+    if (anchorDayOnCentralStop(plan, rankedSpots, used, pace, requestedGroups)) {
+      best = { plan, used, spread: daySpreadKm(plan.map(({ spot }) => spot)) };
+    }
+  }
+  if (!best) return false;
+  selected.splice(0, selected.length, ...best.plan);
+  usedSpotIds.clear();
+  best.used.forEach((id) => usedSpotIds.add(id));
+  return true;
+}
+
+function anchorDayOnCentralStop(
+  selected: Array<{ activity: GeneratedActivity; spot: ItineraryGroundingSpot }>,
+  rankedSpots: ItineraryGroundingSpot[],
+  usedSpotIds: Set<string>,
+  pace: string | undefined,
+  requestedGroups: string[],
+): boolean {
+  if (selected.length < 2) return true;
+  const halfLeg = maximumRouteLegKm(pace) / 2;
+  const reach = (index: number) => Math.max(...selected.map(({ spot }, other) =>
+    other === index ? 0 : distanceBetweenSpots(selected[index].spot, spot)));
+  let anchorIndex = 0;
+  for (let index = 1; index < selected.length; index += 1) {
+    if (reach(index) < reach(anchorIndex)) anchorIndex = index;
+  }
+  const anchor = selected[anchorIndex].spot;
+  for (let slot = 0; slot < selected.length; slot += 1) {
+    const old = selected[slot].spot;
+    if (slot === anchorIndex || distanceBetweenSpots(anchor, old) <= halfLeg) continue;
+    const group = spotCategoryGroup(old);
+    const interests = matchingInterestGroups(old, requestedGroups);
+    const replacement = rankedSpots.find((spot) =>
+      !usedSpotIds.has(spot.id) &&
+      spotCategoryGroup(spot) === group &&
+      interests.every((interest) => spotMatchesInterestGroup(spot, interest)) &&
+      spotSupportsActivityTime(spot, selected[slot].activity) &&
+      distanceBetweenSpots(anchor, spot) <= halfLeg,
+    );
+    if (!replacement) return false;
+    usedSpotIds.delete(old.id);
+    usedSpotIds.add(replacement.id);
+    selected[slot] = { spot: replacement, activity: hydrateActivity(selected[slot].activity, replacement) };
+  }
+  return true;
+}
+
+function repairLongRouteLegsInOrder(
+  selected: Array<{ activity: GeneratedActivity; spot: ItineraryGroundingSpot }>,
+  rankedSpots: ItineraryGroundingSpot[],
+  usedSpotIds: Set<string>,
+  pace: string | undefined,
+  requestedGroups: string[],
+  earlierFirst: boolean,
+): boolean {
   const maximumLeg = maximumRouteLegKm(pace);
   for (let index = 1; index < selected.length; index += 1) {
     const previous = selected[index - 1].spot;
     const current = selected[index].spot;
     if (distanceBetweenSpots(previous, current) <= maximumLeg) continue;
-    // Swap the later stop for one near the earlier stop. When the EARLIER stop is the far one (property test PT2b:
-    // a 12.8 km first stop, then two stops of one dense area), swap it instead for one near both of its neighbours.
+    // Swap the later stop for one near the earlier stop, or the earlier stop for one near both of its neighbours
+    // (property test PT2b: a 12.8 km first stop, then two stops of one dense area).
     const swapAt = (slot: number, near: ItineraryGroundingSpot[]): boolean => {
       const old = selected[slot].spot;
       const group = spotCategoryGroup(old);
@@ -400,9 +472,11 @@ function repairLongRouteLegs(
       selected[slot] = { spot: replacement, activity: hydrateActivity(selected[slot].activity, replacement) };
       return true;
     };
-    if (swapAt(index, [previous])) continue;
     const beforePrevious = selected[index - 2]?.spot;
-    if (!swapAt(index - 1, beforePrevious ? [beforePrevious, current] : [current])) return false;
+    const swapLater = () => swapAt(index, [previous]);
+    const swapEarlier = () => swapAt(index - 1, beforePrevious ? [beforePrevious, current] : [current]);
+    if (earlierFirst ? swapEarlier() || swapLater() : swapLater() || swapEarlier()) continue;
+    return false;
   }
   return true;
 }
