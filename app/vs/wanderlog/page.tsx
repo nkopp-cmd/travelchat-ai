@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
+import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import { usd, VS_WANDERLOG as P, VS_WANDERLOG_CHECKED } from "@/lib/vs/wanderlog";
 
@@ -95,6 +96,9 @@ export default function VsWanderlogPage() {
                 </table>
             </div>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">{P.priceNote} Prices checked {VS_WANDERLOG_CHECKED}.</p>
+
+            {/* Push NW2: the comparison page had a plan CTA but no email capture. */}
+            <LocalleySignup source="vs-wanderlog" heading="Asia picks by email, free" className="mt-10" />
 
             <h2 className="mt-12 text-2xl font-semibold">Switch from Wanderlog</h2>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-base leading-7 text-muted-foreground">
