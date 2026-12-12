@@ -59,6 +59,8 @@ interface SpotsExplorerProps {
     cards: ReactNode;
     /** Hub city name: with no spots and no other filter, the empty state shows the next step, not a filter hint. */
     hubCityName?: string;
+    /** Server HTML row under the filter bar (the Beauty sub-filter, B5); hidden over the map. */
+    subFilter?: ReactNode;
 }
 
 /**
@@ -75,6 +77,7 @@ export function SpotsExplorer({
     currentFilters,
     cards,
     hubCityName,
+    subFilter,
 }: SpotsExplorerProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -282,6 +285,8 @@ export function SpotsExplorer({
                     isPending={isPending}
                 />
             </fieldset>
+
+            {mapOverlay ? null : subFilter}
 
             {/* Results Header */}
             <div id="spot-results" ref={resultsTopRef} className="mb-4 flex min-w-0 flex-wrap justify-between items-center gap-2 scroll-mt-4 sm:gap-3">

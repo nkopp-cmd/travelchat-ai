@@ -18,6 +18,9 @@ const PICK_BLOCKS = [
     intro: "Small neighbourhood cafes with the highest Localley Score: quiet seats, good coffee, few tour groups. Go mid-morning on a weekday for a free table." },
   { category: "Food", title: (city: string) => `Local food in ${city}`, more: "All food spots",
     intro: "Where locals eat: the best-scored restaurants and food stalls. Arrive just before the lunch or dinner rush, and carry some cash for the smaller places." },
+  // localley-beauty-spots B5: bathhouses, massage and cosmetics; hidden under MIN_PICKS like the other blocks.
+  { category: "Beauty", title: (city: string) => `Spas, baths and beauty shops in ${city}`, more: "All beauty spots",
+    intro: "Bathhouses, massage and cosmetics shops with the highest Localley Score. Most bathhouses charge one entry fee and rent towels at the desk; check the closing time before a late visit." },
 ] as const;
 
 const MIN_PICKS = 3;

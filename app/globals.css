@@ -279,6 +279,11 @@
     @apply pointer-events-none absolute left-3 top-3 max-w-[calc(100%_-_5rem)] rounded-full bg-overlay px-3 py-1.5 text-[13px] font-medium text-foreground;
   }
 
+  /* Beauty sub-filter (B5): radio chips; the checked one is filled, and :has() hides the other groups' cards. */
+  .beauty-sub-chip {
+    @apply flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-raised px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-overlay has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violet-300 sm:px-3.5 sm:py-1.5 sm:text-sm;
+  }
+
   .spot-card-title {
     @apply break-words text-[17px] font-semibold leading-snug tracking-tight;
   }
@@ -1376,4 +1381,11 @@ body:has([data-fullscreen-card][aria-modal="true"]:target) :not([data-fullscreen
 
 [data-fullscreen-card][aria-modal="true"]:target {
     visibility: visible;
+}
+
+/* Beauty sub-filter (B5): hide the cards of the other groups on this page. Plain selectors, no JS. */
+body:has(.beauty-sub input[value="spa"]:checked) [data-beauty-group]:not([data-beauty-group="spa"]),
+body:has(.beauty-sub input[value="services"]:checked) [data-beauty-group]:not([data-beauty-group="services"]),
+body:has(.beauty-sub input[value="cosmetics"]:checked) [data-beauty-group]:not([data-beauty-group="cosmetics"]) {
+  display: none;
 }

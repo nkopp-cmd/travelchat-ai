@@ -7,6 +7,8 @@ import { IntentLink } from "@/components/navigation/intent-link";
 import { PageEyebrow } from "@/components/layout/page-header";
 import { SpotsExplorer } from "@/components/spots/spots-explorer";
 import { SpotCard } from "@/components/spots/spot-card";
+import { BeautySubFilter } from "@/components/spots/beauty-sub-filter";
+import { BEAUTY_CATEGORY, BEAUTY_GROUP_SLUGS, beautyGroupOfSpot } from "@/lib/spots/beauty-category.mjs";
 import { SpotCardSkeleton } from "@/components/ui/skeleton";
 import { CityQuickFilters } from "@/components/spots/city-quick-filters";
 import { CityConditions } from "@/components/spots/city-conditions";
@@ -156,6 +158,7 @@ async function SpotsContent({
         city ? getWeather({ lat: city.center.lat, lng: city.center.lng, timeZone: city.timezone }) : null,
     ]);
     const spotsData = { ...spotsResult, spots: withHubCity(spotsResult.spots, city) };
+    const beauty = filters.category === BEAUTY_CATEGORY;
 
     return (
         <>
@@ -177,8 +180,15 @@ async function SpotsContent({
                 currentFilters={filters}
                 hubCityName={city?.name}
                 // With a rail above, grid cards start below the fold: lazy-load them (each eager Places photo is a billed call).
-                cards={withSignupAfterSix(spotsData.spots.map((spot, index) => <SpotCard key={spot.id} spot={spot}
-                    priority={index < 6 && viral.length === 0 && weeklyTrending.length === 0} />), signup)}
+                subFilter={beauty && searchParams.view !== "map" ? <BeautySubFilter spots={spotsData.spots} /> : null}
+                cards={withSignupAfterSix(spotsData.spots.map((spot, index) => {
+                    const card = <SpotCard key={spot.id} spot={spot}
+                        priority={index < 6 && viral.length === 0 && weeklyTrending.length === 0} />;
+                    // B5: the sub-filter's CSS reads the group; `contents` keeps the card a direct grid cell.
+                    return beauty
+                        ? <div key={spot.id} className="contents" data-beauty-group={BEAUTY_GROUP_SLUGS[beautyGroupOfSpot(spot)]}>{card}</div>
+                        : card;
+                }), signup)}
             />
             {/* The map view renders no cards, so the form follows the map there. */}
             {searchParams.view === "map" ? <div className="mt-10">{signup}</div> : null}
