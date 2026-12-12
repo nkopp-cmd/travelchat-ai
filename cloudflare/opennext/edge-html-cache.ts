@@ -206,6 +206,8 @@ export function withoutTracking(url: URL): URL {
   return clean;
 }
 
+const EDGE_SPOTS_LANDING_CATEGORY = "Beauty";
+
 function cacheableQuery(url: URL): boolean {
   if (url.pathname === "/api/cities") return url.search === "?minSpots=1";
   if (!url.search || QUERY_FREE_PATHS.has(url.pathname)) return true;
@@ -222,8 +224,10 @@ function cacheableQuery(url: URL): boolean {
   // The map or list view and/or a list page 2-99, each at most once (the view and the crawlable page links,
   // Push DA2, are shared public pages too). A ?city= query is never cached: /spots?city=<slug> 301s to the
   // path hub (Push FF1), and the redirect must not hide behind a cached copy.
+  // Plan B7: a city hub's Beauty landing (?category=Beauty, one fixed value) is a shared public page too.
   const keys = [...url.searchParams.keys()];
-  if (new Set(keys).size !== keys.length || keys.some((key) => key !== "view" && key !== "page")) return false;
+  const landing = SPOTS_CITY_HUB_PATH.test(url.pathname) && url.searchParams.get("category") === EDGE_SPOTS_LANDING_CATEGORY;
+  if (new Set(keys).size !== keys.length || keys.some((key) => key !== "view" && key !== "page" && !(key === "category" && landing))) return false;
   const view = url.searchParams.get("view");
   const page = url.searchParams.get("page");
   return (view === null || EDGE_SPOTS_VIEWS.has(view)) && (page === null || EDGE_SPOTS_PAGE.test(page));
@@ -237,10 +241,11 @@ export function edgeCacheKey(request: Request, version: string): Request {
   const city = url.searchParams.get("city");
   const view = url.searchParams.get("view");
   const page = url.pathname === "/spots" || SPOTS_CITY_HUB_PATH.test(url.pathname) ? url.searchParams.get("page") : null;
+  const category = SPOTS_CITY_HUB_PATH.test(url.pathname) && url.searchParams.get("category") === EDGE_SPOTS_LANDING_CATEGORY ? EDGE_SPOTS_LANDING_CATEGORY : null;
   const redirect = AUTH_PATHS.has(url.pathname) ? url.searchParams.get("redirect_url") : null;
   const variant = url.pathname === "/api/cities" ? "&minSpots=1"
     : redirect ? `&redirect_url=${encodeURIComponent(redirect)}`
-    : `${city ? `&city=${encodeURIComponent(city)}` : ""}${view ? `&view=${encodeURIComponent(view)}` : ""}${page ? `&page=${encodeURIComponent(page)}` : ""}`;
+    : `${city ? `&city=${encodeURIComponent(city)}` : ""}${view ? `&view=${encodeURIComponent(view)}` : ""}${page ? `&page=${encodeURIComponent(page)}` : ""}${category ? `&category=${category}` : ""}`;
   return new Request(`${url.origin}${url.pathname}?__edge=${encodeURIComponent(version)}${variant}`);
 }
 

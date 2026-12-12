@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { APP_TOP_LEVEL_NAMES, EDGE_AUTH_REDIRECTS, EDGE_AUTH_WALL_REDIRECTS, EDGE_CACHE_HEADER, EDGE_STALE_SECONDS, SPOT_OG_REVISION, edgeTtlSeconds, isEdgeCacheable, isUnknownPagePath, serveWithEdgeCache, withoutTracking } from "@/cloudflare/opennext/edge-html-cache";
+import { APP_TOP_LEVEL_NAMES, EDGE_AUTH_REDIRECTS, EDGE_AUTH_WALL_REDIRECTS, EDGE_CACHE_HEADER, EDGE_STALE_SECONDS, SPOT_OG_REVISION, edgeCacheKey, edgeTtlSeconds, isEdgeCacheable, isUnknownPagePath, serveWithEdgeCache, withoutTracking } from "@/cloudflare/opennext/edge-html-cache";
 import { GENERATED_PREVIEW_PATH } from "@/lib/trips/generated-preview";
 import { PLANNER_RESUME_PATH } from "@/lib/trips/planner-draft";
 import { checkoutSignUpUrl } from "@/lib/pricing-checkout";
@@ -142,6 +142,17 @@ describe("public HTML edge cache", () => {
     expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?view=map&view=list"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?city=tokyo"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?view=map&category=Food"))).toBe(false);
+    // Plan B7: the Beauty landing (one fixed category value, city hub paths only) is cached; other values are not.
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?category=Beauty"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?category=Beauty&view=map"))).toBe(true);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?category=beauty"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?category=Beauty&category=Food"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/seoul?category=Beauty&score=5"))).toBe(false);
+    expect(isEdgeCacheable(new Request("https://www.localley.io/spots?category=Beauty"))).toBe(false);
+    expect(edgeCacheKey(new Request("https://www.localley.io/spots/city/seoul?view=map&category=Beauty&fbclid=1"), "v1").url)
+      .toBe("https://www.localley.io/spots/city/seoul?__edge=v1&view=map&category=Beauty");
+    expect(edgeCacheKey(new Request("https://www.localley.io/spots/city/seoul?category=Food"), "v1").url)
+      .toBe("https://www.localley.io/spots/city/seoul?__edge=v1");
     expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/atlantis?view=map"))).toBe(false);
     expect(isEdgeCacheable(new Request("https://www.localley.io/spots/city/Seoul"))).toBe(false);
     // Push FF1: the old query hubs 301 in the middleware, so they are never cached.

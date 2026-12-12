@@ -16,7 +16,9 @@ import { cityHubPath } from "@/lib/spots/hub-url";
 import { plannerCities } from "@/lib/cities-catalog";
 import { hubIndexable, spotsHubHeading } from "@/lib/seo/spot-indexable";
 import { sitemapSpotRows } from "@/lib/seo/sitemap-spots";
-import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
+import { BreadcrumbJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
+import { BEAUTY_LANDING_MIN, beautyLandingDescription, beautyLandingFaq, beautyLandingPath, beautyLandingTitle, isBeautyLandingRequest } from "@/lib/seo/category-landing";
+import { beautySpotCount } from "@/lib/seo/category-landing-store";
 import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import { spotsHubPagePath } from "@/lib/seo/spots-hub-page";
 import { localMonth, seasonFor } from "@/lib/season/season-table";
@@ -53,10 +55,21 @@ function spotsHub(params: SpotsFilterParams) {
         : { city: undefined, path: "/spots" };
 }
 
+/** Plan B7: the Beauty landing of a city with >= 5 Beauty spots (its own canonical, title, H1 and FAQ), else null. */
+async function beautyLanding(params: SpotsFilterParams, city: ReturnType<typeof getCityBySlug>) {
+    if (!city || !isBeautyLandingRequest(params)) return null;
+    const count = await beautySpotCount(city.slug).catch(() => 0);
+    return count >= BEAUTY_LANDING_MIN ? { count, title: beautyLandingTitle(city), path: beautyLandingPath(city.slug) } : null;
+}
+
 export async function generateMetadata({ searchParams }: SpotsPageProps): Promise<Metadata> {
     const params = await searchParams;
     const hub = spotsHub(params);
     const { city } = hub;
+    const landing = await beautyLanding(params, city);
+    if (city && landing) {
+        return pageMeta({ title: landing.title, description: beautyLandingDescription(city.name, landing.count), path: landing.path, image: city.heroImage });
+    }
     // Page 2+ is its own page for search engines (DA2): self canonical and its own title.
     const { path, titleSuffix: pageSuffix } = spotsHubPagePath(hub.path, params.page);
     // A hub with fewer than 5 guide spots is thin (F4): keep it live and followed, but out of the index.
@@ -124,9 +137,12 @@ function SpotsLoading() {
 async function SpotsContent({
     searchParams,
     signup,
+    landingCount,
 }: {
     searchParams: SpotsFilterParams;
     signup: ReactNode;
+    /** Plan B7: the city's Beauty spot count when this is a qualified Beauty landing. */
+    landingCount?: number;
 }) {
     const filters = parseFilterParams(searchParams);
 
@@ -166,7 +182,26 @@ async function SpotsContent({
             />
             {/* The map view renders no cards, so the form follows the map there. */}
             {searchParams.view === "map" ? <div className="mt-10">{signup}</div> : null}
+            {city && landingCount ? <BeautyLandingFaq cityName={city.name} items={beautyLandingFaq(city.name, landingCount, spotsData.spots)} /> : null}
         </>
+    );
+}
+
+/** Plan B7: the landing FAQ, only facts from our own rows (counts, areas), with its FAQPage JSON-LD. */
+function BeautyLandingFaq({ cityName, items }: { cityName: string; items: { question: string; answer: string }[] }) {
+    return (
+        <section data-testid="beauty-landing-faq" className="mt-10 rounded-2xl bg-surface p-5 shadow-surface md:p-7">
+            <FAQJsonLd items={items} />
+            <h2 className="mb-4 text-xl font-bold tracking-tight">Spas and beauty in {cityName}: quick answers</h2>
+            <dl className="space-y-4">
+                {items.map((item) => (
+                    <div key={item.question}>
+                        <dt className="font-semibold">{item.question}</dt>
+                        <dd className="mt-1 text-[15px] leading-6 text-muted-foreground">{item.answer}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
     );
 }
 
@@ -188,15 +223,17 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
     const hub = spotsHub(params);
     const { city } = hub;
     // Filter options are cached (10 min) and SpotsContent needs them too, so the shell waits for no extra round trip.
-    const [filterOptions, offeredPlannerCities] = await Promise.all([
+    const [filterOptions, offeredPlannerCities, landing] = await Promise.all([
         fetchFilterOptions(),
         city ? plannerCities().catch(() => null) : null,
+        beautyLanding(params, city),
     ]);
     // Push DD2: a hub city below the planner threshold gets the plain planner, not a plan that cannot build.
     const hubPlanCity = city && (!offeredPlannerCities || offeredPlannerCities.some((offered) => offered.name === city.name))
         ? city
         : null;
-    const heading = spotsHubHeading(hub.city);
+    const hubHeading = spotsHubHeading(hub.city);
+    const heading = landing && city ? { title: landing.title, intro: beautyLandingDescription(city.name, landing.count) } : hubHeading;
     const totalSpots = filterOptions.cities.reduce((sum, c) => sum + c.count, 0);
 
     return (
@@ -206,6 +243,7 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                     { name: "Home", url: "/" },
                     { name: "Spots", url: "/spots" },
                     ...(hub.city ? [{ name: hub.city.name, url: hub.path }] : []),
+                    ...(landing ? [{ name: "Spas & beauty", url: landing.path }] : []),
                 ]}
             />
             <div className="container mx-auto px-4 pb-24 pt-6 md:pb-10 md:pt-8">
@@ -303,7 +341,7 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                 {/* Push NS4 + NS5: the form sat on the last phone screen, then after a 12927 px grid (Singapore); it is now
                     one full-width cell after the first 6 cards. */}
                 <Suspense fallback={<SpotsLoading />}>
-                    <SpotsContent searchParams={params}
+                    <SpotsContent searchParams={params} landingCount={landing?.count}
                         signup={<LocalleySignup source={hub.city ? "city-hub" : "spots"} city={hub.city?.slug} />} />
                 </Suspense>
 
