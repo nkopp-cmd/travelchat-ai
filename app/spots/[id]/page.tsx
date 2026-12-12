@@ -662,6 +662,7 @@ export default async function SpotPage({
   const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity: knownCity, lat: spot.location.lat, lng: spot.location.lng }, offeredPlannerCities);
   // B11: a clinic page carries one risk note and no booking or partner link.
   const clinic = isClinicRow({ category: spot.category, subcategories: spot.subcategories });
+  const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city, subcategories: spot.subcategories }, gygPartnerId());
 
   return (
     <VenuePhotoProvider key={spot.id} spotId={spot.id} allowFetch={photosPossible} directPhotos={directSpotPhotos(spot)}
