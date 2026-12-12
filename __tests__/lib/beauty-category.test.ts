@@ -139,6 +139,14 @@ describe("B7 Beauty landing", async () => {
     expect(landing.countBeautyEntries([{ category: "Beauty" }, { category: "Food" }, { category: "Beauty" }])).toBe(2);
   });
 
+  it("keeps the meta description inside the 50-170 char seo-check window (push NZ2)", () => {
+    for (const [name, count] of [["Seoul", 5], ["Tokyo", 10], ["Ho Chi Minh City", 999], ["Kuala Lumpur", 120]] as const) {
+      const text = landing.beautyLandingDescription(name, count);
+      expect(text.length).toBeGreaterThanOrEqual(50);
+      expect(text.length).toBeLessThanOrEqual(170);
+    }
+  });
+
   it("builds the FAQ only from our rows and never counts clinics", () => {
     const spots = [
       { name: "Dragon Hill Spa", category: "Beauty", subcategories: ["Spa & bath"], areaName: "Yongsan" },
@@ -206,6 +214,8 @@ describe("B5 list sub-filter", () => {
         expect(html).toContain('value="spa"');
         expect(html).toContain('value="cosmetics"');
         expect(html).not.toContain("<script");
+        // Push NZ2: axe color-contrast failed on the count inside the checked (primary) chip; no faded count text.
+        expect(html).not.toContain("opacity-70");
         expect(renderToStaticMarkup(createElement(BeautySubFilter, { spots: [{ name: "A", subcategories: ["Spa & bath"] }] }))).toBe("");
     });
 });

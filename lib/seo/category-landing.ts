@@ -27,9 +27,10 @@ export function beautyLandingTitle(city: { name: string; countryCode?: string })
     : `Spas, massage & beauty shops in ${city.name}`;
 }
 
+/** Push NZ2: also the meta description, so it stays within the 50-170 char seo-check window for every city. */
 export function beautyLandingDescription(cityName: string, count: number): string {
-  return `${count} spas, bathhouses, massage and beauty spots in ${cityName}, picked by locals: where they are, `
-    + "what each one is good for, and how to plan them into a trip. Medical clinics are not listed.";
+  return `${count} spas, bathhouses, massage and beauty spots in ${cityName}, picked by locals: what each is good for `
+    + "and how to fit it into a trip. No medical clinics.";
 }
 
 export function countBeautyEntries(entries: readonly { category: string | null }[]): number {
