@@ -655,7 +655,7 @@ export default async function SpotPage({
   const photosPossible = !candidate && spot.hasIndexPhoto;
 
   const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity: knownCity, lat: spot.location.lat, lng: spot.location.lng }, offeredPlannerCities);
-  const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city }, gygPartnerId());
+  const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city, subcategories: spot.subcategories }, gygPartnerId());
 
   return (
     <VenuePhotoProvider key={spot.id} spotId={spot.id} allowFetch={photosPossible} directPhotos={directSpotPhotos(spot)}

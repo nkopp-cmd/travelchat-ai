@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpotLink, gygSpotSearchUrl, isBookableRide, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
+import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygSpaUrl, gygSpotLink, SPA_BOOKABLE_CITIES, gygSpotSearchUrl, isBookableRide, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
 
 describe("gygPartnerId (booking plan B7)", () => {
   it("returns the real id and never the placeholder", () => {
@@ -310,5 +310,43 @@ describe("gygSpotLink boat tour for piers and ferry terminals (Push UA3)", () =>
         },
       ),
     );
+  });
+
+  describe("Beauty plan B9: spa link", () => {
+    const spa = { name: "Health Land Spa", category: "Beauty", subcategories: ["Spa & bath"] };
+
+    it("gives a Spa & bath spot in a proven city one spa search, no price", () => {
+      const link = gygSpotLink({ ...spa, city: "Bangkok" }, "AB12CDE");
+      expect(link?.kind).toBe("spa");
+      const url = new URL(link!.url);
+      expect(url.searchParams.get("q")).toBe("Bangkok spa massage");
+      expect(url.searchParams.get("cmp")).toBe("localley-spot-spa");
+      expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
+      expect(link!.url).not.toMatch(/price|\$/);
+      expect(gygSpaUrl({ ...spa, city: "Ubud, Bali" }, "AB12CDE")).toContain("q=Ubud+spa+massage");
+    });
+
+    it("falls back to the name keyword group when the spot has no subcategories", () => {
+      expect(gygSpotLink({ name: "Siam Thai Massage", category: "Beauty", city: "Phuket" }, "AB12CDE")?.kind).toBe("spa");
+    });
+
+    it("gives no link in a city without proven spa products, or without a partner id", () => {
+      expect(gygSpotLink({ ...spa, city: "Seoul" }, "AB12CDE")).toBeNull();
+      expect(gygSpotLink({ ...spa, city: "Bangkok" }, null)).toBeNull();
+      expect([...SPA_BOOKABLE_CITIES].every((city) => city === city.toLowerCase())).toBe(true);
+    });
+
+    it("property: a clinic, salon or cosmetics shop never gets any booking link", () => {
+      fc.assert(
+        fc.property(
+          fc.constantFrom("Clinics", "Beauty services", "Cosmetics"),
+          fc.constantFrom(...SPA_BOOKABLE_CITIES),
+          fc.string({ maxLength: 30 }),
+          (group, city, name) => {
+            expect(gygSpotLink({ name: `${name} spa massage shop`, category: "Beauty", subcategories: [group], city }, "AB12CDE")).toBeNull();
+          },
+        ),
+      );
+    });
   });
 });
