@@ -9,9 +9,9 @@ import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { isListed, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
+import { BEAUTY_SIGNAL, isListed, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams, uniquePhotos, kindOf } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
-import { buildCandidateRows, candidateStatements, exactAddress, gateCandidate, parseCities } from "../../scripts/promote-candidates.mjs";
+import { buildCandidateRows, candidateStatements, exactAddress, gateCandidate, parseCities, parseCopy } from "../../scripts/promote-candidates.mjs";
 // @ts-expect-error plain ESM script without types
 import { parseCityList } from "../../scripts/discover-new-places.mjs";
 // @ts-expect-error plain ESM script without types
@@ -261,5 +261,75 @@ describe("Singapore postcode addresses (one 6-digit postcode = one building)", (
     expect(singaporeAddress("", "238839", sg)).toBe("");
     expect(singaporeAddress("Jalan Ampang", "500000", kl)).toBe("");
     expect(reverseAddress({ address: { country_code: "my", road: "Jalan Ibrahim", postcode: "800000" } }, sg)).toBe("");
+  });
+});
+
+describe("beauty pass (localley-beauty-spots.md B4a)", () => {
+  const tokyo = list.tokyo;
+  const sento = { type: "node", id: 777, lat: 35.7128, lon: 139.7966,
+    tags: { name: "大黒湯", "name:en": "Daikoku-yu", wikidata: "Q42", amenity: "public_bath",
+      "addr:quarter": "Senju", "addr:block_number": "1", "addr:housenumber": "2", "addr:postcode": "120-0034" } };
+
+  it("asks Overpass for wikidata-tagged saunas, bathhouses, cosmetics, massage and salons, never healthcare", () => {
+    const q = overpassQuery(tokyo);
+    expect(q).toContain('["shop"~"^(cosmetics|beauty|massage)$"][!"healthcare"]');
+    expect(q).toContain('["leisure"~"^(sauna)$"][!"healthcare"]');
+    expect(q).toContain('["amenity"~"^(public_bath)$"][!"healthcare"]');
+    expect(q).not.toMatch(/clinic|hospital/);
+  });
+
+  it("keeps a beauty place with a Wikidata item but no Wikipedia article, and tags its signal", () => {
+    const n = normalizeOsm(sento, tokyo);
+    expect(n).toMatchObject({ placeId: "osm:node/777", name: "Daikoku-yu", categoryName: "public bath" });
+    expect(n.categories).toEqual(["public_bath", BEAUTY_SIGNAL, "wikidata:Q42"]);
+    expect(wikidataId(n)).toBe("Q42");
+    expect(normalizeOsm({ ...sento, tags: { ...sento.tags, "wikipedia:ja": "x" } }, tokyo).categories)
+      .toEqual(["public_bath", "wikipedia", BEAUTY_SIGNAL, "wikidata:Q42"]);
+  });
+
+  it("drops healthcare-tagged shops and beauty places without Wikidata; other kinds still need Wikipedia", () => {
+    expect(normalizeOsm({ ...sento, tags: { ...sento.tags, healthcare: "clinic" } }, tokyo)).toBeNull();
+    expect(normalizeOsm({ ...sento, tags: { ...sento.tags, amenity: undefined, shop: "beauty", healthcare: "dermatology" } }, tokyo)).toBeNull();
+    expect(normalizeOsm({ ...sento, tags: { ...sento.tags, wikidata: "" } }, tokyo)).toBeNull();
+    const noArticle = Object.fromEntries(Object.entries(museum.tags).filter(([k]) => k !== "wikipedia:th"));
+    expect(normalizeOsm({ ...museum, tags: noArticle }, bkk)).toBeNull();
+  });
+
+  it("ranks beauty places first, before museums and worship", () => {
+    const mk = (id: number, kind: string, beauty = false) => ({ placeId: `osm:node/${id}`, categories: [kind, ...(beauty ? [BEAUTY_SIGNAL] : ["wikipedia"])] });
+    const out = rankCandidates([mk(1, "place_of_worship"), mk(2, "museum"), mk(3, "sauna", true), mk(4, "park"), mk(5, "cosmetics", true)]);
+    expect(out.map((c: { placeId: string }) => c.placeId)).toEqual(["osm:node/3", "osm:node/5", "osm:node/2", "osm:node/4", "osm:node/1"]);
+  });
+
+  it("promotes a beauty row: the signal passes the gate, the photo rule stays, the category is forced to Beauty", () => {
+    const n = normalizeOsm(sento, tokyo);
+    const c = { id: "cand-sento", city_slug: n.citySlug, place_id: n.placeId, name: n.name, address: n.address, latitude: n.latitude,
+      longitude: n.longitude, maps_url: n.mapsUrl, category_name: n.categoryName, categories: JSON.stringify(n.categories),
+      total_score: null, reviews_count: null, recommended_localley_score: 3, source_type: SOURCE_TYPE,
+      primary_image_url: "https://commons.wikimedia.org/wiki/File:Daikoku-yu.jpg" };
+    expect(gateCandidate(c, cities).ok).toBe(true);
+    expect(gateCandidate({ ...c, primary_image_url: null }, cities).reject).toBe("no_photo");
+    expect(gateCandidate({ ...c, categories: JSON.stringify(["public_bath", "wikidata:Q42"]) }, cities).reject).toBe("weak_signal");
+    const raw = JSON.stringify({ spots: [{ key: "cand-sento", nameEn: "Daikoku-yu", descriptionEn: "A neighbourhood bathhouse.",
+      category: "Culture", subcategories: ["Sento", "Traditional"], addressEn: "Senju 1-2, 120-0034, Tokyo, Japan",
+      tipsEn: ["Bring a towel"], bestTimesEn: "Evening", localPercentage: 70 }] });
+    const copy = parseCopy(raw, [{ c, city: cities.tokyo }]).get("cand-sento");
+    expect(copy.category).toBe("Beauty");
+    expect(copy.subcategories[0]).toBe("Spa & bath");
+    const museumCopy = parseCopy(raw, [{ c: { ...c, categories: JSON.stringify(["museum", "wikipedia"]) }, city: cities.tokyo }]).get("cand-sento");
+    expect(museumCopy.category).toBe("Culture");
+  });
+});
+
+describe("beauty pass guards (2026-12-12 Tokyo dry run)", () => {
+  it("drops every candidate whose photo another candidate shares, keeps unique ones", () => {
+    const photo = { a: "Hinode-yu_01.jpg", b: "Hinode-yu_01.jpg", c: "Umeno-yu_01.jpg", d: undefined };
+    const list = ["a", "b", "c", "d"].map((id) => ({ id }));
+    expect(uniquePhotos(list, (x: { id: keyof typeof photo }) => photo[x.id]).map((x) => x.id)).toEqual(["c"]);
+  });
+
+  it("no longer takes hairdressers as beauty places", () => {
+    expect(kindOf({ shop: "hairdresser" })).toBeNull();
+    expect(kindOf({ amenity: "public_bath" })).toMatchObject({ beauty: true });
   });
 });
