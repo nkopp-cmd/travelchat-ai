@@ -336,6 +336,7 @@ on:
       - 'cloudflare/opennext/critical-css.ts'
       - '__tests__/cloudflare-critical-css.test.ts'
       - 'scripts/fixtures/spot-critical.html'
+      - 'scripts/fixtures/spot-critical-variants.html'
       - 'scripts/fixtures/spot-full.html'
       - 'scripts/fixtures/trim-spot-fixture.mjs'
       - '__tests__/cloudflare-static-public-html.test.ts'

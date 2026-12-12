@@ -112,6 +112,14 @@ export const SPOT_CRITICAL_CSS_ASSET = "_localley/critical-spot.json";
 // run scripts/fixtures/trim-spot-fixture.mjs. A missing class only paints unstyled until the async full sheet
 // arrives; it never breaks the page.
 export const SPOT_TEMPLATE_FIXTURE = "scripts/fixtures/spot-critical.html";
+// Push NX7: first-screen blocks only some spots show (photo placeholder tile, "why it is trending"); appended inside
+// <body> so their rules reach the inline CSS whatever spot the fixture was cut from.
+export const SPOT_TEMPLATE_VARIANTS = "scripts/fixtures/spot-critical-variants.html";
+export async function spotTemplate(root = process.cwd()) {
+  const [template, variants] = await Promise.all([SPOT_TEMPLATE_FIXTURE, SPOT_TEMPLATE_VARIANTS].map((file) => readFile(path.join(root, file), "utf8")));
+  assert.ok(template.includes("</body>"), "the spot template has no </body>");
+  return template.replace("</body>", () => `${variants}</body>`);
+}
 
 // Push NX5: rules that cannot paint before the async full sheet arrives stay out of the inline spot CSS.
 // - interaction states (:hover, :focus, :focus-visible, :focus-within, :active): nobody hovers or tabs within the
@@ -194,7 +202,7 @@ export async function packageStaticPublicHtml(root = process.cwd()) {
   }
   const home = await readFile(path.join(app, STATIC_PUBLIC_PAGES["/"]), "utf8");
   const critical = (home.match(STYLESHEET_LINK) ?? []).length
-    ? await spotCriticalCss(home, await readFile(path.join(root, SPOT_TEMPLATE_FIXTURE), "utf8"), assets)
+    ? await spotCriticalCss(home, await spotTemplate(root), assets)
     : null;
   if (critical) {
     await mkdir(path.dirname(path.join(assets, SPOT_CRITICAL_CSS_ASSET)), { recursive: true });
