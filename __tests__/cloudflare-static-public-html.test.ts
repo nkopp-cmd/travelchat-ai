@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
+import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, spotTemplate, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
 import { HELP_COUNTRIES } from "../lib/help/phrases";
 import { BLOG_POSTS } from "../lib/blog/posts";
 import { NEWSLETTER_STATES } from "../lib/newsletter/states";
@@ -162,6 +162,23 @@ describe("static public HTML assets", () => {
     expect(fixture).not.toContain("<footer");
     expect(fixture.length).toBeLessThan(full.length * 0.6);
     expect(fixture).toMatch(/<nav\b[^>]*class="[^"]*\bfixed\b/);
+  });
+
+  it("spot NX7: photo placeholder and trending rules reach the inline CSS from the variants fixture", async () => {
+    // PSI mobile CLS 0.0158 on 82d4351: the placeholder icon grew 24 -> 56 px and the trending text moved 4 px when the
+    // full sheet arrived, because the trimmed live fixture had neither block.
+    root = await mkdtemp(path.join(tmpdir(), "spot-variants-"));
+    const chunks = path.join(root, "_next", "static", "chunks");
+    await mkdir(chunks, { recursive: true });
+    const filler = Array.from({ length: 400 }, (_, i) => `.unused-${i}{color:red}`).join("");
+    await writeFile(path.join(chunks, "app.css"), ".ll-photo-tile{display:grid}.ll-photo-tile-icon{width:clamp(20px,26%,56px)}"
+      + '.ll-photo-tile[data-tone="transport"]{--t:1}.h-5{height:1.25rem}.mt-0\\.5{margin-top:.125rem}.not-on-spot{color:red}' + filler);
+    const home = '<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/chunks/app.css" data-precedence="next"/></head><body></body></html>';
+    const template = await spotTemplate();
+    expect(template.indexOf('data-fixture="first-screen-variants"')).toBeLessThan(template.indexOf("</body>"));
+    const css = (await spotCriticalCss(home, template, root)).css["/_next/static/chunks/app.css"];
+    for (const rule of [".ll-photo-tile-icon{", '.ll-photo-tile[data-tone="transport"]', ".h-5{", ".mt-0\\.5{"]) expect(css).toContain(rule);
+    expect(css).not.toContain("not-on-spot");
   });
 
   it("spot NX5: interaction states and non-Latin font faces stay out of the inline CSS", () => {
