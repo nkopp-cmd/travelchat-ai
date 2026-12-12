@@ -1,6 +1,6 @@
 /** Where a booking link sits. The probe (scripts/business-metrics.mjs PLACEMENTS) counts clicks by this suffix. */
 export const BOOKABLE_PLACEMENTS = [
-    "book-spot", "book-city", "itinerary", "spot-spa", "spot-beauty", "spot", "inline", "checklist", "itinerary-day", "city-hub", "blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "az-top", "help-top",
+    "book-spot", "book-city", "itinerary", "spot-spa", "spot-beauty", "spot", "inline", "checklist", "itinerary-day", "city-hub", "blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "az-top", "help-top", "beauty-top",
 ] as const;
 export type BookablePlacement = (typeof BOOKABLE_PLACEMENTS)[number];
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygDayLink, gygFoodTourUrl, gygPartnerId, gygBeautyTourUrl, gygSpaUrl, gygSpotLink, BEAUTY_TOUR_CITIES, SPA_BOOKABLE_CITIES, gygSpotSearchUrl, isBookableRide, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
+import { gygCityGoHref, gygCitySearchUrl, gygCityToursUrl, gygGoSource, gygDayLink, gygFoodTourUrl, gygPartnerId, gygBeautyTourUrl, gygSpaUrl, gygSpotLink, BEAUTY_TOUR_CITIES, SPA_BOOKABLE_CITIES, gygSpotSearchUrl, isBookableRide, isFoodSpotCategory, isGygSpotCategory } from "@/lib/booking/gyg";
 
 describe("gygPartnerId (booking plan B7)", () => {
   it("returns the real id and never the placeholder", () => {
@@ -395,3 +395,16 @@ describe("gygSpotLink boat tour for piers and ferry terminals (Push UA3)", () =>
     });
   });
 });
+
+describe("Push OC2: beauty-top city search", () => {
+  it("searches '<city> beauty tour' for Seoul and Tokyo, the plain city elsewhere, with cmp localley-beauty-top", () => {
+    const seoul = new URL(gygCityToursUrl("seoul", "P1", "beauty-top")!);
+    expect(seoul.searchParams.get("q")).toBe("Seoul beauty tour");
+    expect(seoul.searchParams.get("cmp")).toBe("localley-beauty-top");
+    expect(new URL(gygCityToursUrl("Tokyo", "P1", "beauty-top")!).searchParams.get("q")).toBe("Tokyo beauty tour");
+    expect(new URL(gygCityToursUrl("Busan", "P1", "beauty-top")!).searchParams.get("q")).toBe("Busan");
+    expect(new URL(gygCityToursUrl("Seoul", "P1", "city-top")!).searchParams.get("q")).toBe("Seoul");
+    expect(gygGoSource("beauty-top")).toBe("beauty-top");
+  });
+});
+

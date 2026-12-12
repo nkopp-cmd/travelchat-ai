@@ -244,7 +244,9 @@ export function titleCaseCity(city: string | null | undefined): string {
 export function gygCityToursUrl(city: string | null | undefined, partnerId: string | null, source: GygGoSource = "blog"): string | null {
     const name = titleCaseCity(city);
     if (!partnerId || name.length > 40 || !CITY_NAME.test(name)) return null;
-    const params = new URLSearchParams({ q: name, partner_id: partnerId, cmp: `localley-${source}` });
+    // Push OC2: the Beauty landing's top link searches "<city> beauty tour" where GYG/Viator list such tours (Seoul, Tokyo).
+    const q = source === "beauty-top" && BEAUTY_TOUR_CITIES.has(name.toLowerCase()) ? `${name} beauty tour` : name;
+    const params = new URLSearchParams({ q, partner_id: partnerId, cmp: `localley-${source}` });
     return `https://www.getyourguide.com/s/?${params.toString()}`;
 }
 
@@ -254,10 +256,11 @@ export function gygCityToursUrl(city: string | null | undefined, partnerId: stri
  * Push PW2: "trending-top" = the compact link under the first spot card's plan button on a trending page.
  * Push PX3: "city-top" = the compact link under the plan button in a city hub header (/spots/city/<city>).
  * Push PY1: "spot-top" = the compact link under the top plan button on a spot page (mobile).
+ * Push OC2: "beauty-top" = the compact "beauty tours" link under the plan button on a Seoul/Tokyo Beauty landing.
  */
 /** Every /go/gyg src. The probe (scripts/business-metrics.mjs GYG_GO_SOURCES + PLACEMENTS) must bucket each one (Push PY4). */
 /** Push BK1: "book-spot" / "book-city" = the tours row of the "Book near" block on spot and city pages. */
-export const GYG_GO_SOURCE_VALUES = ["book-spot", "book-city", "blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "az-top", "help-top"] as const;
+export const GYG_GO_SOURCE_VALUES = ["book-spot", "book-city", "blog", "blog-top", "help", "trending", "trending-top", "city-top", "spot-top", "az-top", "help-top", "beauty-top"] as const;
 export type GygGoSource = (typeof GYG_GO_SOURCE_VALUES)[number];
 const GYG_GO_NON_DEFAULT: readonly string[] = GYG_GO_SOURCE_VALUES.filter((s) => s !== "blog");
 
