@@ -11,6 +11,10 @@
 - [Bangkok spots](https://www.localley.io/spots/city/bangkok): local spots in Bangkok.
 - [Singapore spots](https://www.localley.io/spots/city/singapore): local spots in Singapore.
 - [Taipei spots](https://www.localley.io/spots/city/taipei): local spots in Taipei.
+- [Osaka spots](https://www.localley.io/spots/city/osaka): local spots in Osaka.
+- [Kyoto spots](https://www.localley.io/spots/city/kyoto): local spots in Kyoto.
+- [Spas, massage and beauty shops in Tokyo](https://www.localley.io/spots/city/tokyo?category=Beauty): onsen, sento, spas and cosmetics shops in Tokyo.
+- [Free trip planner](https://www.localley.io/itineraries/new): a 3-day plan for an Asian city from rated local spots, no sign-up needed.
 
 ## Travel help
 
@@ -30,6 +34,8 @@
 - [Paying in Seoul](https://www.localley.io/blog/paying-in-seoul): what works for payment in Seoul and what does not.
 - [Viral spots](https://www.localley.io/trending): places in the news this month, with sources.
 - [Itinerary templates](https://www.localley.io/templates): ready-made trip plans by city and pace.
+- [Localley vs Wanderlog](https://www.localley.io/vs/wanderlog): done-for-you local plans compared with a DIY map planner.
+- [Newsletter](https://www.localley.io/newsletter): Asia travel picks by email.
 
 ## About
 

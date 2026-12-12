@@ -151,6 +151,7 @@ VITEST_FILES=(
   __tests__/lib/blog-trip-story.test.tsx
   __tests__/lib/blog-table-a11y.test.tsx
   __tests__/app/site-url-fallback.test.ts
+  __tests__/app/llms-txt.test.ts
   __tests__/lib/seo-sitemap.test.ts
   __tests__/lib/vs-wanderlog.test.ts
   __tests__/lib/seo-spot-indexable.test.ts
