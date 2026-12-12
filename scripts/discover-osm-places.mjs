@@ -53,9 +53,10 @@ export const KINDS = {
 /** Beauty pass (shared/plans/localley-beauty-spots.md B4a): bathhouses, saunas, cosmetics, massage and salons. A Wikidata
  * item is enough (no Wikipedia article needed): these places rarely have one, and the P18 photo gate below still
  * demands a Wikidata image within 1 km. Anything tagged healthcare=* (clinics) is left out in the query. Brand
- * flagships and beauty streets have no own Wikidata photo, so they come from the curated seed list (B4d), not here. */
+ * flagships and beauty streets have no own Wikidata photo, so they come from the curated seed list (B4d), not here.
+ * No hairdressers: they are rarely a visitor spot, and their few Wikidata photos were unrelated (2026-12-12 Tokyo dry run). */
 export const BEAUTY_KINDS = {
-  shop: ["cosmetics", "beauty", "massage", "hairdresser"],
+  shop: ["cosmetics", "beauty", "massage"],
   leisure: ["sauna"],
   amenity: ["public_bath"],
 };
@@ -71,6 +72,14 @@ export function overpassQuery(city, radiusM = RADIUS_M) {
 }
 
 const str = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+
+/** Drop every candidate whose photo file another candidate also uses: Wikidata items sometimes carry a neighbour's
+ * P18 (2026-12-12 Tokyo dry run: Kotobukiyu had Hinode-yu's photo), and we cannot tell which place it shows. */
+export function uniquePhotos(list, photoOf) {
+  const count = new Map();
+  for (const c of list) { const f = photoOf(c); if (f) count.set(f, (count.get(f) ?? 0) + 1); }
+  return list.filter((c) => { const f = photoOf(c); return f && count.get(f) === 1; });
+}
 
 /** First listed kind of an element, e.g. { key: "tourism", value: "museum" }, or null. */
 export function kindOf(tags) {
@@ -375,7 +384,7 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
     // A public spot needs a real photo: keep only places whose Wikidata item has an image (P18) and sits within 1 km. The promoter stores it in R2.
     const images = await p18Files(fresh.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata: ${e.message}`; return {}; });
     const imageOf = (c) => imageNear(images[wikidataId(c)], { lat: c.latitude, lng: c.longitude });
-    const withPhoto = fresh.filter(imageOf);
+    const withPhoto = uniquePhotos(fresh.filter(imageOf), imageOf);
     stat.withPhoto = withPhoto.length;
     const streets = city.countryCode === "JP"
       ? await wikidataStreetAddresses(withPhoto.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata P6375: ${e.message}`; return {}; })

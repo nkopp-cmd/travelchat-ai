@@ -9,7 +9,7 @@ import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { BEAUTY_SIGNAL, isListed, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams } from "../../scripts/discover-osm-places.mjs";
+import { BEAUTY_SIGNAL, isListed, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams, uniquePhotos, kindOf } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
 import { buildCandidateRows, candidateStatements, exactAddress, gateCandidate, parseCities, parseCopy } from "../../scripts/promote-candidates.mjs";
 // @ts-expect-error plain ESM script without types
@@ -272,7 +272,7 @@ describe("beauty pass (localley-beauty-spots.md B4a)", () => {
 
   it("asks Overpass for wikidata-tagged saunas, bathhouses, cosmetics, massage and salons, never healthcare", () => {
     const q = overpassQuery(tokyo);
-    expect(q).toContain('["shop"~"^(cosmetics|beauty|massage|hairdresser)$"][!"healthcare"]');
+    expect(q).toContain('["shop"~"^(cosmetics|beauty|massage)$"][!"healthcare"]');
     expect(q).toContain('["leisure"~"^(sauna)$"][!"healthcare"]');
     expect(q).toContain('["amenity"~"^(public_bath)$"][!"healthcare"]');
     expect(q).not.toMatch(/clinic|hospital/);
@@ -318,5 +318,18 @@ describe("beauty pass (localley-beauty-spots.md B4a)", () => {
     expect(copy.subcategories[0]).toBe("Spa & bath");
     const museumCopy = parseCopy(raw, [{ c: { ...c, categories: JSON.stringify(["museum", "wikipedia"]) }, city: cities.tokyo }]).get("cand-sento");
     expect(museumCopy.category).toBe("Culture");
+  });
+});
+
+describe("beauty pass guards (2026-12-12 Tokyo dry run)", () => {
+  it("drops every candidate whose photo another candidate shares, keeps unique ones", () => {
+    const photo = { a: "Hinode-yu_01.jpg", b: "Hinode-yu_01.jpg", c: "Umeno-yu_01.jpg", d: undefined };
+    const list = ["a", "b", "c", "d"].map((id) => ({ id }));
+    expect(uniquePhotos(list, (x: { id: keyof typeof photo }) => photo[x.id]).map((x) => x.id)).toEqual(["c"]);
+  });
+
+  it("no longer takes hairdressers as beauty places", () => {
+    expect(kindOf({ shop: "hairdresser" })).toBeNull();
+    expect(kindOf({ amenity: "public_bath" })).toMatchObject({ beauty: true });
   });
 });
