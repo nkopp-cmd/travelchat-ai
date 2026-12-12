@@ -902,8 +902,6 @@ export default async function SpotPage({
 
         {/* #chat: old links land here; the room loads as the anchor scrolls into view. */}
         {!candidate && communityPublic() && <div id="chat" className="scroll-mt-24"><LazySpotRoom spotId={spot.id} /></div>}
-        {/* Round chat button: the same room as a sheet over the page, so nobody scrolls away or changes page. */}
-        {!candidate && communityPublic() && <SpotChatButton spotId={spot.id} spotName={spot.name} />}
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -945,6 +943,10 @@ export default async function SpotPage({
           {updated && <p>Last updated {updated}</p>}
         </footer>
       </div>
+      {/* Round chat button: the same room as a sheet over the page, so nobody scrolls away or changes page.
+          Push NX1: outside the animate-in wrapper. Inside it, the wrapper's enter transform made this fixed button
+          sit against the wrapper, then jump into the viewport when the animation ended (phone CLS 0.084). */}
+      {!candidate && communityPublic() && <SpotChatButton spotId={spot.id} spotName={spot.name} />}
       <DriverCardDialog spotId={spot.id} name={spot.name} nameField={spot.nameField} address={spot.location.address} />
     </VenuePhotoProvider>
   );
