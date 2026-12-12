@@ -74,6 +74,9 @@ export default async function ViralEventPage({ params }: Props) {
           ))}
         </ul>
       </section>
+      {/* Push NW1: the form sat in the last phone screen (y 2219 of 2543); it now follows the spot grid. */}
+      <LocalleySignup source="trending-event" city={event.citySlug || undefined}
+        heading={`More ${event.city} picks by email`} className="mt-10 max-w-3xl" />
       <section aria-labelledby="viral-sources-heading" className="mt-10 max-w-3xl">
         <h2 id="viral-sources-heading" className="mb-3 flex items-center gap-2 text-lg font-semibold">
           <Newspaper className="h-5 w-5" aria-hidden="true" /> Sources
@@ -94,8 +97,6 @@ export default async function ViralEventPage({ params }: Props) {
       </section>
       {/* Push TG1: one GetYourGuide city search; /go/gyg adds the partner id at click time. */}
       <div className="max-w-3xl"><PostToursLink city={event.city || undefined} placement="trending" /></div>
-      <LocalleySignup source="trending-event" city={event.citySlug || undefined}
-        heading={`More ${event.city} picks by email`} className="mt-10 max-w-3xl" />
     </div>
   );
 }
