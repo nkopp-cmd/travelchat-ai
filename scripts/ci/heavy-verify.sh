@@ -94,6 +94,7 @@ VITEST_FILES=(
   __tests__/lib/pin-clusters.test.ts
   __tests__/lib/pin-index.test.ts
   __tests__/lib/beauty-category.test.ts
+  __tests__/lib/beauty-chat-planner.test.ts
   __tests__/lib/edge-dock.test.ts
   __tests__/components/spot-pin-map.test.tsx
   __tests__/lib/itinerary-pins.test.ts

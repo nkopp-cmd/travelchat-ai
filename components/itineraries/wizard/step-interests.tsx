@@ -16,6 +16,7 @@ const INTERESTS = [
   { id: "Street Food", emoji: "🥟", label: "Street Food" },
   { id: "Vintage & Thrift", emoji: "🛋️", label: "Vintage & Thrift" },
   { id: "Music & Entertainment", emoji: "🎵", label: "Music & Entertainment" },
+  { id: "Beauty & Spa", emoji: "💆", label: "Beauty & Spa" },
 ];
 
 export function StepInterests() {

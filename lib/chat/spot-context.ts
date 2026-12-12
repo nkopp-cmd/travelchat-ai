@@ -1,4 +1,5 @@
 import { LOCALNESS_LABELS } from "@/lib/cities";
+import { BEAUTY_CATEGORY, beautyGroup } from "@/lib/spots/beauty-category.mjs";
 import { getLocalizedText } from "@/lib/spots/transform";
 import type { MultiLanguageField } from "@/types";
 
@@ -29,7 +30,15 @@ export function matchedChatCategories(userMessage: string): string[] {
   const lowerMessage = userMessage.toLowerCase();
   return Object.entries(categoryKeywords)
     .filter(([, keywords]) => keywords.some(keyword => lowerMessage.includes(keyword)))
-    .map(([category]) => category);
+    .map(([category]) => category)
+    // Beauty uses the intake keyword map (word boundaries: "spa" must not match "space"). Clinics never reach chat
+    // until their register check (localley-beauty-spots.md B11).
+    .concat(isBeautyAsk(userMessage) ? [BEAUTY_CATEGORY] : []);
+}
+
+function isBeautyAsk(userMessage: string): boolean {
+  const group = beautyGroup(userMessage);
+  return group !== null && group !== "Clinics";
 }
 
 /** Preserve the current prompt format while switching only its spot repository. */

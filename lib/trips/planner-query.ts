@@ -11,6 +11,7 @@ import { MIN_CORRIDOR_DAYS } from "./wizard-corridor";
 const ALLOWED_INTERESTS = new Set([
   "Food & Dining", "Cafes & Coffee", "Nightlife & Bars", "Shopping", "Art & Culture",
   "Nature & Parks", "History", "Street Food", "Vintage & Thrift", "Music & Entertainment",
+  "Beauty & Spa",
 ]);
 const ALLOWED_BUDGETS = new Set<string>(["cheap", "moderate", "splurge"]);
 const ALLOWED_PACES = new Set<string>(["relaxed", "moderate", "active", "packed"]);
@@ -41,6 +42,7 @@ function templateInterests(focus: string[]) {
   focus.forEach((item) => {
     const fl = item.toLowerCase();
     if (fl.includes("street food")) mapped.push("Street Food");
+    else if (/\bspa\b|massage|sauna|beauty|onsen|bathhouse/.test(fl)) mapped.push("Beauty & Spa");
     else if (fl.includes("food") || fl.includes("dining") || fl.includes("restaurant")) mapped.push("Food & Dining");
     else if (fl.includes("cafe") || fl.includes("coffee")) mapped.push("Cafes & Coffee");
     else if (fl.includes("nightlife") || fl.includes("bar") || fl.includes("evening")) mapped.push("Nightlife & Bars");
