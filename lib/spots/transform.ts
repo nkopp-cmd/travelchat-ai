@@ -31,6 +31,7 @@ const CATEGORY_PLACEHOLDERS: Record<string, string> = {
     "Market": "/images/placeholders/market.svg",
     "Culture": "/images/placeholders/culture.svg",
     "Entertainment": "/images/placeholders/entertainment.svg",
+    "Beauty": "/images/placeholders/beauty.svg",
 };
 const DEFAULT_PLACEHOLDER = "/images/placeholders/default.svg";
 

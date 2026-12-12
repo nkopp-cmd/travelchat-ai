@@ -199,6 +199,24 @@ describe("SpotsFilterBar", () => {
     expect(page).not.toMatch(/<Suspense key=/);
   });
 
+  it("shows a Beauty chip after Shopping that filters by the Beauty category", () => {
+    const onFilterChange = vi.fn();
+    render(
+      <SpotsFilterBar
+        filterOptions={filterOptions}
+        currentFilters={defaultFilters}
+        onFilterChange={onFilterChange}
+        onClearFilters={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    const chips = [...screen.getByRole("group", { name: "Quick filters" }).querySelectorAll("button")].map((b) => b.textContent);
+    expect(chips.indexOf("Beauty")).toBe(chips.indexOf("Shopping") + 1);
+    fireEvent.click(screen.getByRole("button", { name: "Beauty" }));
+    expect(onFilterChange).toHaveBeenLastCalledWith("category", "Beauty");
+  });
+
   it("renders the city chips in the first HTML, so no late stream shifts the page", () => {
     const page = readFileSync("app/spots/page.tsx", "utf8");
     expect(page).toMatch(/<CityQuickFilters cities={filterOptions\.cities}/);

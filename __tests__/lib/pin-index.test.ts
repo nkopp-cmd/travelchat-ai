@@ -15,7 +15,7 @@ function rows(count: number, seed = 7, clustered = false): PinIndexRow[] {
     let state = seed;
     const next = () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
     const hex = () => Math.floor(next() * 0xffffffff).toString(16).padStart(8, "0");
-    const categories = ["Food", "Cafe", "Nightlife", "Shopping", "Outdoors", "Culture", null];
+    const categories = ["Food", "Cafe", "Nightlife", "Shopping", "Outdoors", "Culture", "Beauty", null];
     const cities = Array.from({ length: 40 }, () => [-40 + next() * 100, 60 + next() * 100]);
     return Array.from({ length: count }, () => {
         const city = cities[Math.floor(next() * cities.length)];
