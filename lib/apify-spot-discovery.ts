@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ENABLED_CITIES } from "@/lib/cities";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { isVaguePlaceHint } from "@/lib/weekly-social-trends";
+import { beautyGroup } from "@/lib/spots/beauty-category.mjs";
 
 export type ApifySpotCandidate = {
   runId: string;
@@ -72,6 +73,9 @@ const TRAVELER_CATEGORIES = new Set([
   "night club", "nightclub", "observation deck", "park", "performing arts theater", "public garden",
   "record store", "sauna", "scenic spot", "shopping mall", "shrine", "spa", "stadium", "tea house",
   "temple", "thrift store", "tourist attraction", "viewpoint", "vintage clothing store", "zoo",
+  // Beauty (localley-beauty-spots B2): paid bathhouses, massage, salons and cosmetics shops.
+  "bath house", "bathhouse", "beauty salon", "cosmetics store", "foot massage parlor", "hair salon", "massage spa",
+  "massage therapist", "nail salon", "public bath", "public bathhouse", "skin care clinic", "thai massage therapist",
 ]);
 const TRAVELER_CATEGORY_FAMILY_PATTERN = /^(?:.+ )?(?:bar|cafe|museum|pub|restaurant)$/;
 const OPERATIONAL_CATEGORY_PATTERN = /(?:^medical spa$|\b(?:equipment supplier|manufacturer|repair shop|service center|supplier|supply store|warehouse|wholesaler)$)/;
@@ -177,6 +181,10 @@ function distanceKilometers(
 
 export function mapApifyCategory(categoryName: string | null, categories: string[]): string {
   const value = [categoryName || "", ...categories].join(" ").toLowerCase();
+  // Beauty before shop/store (B2): the primary map category decides first, so a "Cosmetics store" or "Day spa" is
+  // Beauty, while a mall that also lists a cosmetics tag stays Shopping. Clinics map here too and wait for the B11
+  // register check in the promoter.
+  if (beautyGroup(categoryName)) return "Beauty";
   if (/cafe|coffee|tea house/.test(value)) return "Cafe";
   if (/bar|pub|night club|nightlife|cocktail/.test(value)) return "Nightlife";
   if (/market|bazaar|flea/.test(value)) return "Market";
@@ -184,6 +192,7 @@ export function mapApifyCategory(categoryName: string | null, categories: string
   if (/park|garden|viewpoint|beach|trail|nature|mountain/.test(value)) return "Outdoor";
   if (/museum|gallery|temple|shrine|historic|culture|art center/.test(value)) return "Culture";
   if (/restaurant|food|bakery|dessert|noodle|ramen/.test(value)) return "Food";
+  if (beautyGroup(value)) return "Beauty";
   return "Entertainment";
 }
 

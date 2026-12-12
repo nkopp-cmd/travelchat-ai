@@ -24,6 +24,7 @@ export const SPOT_TITLE_TAILS: Record<string, string> = {
   shopping: "what to buy and tips",
   market: "market guide and tips",
   entertainment: "visit tips and map",
+  beauty: "visit tips and map",
 };
 const DEFAULT_SPOT_TITLE_TAIL = "local tips and map";
 

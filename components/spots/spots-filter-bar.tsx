@@ -14,6 +14,7 @@ import {
   Coffee,
   Moon,
   ShoppingBag,
+  Sparkles,
   Trees,
   Store,
   Flame,
@@ -57,6 +58,12 @@ const QUICK_FILTERS = [
     id: "Shopping",
     label: "Shopping",
     icon: ShoppingBag,
+    color: "bg-raised text-foreground hover:bg-overlay",
+  },
+  {
+    id: "Beauty",
+    label: "Beauty",
+    icon: Sparkles,
     color: "bg-raised text-foreground hover:bg-overlay",
   },
   {

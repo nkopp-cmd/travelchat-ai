@@ -215,6 +215,7 @@ function getSchemaType(category: string): string {
         nature: "Park",
         nightlife: "NightClub",
         entertainment: "EntertainmentBusiness",
+        beauty: "HealthAndBeautyBusiness",
         default: "LocalBusiness",
     };
 

@@ -62,13 +62,17 @@ export function clusterBounded(points: PinPoint[], selectedId: string | null, ce
   return clusters;
 }
 
-const CATEGORY_TONES = ["food", "cafe", "nightlife", "shopping", "market", "outdoor", "culture", "entertainment", "transport"] as const;
+const CATEGORY_TONES = ["food", "cafe", "nightlife", "shopping", "market", "outdoor", "culture", "entertainment", "transport", "beauty"] as const;
 export type PinTone = (typeof CATEGORY_TONES)[number] | "other";
+
+/** Older rows and intake tags that mean the Beauty category (localley-beauty-spots B1). */
+const BEAUTY_ALIASES = new Set(["spa", "wellness", "massage", "cosmetics"]);
 
 export function pinTone(category: string): PinTone {
   const value = category.trim().toLowerCase();
   if (value === "nature") return "outdoor";
   if (value === "historic") return "culture";
   if (value === "transportation") return "transport";
+  if (BEAUTY_ALIASES.has(value)) return "beauty";
   return (CATEGORY_TONES as readonly string[]).includes(value) ? value as PinTone : "other";
 }

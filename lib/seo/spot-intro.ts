@@ -30,6 +30,7 @@ const COUNTABLE_CATEGORIES = new Set(["cafe", "market", "historic site", "restau
 export function categoryNoun(category: string): string {
   const value = category.trim().toLowerCase();
   if (!value) return "place";
+  if (value === "beauty") return "spa and beauty spot";
   return COUNTABLE_CATEGORIES.has(value) ? value : `${value} spot`;
 }
 

@@ -47,6 +47,9 @@ describe("candidate promoter", () => {
         expect(gateCandidate({ ...candidate, reviews_count: 12 }, cities).reject).toBe("weak_signal");
         expect(gateCandidate({ ...candidate, total_score: 3.9 }, cities).reject).toBe("weak_signal");
         expect(gateCandidate({ ...candidate, category_name: "Hotel" }, cities).reject).toBe("hotel");
+        expect(gateCandidate({ ...candidate, category_name: "Plastic surgery clinic" }, cities).reject).toBe("clinic_register");
+        expect(gateCandidate({ ...candidate, name: "압구정 피부과" }, cities).reject).toBe("clinic_register");
+        expect(gateCandidate({ ...candidate, category_name: "Day spa" }, cities).ok).toBe(true);
         expect(gateCandidate(candidate, cities, { listed: true }).reject).toBe("duplicate");
         expect(gateCandidate(candidate, cities, { nearby: ["ร้านข้าวซอยแม่มณี (Old City)"] }).reject).toBe("duplicate");
         expect(gateCandidate(candidate, cities, { nearby: ["Wat Phra Singh"] }).ok).toBe(true);

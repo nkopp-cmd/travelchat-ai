@@ -601,6 +601,7 @@
 .ll-pin-map [data-tone="culture"], .ll-pin-card[data-tone="culture"], .ll-photo-tile[data-tone="culture"], .ll-pin-dock[data-tone="culture"] { --ll-pin-tone: 160 205 255; }
 .ll-pin-map [data-tone="entertainment"], .ll-pin-card[data-tone="entertainment"], .ll-photo-tile[data-tone="entertainment"], .ll-pin-dock[data-tone="entertainment"] { --ll-pin-tone: 250 170 225; }
 .ll-pin-map [data-tone="transport"], .ll-pin-card[data-tone="transport"], .ll-photo-tile[data-tone="transport"], .ll-pin-dock[data-tone="transport"] { --ll-pin-tone: 175 182 204; }
+.ll-pin-map [data-tone="beauty"], .ll-pin-card[data-tone="beauty"], .ll-photo-tile[data-tone="beauty"], .ll-pin-dock[data-tone="beauty"] { --ll-pin-tone: 110 222 232; }
 .ll-pin-map [data-tone="other"], .ll-pin-card[data-tone="other"], .ll-photo-tile[data-tone="other"], .ll-pin-dock[data-tone="other"] { --ll-pin-tone: 210 195 255; }
 
 /* Photo-less spots: a category tile in the pin tone, never a blank grey box. */
