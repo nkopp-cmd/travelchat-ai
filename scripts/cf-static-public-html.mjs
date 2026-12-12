@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import Beasties from "beasties";
 import path from "node:path";
+import postcss from "postcss";
 import { fileURLToPath } from "node:url";
 import { blogSlugs } from "./blog-index.mjs";
 import { deferChunkScripts } from "./cf-defer-scripts.mjs";
@@ -104,10 +105,39 @@ export async function inlineCriticalCss(html, assetsDir) {
 // (cloudflare/opennext/critical-css.ts). Push AL2: the hero photo loaded in 180 ms, but LCP waited on the same three
 // render-blocking sheets as the home page.
 export const SPOT_CRITICAL_CSS_ASSET = "_localley/critical-spot.json";
-// A live spot page (scripts and preloads removed), the template the rules are matched against. Refresh it after a
-// larger spot page redesign: curl a live /spots/<uuid> and strip <script> and preload tags. A missing class only
-// paints unstyled until the async full sheet arrives; it never breaks the page.
+// The first screen of a live spot page (scripts and preloads removed), the template the rules are matched against.
+// Push NX5: only the content down to 1.2 screens (phone and desktop) plus the fixed header, bottom nav and chat button;
+// the async full sheet styles the rest long before anyone scrolls to it. Refresh it after a larger spot page
+// redesign: curl a live /spots/<uuid>, strip <script> and preload tags, save it as scripts/fixtures/spot-full.html and
+// run scripts/fixtures/trim-spot-fixture.mjs. A missing class only paints unstyled until the async full sheet
+// arrives; it never breaks the page.
 export const SPOT_TEMPLATE_FIXTURE = "scripts/fixtures/spot-critical.html";
+
+// Push NX5: rules that cannot paint before the async full sheet arrives stay out of the inline spot CSS.
+// - interaction states (:hover, :focus, :focus-visible, :focus-within, :active): nobody hovers or tabs within the
+//   first second, and the full sheet carries them;
+// - @font-face for non-Latin subsets: a face with a unicode-range downloads only for those characters, and the full
+//   sheet adds them. The Latin face (U+0-FF, minified "U+??") and faces without a range (the size-adjusted local
+//   fallback that keeps text metrics stable) stay.
+const INTERACTION_STATE = /:(?:hover|focus(?:-visible|-within)?|active)\b/;
+const LATIN_RANGE = /U\+(?:\?\?|0+-0*FF)(?![0-9A-F?])/i;
+export function firstPaintRules(css) {
+  if (!css) return css;
+  const root = postcss.parse(css);
+  root.walkRules((rule) => {
+    if (rule.parent?.type === "atrule" && /keyframes$/i.test(rule.parent.name)) return;
+    const kept = rule.selectors.filter((selector) => !INTERACTION_STATE.test(selector));
+    if (!kept.length) rule.remove();
+    else if (kept.length < rule.selectors.length) rule.selectors = kept;
+  });
+  root.walkAtRules("font-face", (face) => {
+    let range = null;
+    face.walkDecls("unicode-range", (decl) => { range = decl.value; });
+    if (range && !LATIN_RANGE.test(range)) face.remove();
+  });
+  root.walkAtRules((atRule) => { if (atRule.nodes && !atRule.nodes.length && atRule.name !== "font-face") atRule.remove(); });
+  return root.toString();
+}
 
 /**
  * Critical CSS for the spot template, one entry per stylesheet of this build. The spot route uses the same sheets as
@@ -128,6 +158,7 @@ export async function spotCriticalCss(homeHtml, templateHtml, assetsDir) {
     const before = new Set(styleTags(page));
     css[href] = styleTags(await inlineCriticalCss(page, assetsDir)).filter((tag) => !before.has(tag))
       .map((tag) => tag.replace(/^<style\b[^>]*>/, "").replace(/<\/style>$/, "")).join("");
+    css[href] = firstPaintRules(css[href]);
     assert.doesNotMatch(css[href], /<\/style/i, "critical CSS would close its <style> tag");
   }
   assert.ok(Object.values(css).some((rules) => rules.length > 0), "no critical CSS for the spot template");
