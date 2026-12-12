@@ -324,6 +324,8 @@ describe("gygSpotLink boat tour for piers and ferry terminals (Push UA3)", () =>
       expect(url.searchParams.get("partner_id")).toBe("AB12CDE");
       expect(link!.url).not.toMatch(/price|\$/);
       expect(gygSpaUrl({ ...spa, city: "Ubud, Bali" }, "AB12CDE")).toContain("q=Ubud+spa+massage");
+      // Push OA3: Seoul passed the Viator re-check (2 Seoul spa products).
+      expect(gygSpaUrl({ ...spa, city: "Seoul" }, "AB12CDE")).toContain("q=Seoul+spa+massage");
     });
 
     it("falls back to the name keyword group when the spot has no subcategories", () => {
@@ -331,7 +333,7 @@ describe("gygSpotLink boat tour for piers and ferry terminals (Push UA3)", () =>
     });
 
     it("gives no link in a city without proven spa products, or without a partner id", () => {
-      expect(gygSpotLink({ ...spa, city: "Seoul" }, "AB12CDE")).toBeNull();
+      expect(gygSpotLink({ ...spa, city: "Tokyo" }, "AB12CDE")).toBeNull();
       expect(gygSpotLink({ ...spa, city: "Bangkok" }, null)).toBeNull();
       expect([...SPA_BOOKABLE_CITIES].every((city) => city === city.toLowerCase())).toBe(true);
     });

@@ -95,9 +95,11 @@ export type GygSpotLinkKind = "spot" | "food" | "night" | "outdoor" | "shopping"
  * Beauty plan B9: cities where a "<city> spa massage" search finds real, bookable spa or massage products that name
  * the city (Viator partner freetext check 2026-12-12, at least 2 such products; evidence in CyberLink
  * claude-work/evidence/localley-beauty/b9/). Other cities get no spa link, so the page never shows an empty search.
+ * Push OA3 (18:10Z re-check, viator-spa-oa3-2026-12-12.json): Seoul now has 2 (Hongdae K-beauty scalp spa), Tokyo
+ * still 1, so Seoul is in and Tokyo stays out.
  */
 export const SPA_BOOKABLE_CITIES: ReadonlySet<string> = new Set([
-    "bangkok", "singapore", "osaka", "kyoto", "hanoi", "ubud, bali", "ubud", "chiang mai", "da nang", "phuket", "siem reap", "hoi an",
+    "bangkok", "singapore", "seoul", "osaka", "kyoto", "hanoi", "ubud, bali", "ubud", "chiang mai", "da nang", "phuket", "siem reap", "hoi an",
 ]);
 
 type SpaSpot = { name?: string | null; category?: string | null; city?: string | null; subcategories?: readonly string[] | null };
