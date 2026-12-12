@@ -102,6 +102,9 @@ export default async function CitySpotsAzPage({ params }: Props) {
           </ul>
         </section>
       )}
+      {/* Push DP1: the A-Z hubs are the pages Google indexes best; they get the same no-JS sign-up as the city hub.
+          Push NV1: the form sat in the last phone screen (y 18048 of 18528); it now comes before the long A-Z list. */}
+      <LocalleySignup source="city-az" city={city.slug} heading={`More ${city.name} picks by email`} className="mt-8" />
       <CitySpotAzList entries={entries} />
       {/* Push EL1: crawl path from the indexed A-Z hubs to the city's Journal posts and the trip templates. */}
       <section aria-labelledby="az-journal" className="mt-10" data-testid="az-journal">
@@ -123,8 +126,6 @@ export default async function CitySpotsAzPage({ params }: Props) {
           </li>
         </ul>
       </section>
-      {/* Push DP1: the A-Z hubs are the pages Google indexes best; they get the same no-JS sign-up as the city hub. */}
-      <LocalleySignup source="city-az" city={city.slug} heading={`More ${city.name} picks by email`} className="mt-10" />
       <p className="mt-10 text-sm">
         <Link prefetch={false} href={hubPath} className="font-semibold text-primary underline-offset-2 hover:underline">← Best-rated spots in {city.name}</Link>
       </p>

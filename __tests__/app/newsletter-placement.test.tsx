@@ -94,6 +94,14 @@ describe("newsletter form placement", () => {
     expect(form).toBeLessThan(page.indexOf("<BookNear"));
   });
 
+  it("/spots/a-z/<city> renders the form once, before the long A-Z list (Push NV1)", () => {
+    const page = readFileSync(path.join(process.cwd(), "app/spots/a-z/[city]/page.tsx"), "utf8");
+    expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="city-az"')]);
+    const form = page.indexOf("<LocalleySignup");
+    expect(form).toBeGreaterThan(page.indexOf("<PageHeader"));
+    expect(form).toBeLessThan(page.indexOf("<CitySpotAzList"));
+  });
+
   it("viral event pages render the form once with source trending-event and the event city (Push DU1)", () => {
     const page = readFileSync(path.join(process.cwd(), "app/trending/[slug]/page.tsx"), "utf8");
     expect(page.match(/<LocalleySignup\b[^>]*>/g)).toEqual([expect.stringContaining('source="trending-event"')]);
