@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { assertStaticPrerender, CRITICAL_CSS_PAGES, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
+import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
 import { HELP_COUNTRIES } from "../lib/help/phrases";
 import { BLOG_POSTS } from "../lib/blog/posts";
 import { NEWSLETTER_STATES } from "../lib/newsletter/states";
@@ -153,5 +153,34 @@ describe("static public HTML assets", () => {
     expect(fixture).toContain('data-testid="spot-gyg-top-link"');
     expect(fixture).not.toMatch(/<style\b|<noscript>|rel="(?:module)?preload"/);
     expect(SPOT_CRITICAL_CSS_ASSET).toBe("_localley/critical-spot.json");
+  });
+
+  it("spot NX5: the template is the first screen only (fixed header, nav and chat button kept, footer gone)", async () => {
+    const fixture = await readFile(path.join(process.cwd(), SPOT_TEMPLATE_FIXTURE), "utf8");
+    const full = await readFile(path.join(process.cwd(), "scripts/fixtures/spot-full.html"), "utf8");
+    expect(full).toContain("<footer");
+    expect(fixture).not.toContain("<footer");
+    expect(fixture.length).toBeLessThan(full.length * 0.6);
+    expect(fixture).toMatch(/<nav\b[^>]*class="[^"]*\bfixed\b/);
+  });
+
+  it("spot NX5: interaction states and non-Latin font faces stay out of the inline CSS", () => {
+    const css = ".a{color:red}.b:hover{color:blue}.c:focus-visible,.d{color:green}.group:hover .e{opacity:1}"
+      + "@media (min-width:640px){.f:hover{color:red}.g{color:red}}@keyframes k{0%{opacity:0}to{opacity:1}}"
+      + "@font-face{font-family:G;src:url(/c.woff2);unicode-range:U+400-45F}"
+      + "@font-face{font-family:G;src:url(/l.woff2);unicode-range:U+??,U+131}"
+      + "@font-face{font-family:G;src:url(/l2.woff2);unicode-range:U+0000-00FF}"
+      + "@font-face{font-family:G Fallback;src:local(Arial);size-adjust:104%}";
+    const out = firstPaintRules(css);
+    expect(out).toContain(".a{color:red}");
+    expect(out).not.toMatch(/hover|focus/);
+    expect(out).toContain(".d{color:green}");
+    expect(out).toContain("@media (min-width:640px){.g{color:red}}");
+    expect(out).toContain("@keyframes k");
+    expect(out).not.toContain("/c.woff2");
+    expect(out).toContain("/l.woff2");
+    expect(out).toContain("/l2.woff2");
+    expect(out).toContain("local(Arial)");
+    expect(firstPaintRules("")).toBe("");
   });
 });
