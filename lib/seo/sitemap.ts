@@ -1,5 +1,6 @@
 import { BLOG_POSTS } from "@/lib/blog/posts";
 import { ENABLED_CITIES } from "@/lib/cities";
+import { beautyLandingPath } from "./category-landing";
 import { HELP_COUNTRIES } from "@/lib/help/phrases";
 import { hubIndexable, sitemapSpotSelection } from "./spot-indexable";
 
@@ -26,12 +27,15 @@ const latest = (dates: (string | undefined)[]) => dates.filter((d): d is string 
  * /credits, /privacy and /terms stay out (Push BK2, diagnosis RC2): Google indexes few Localley URLs, so the sitemap
  * names only money and entry pages; the footer still links the legal pages.
  */
-export function pageEntries(spotRows: readonly SitemapSpotRow[] = [], trending: readonly SitemapTrendingEvent[] = []): SitemapEntry[] {
+export function pageEntries(spotRows: readonly SitemapSpotRow[] = [], trending: readonly SitemapTrendingEvent[] = [],
+  beautyLandings: readonly string[] = []): SitemapEntry[] {
   const newest = (rows: readonly SitemapSpotRow[]) => latest(rows.map((row) => row.lastmod ?? undefined));
   // Push CL4: each indexable hub also lists its A-Z page (same noindex rule as app/spots/a-z/[city]).
   const cities = ENABLED_CITIES.filter((city) => hubIndexable(spotRows, city.name)).flatMap((city) => {
     const lastmod = newest(spotRows.filter((row) => row.hub === city.name));
-    return [{ loc: `${SITE}/spots/city/${city.slug}`, lastmod }, { loc: `${SITE}/spots/a-z/${encodeURIComponent(city.slug)}`, lastmod }];
+    // Plan B7: a city with >= 5 Beauty spots also lists its self-canonical Beauty landing.
+    const beauty = beautyLandings.includes(city.slug) ? [{ loc: `${SITE}${beautyLandingPath(city.slug)}`, lastmod }] : [];
+    return [{ loc: `${SITE}/spots/city/${city.slug}`, lastmod }, { loc: `${SITE}/spots/a-z/${encodeURIComponent(city.slug)}`, lastmod }, ...beauty];
   });
   return [
     { loc: SITE }, { loc: `${SITE}/spots`, lastmod: newest(spotRows) }, ...cities, { loc: `${SITE}/trending` }, ...trendingEntries(trending),

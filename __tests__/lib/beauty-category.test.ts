@@ -112,3 +112,48 @@ describe("intake mapping", () => {
         }
     });
 });
+
+describe("B7 Beauty landing", async () => {
+  const landing = await import("@/lib/seo/category-landing");
+  const { pageEntries } = await import("@/lib/seo/sitemap");
+
+  it("is one URL per city: Beauty, page 1, no other filter", () => {
+    expect(landing.isBeautyLandingRequest({ city: "seoul", category: "Beauty" })).toBe(true);
+    expect(landing.isBeautyLandingRequest({ city: "seoul", category: "Beauty", view: "map", page: "1" })).toBe(true);
+    expect(landing.isBeautyLandingRequest({ category: "Beauty" })).toBe(false);
+    expect(landing.isBeautyLandingRequest({ city: "seoul", category: "Food" })).toBe(false);
+    expect(landing.isBeautyLandingRequest({ city: "seoul", category: "Beauty", page: "2" })).toBe(false);
+    expect(landing.isBeautyLandingRequest({ city: "seoul", category: "Beauty", score: "5" })).toBe(false);
+    expect(landing.beautyLandingPath("seoul")).toBe("/spots/city/seoul?category=Beauty");
+  });
+
+  it("titles Korean cities with K-beauty, others with beauty shops", () => {
+    expect(landing.beautyLandingTitle({ name: "Seoul", countryCode: "KR" })).toBe("Spas, massage & K-beauty shopping in Seoul");
+    expect(landing.beautyLandingTitle({ name: "Bangkok", countryCode: "TH" })).toBe("Spas, massage & beauty shops in Bangkok");
+    expect(landing.countBeautyEntries([{ category: "Beauty" }, { category: "Food" }, { category: "Beauty" }])).toBe(2);
+  });
+
+  it("builds the FAQ only from our rows and never counts clinics", () => {
+    const spots = [
+      { name: "Dragon Hill Spa", category: "Beauty", subcategories: ["Spa & bath"], areaName: "Yongsan" },
+      { name: "Olive Young Myeongdong", category: "Beauty", subcategories: ["Cosmetics"], areaName: "Myeongdong" },
+      { name: "Nail Bar", category: "Beauty", subcategories: [], areaName: "Myeongdong" },
+      { name: "Skin Clinic", category: "Beauty", subcategories: ["Clinics"], areaName: "Gangnam" },
+    ];
+    const faq = landing.beautyLandingFaq("Seoul", 4, spots);
+    expect(faq[0].answer).toBe("4 right now: 1 spas, bathhouses and massage places, 1 hair, nail and beauty salons and 1 cosmetics and beauty shops.");
+    expect(faq[1].answer).toBe("Myeongdong, Gangnam and Yongsan have the most of the spots on this page.");
+    expect(faq.at(-1)?.question).toContain("clinics");
+    // A partial page (more spots than shown) gives the total only; no area data drops the area question.
+    const partial = landing.beautyLandingFaq("Seoul", 9, spots.map((spot) => ({ ...spot, areaName: undefined })));
+    expect(partial.map((item) => item.answer)[0]).toMatch(/^9 right now, from spas/);
+    expect(partial).toHaveLength(2);
+  });
+
+  it("lists a qualified landing in the sitemap next to its hub", () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({ id: `s${i}`, lastmod: "2026-12-01", hub: "Seoul", indexable: true }));
+    const locs = pageEntries(rows, [], ["seoul"]).map((entry) => entry.loc);
+    expect(locs).toContain("https://www.localley.io/spots/city/seoul?category=Beauty");
+    expect(pageEntries(rows, []).map((entry) => entry.loc).some((loc) => loc.includes("category="))).toBe(false);
+  });
+});
