@@ -585,6 +585,7 @@ test("invoices: live USD outside invoices count; test-mode, own owners and other
     { owner_id: "o2", amount_paid: 1900, currency: "usd", livemode: 0, paid_at: sec("2026-10-21T00:00:00Z") },
     { owner_id: "house-owner", amount_paid: 1900, currency: "usd", livemode: 1, paid_at: sec("2026-10-22T00:00:00Z") },
     { owner_id: "o3", amount_paid: 7900, currency: "usd", livemode: 1, paid_at: sec("2026-10-30T00:00:00Z") },
+    { owner_id: "trial", amount_paid: 0, currency: "usd", livemode: 1, paid_at: sec("2026-10-30T00:00:00Z") },
   ];
   assert.deepEqual(invoiceStats(rows, new Set(["house-owner"]), now),
     { invoices: 2, payers: 2, payersPrev: 1, revenue: 88, revenuePrev: 9, repeat: 1, foreign: 0 });
@@ -641,7 +642,7 @@ test("invoices property: revenue = sum of live USD outside invoices in the windo
     }));
     const s = invoiceStats(rows, internal, now);
     const from = now - 30 * 86_400_000;
-    const expect = rows.filter((r) => r.livemode === 1 && r.owner_id !== "own" && r.currency.toLowerCase() === "usd"
+    const expect = rows.filter((r) => r.livemode === 1 && r.amount_paid > 0 && r.owner_id !== "own" && r.currency.toLowerCase() === "usd"
       && r.paid_at * 1000 >= from && r.paid_at * 1000 < now + 86_400_000).reduce((n, r) => n + Math.max(0, r.amount_paid), 0) / 100;
     assert.equal(s.revenue, expect, `run ${run}`);
     assert.ok(s.revenue >= 0 && s.revenuePrev >= 0 && s.repeat <= s.payers);

@@ -425,6 +425,7 @@ export function conciergeStats(rows, now = Date.now(), days = 30) {
 /**
  * Push OD5: Stripe subscription money from D1 billing_invoices (signed webhook rows since OD4, 2026-12-13). Live-mode
  * USD invoices of outside owners only (internal = own auth ids + their legacy owner ids). paid_at is unix seconds.
+ * $0 trial invoices are no payment and never count. Amounts are gross (refunds are not stored).
  * null = table unreadable. foreign = live invoices in another currency (the probe reports USD only).
  */
 export const INVOICES_SINCE = "2026-12-13";
@@ -433,7 +434,7 @@ export function invoiceStats(rows, internal = new Set(), now = Date.now(), days 
   const from = now - days * DAY;
   const prevFrom = now - 2 * days * DAY;
   const at = (r) => Number(r.paid_at) * 1000;
-  const live = rows.filter((r) => Number(r.livemode) === 1 && r.owner_id && !internal.has(r.owner_id) && Number.isFinite(at(r)));
+  const live = rows.filter((r) => Number(r.livemode) === 1 && Number(r.amount_paid) > 0 && r.owner_id && !internal.has(r.owner_id) && Number.isFinite(at(r)));
   const usd = live.filter((r) => String(r.currency).toLowerCase() === "usd");
   const cur = usd.filter((r) => at(r) >= from && at(r) < now + DAY);
   const prev = usd.filter((r) => at(r) >= prevFrom && at(r) < from);
@@ -559,8 +560,8 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
         : `concierge 30d (D1 reservation_requests, USD 15 Seoul table booking, own addresses excluded): paid ${cs.payers} payers USD ${cs.revenue}, `
           + `confirmed ${cs.confirmed}, refunded ${cs.refunded}, unpaid requests ${cs.pending}; prev 30d paid ${cs.payersPrev} USD ${cs.revenuePrev}; `)
       + (inv === undefined ? "" : inv === null ? "subscription invoices (D1 billing_invoices): unreadable; "
-        : `subscription invoices 30d (D1 billing_invoices, live USD, own owners excluded): ${inv.invoices} paid by ${inv.payers} payers USD ${inv.revenue}; prev 30d ${inv.payersPrev} payers USD ${inv.revenuePrev}${inv.foreign ? `; ${inv.foreign} live non-USD invoices (revenue null)` : ""}; `)
-      + `revenue = concierge + subscription invoices; invoice history since ${INVOICES_SINCE}, so revenue_30d is null while a subscription payer exists before 2027-01-12, and prev/repeat/paying_prev are null before 2027-02-11; `
+        : `subscription invoices 30d (D1 billing_invoices, live USD > 0, own owners excluded, gross before refunds): ${inv.invoices} paid by ${inv.payers} payers USD ${inv.revenue}; prev 30d ${inv.payersPrev} payers USD ${inv.revenuePrev}${inv.foreign ? `; ${inv.foreign} live non-USD invoices (revenue null)` : ""}; `)
+      + `revenue = concierge + subscription invoices (gross, before refunds); invoice history since ${INVOICES_SINCE}, so revenue_30d is null while a subscription payer exists before 2027-01-12, and prev/repeat/paying_prev are null before 2027-02-11; `
       + `proprietary = ${events ? `${events.length} viral events + ${places} resolved places` : "viral archive missing"} + ${ranked} weekly rankings; `
       + `UGC-first sign-ups 30d (first post within 60 min of account creation): ${ugcFirstSignups(customers, ugc, from30, now + DAY)}; `
       + `ugc = questions/answers/reviews/tips/social submissions/spot-room messages; owned_audience = ${audience
