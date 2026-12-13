@@ -1,6 +1,10 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import Stripe from "stripe";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { D1Sqlite } from "../helpers/d1-sqlite";
 
 // Push CK4: the first payment must turn into Pro/Premium access with no manual fix.
 // Real Stripe signature check (no mock of lib/stripe), an in-memory subscriptions table with Postgres upsert
@@ -105,3 +109,34 @@ describe("signed Stripe webhook -> paid access (Push CK4)", () => {
     expect(m.rows).toHaveLength(0); expect(m.funnel).not.toHaveBeenCalled(); expect(m.mail).not.toHaveBeenCalled();
   });
 });
+
+describe("signed invoice.paid -> billing_invoices revenue row (Push OD4)", () => {
+  const ctx = Symbol.for("__cloudflare-context__");
+  const invoice = { id: "in_ck4", object: "invoice", status: "paid", amount_paid: 900, currency: "usd", livemode: true,
+    status_transitions: { paid_at: 1770000100 }, created: 1770000000, customer: "cus_ck4", subscription: "sub_ck4" };
+  afterEach(() => { delete (globalThis as Record<symbol, unknown>)[ctx]; });
+
+  it("writes one row for invoice.paid + invoice.payment_succeeded + a replay, after the subscription write", async () => {
+    const d1 = new D1Sqlite();
+    d1.sqlite.exec(readFileSync(path.resolve(__dirname, "../../migrations/app-preview/0054_billing_invoices.sql"), "utf8"));
+    (globalThis as Record<symbol, unknown>)[ctx] = { env: { APP_DB: d1 } };
+    retrieve.mockResolvedValue(subscription("price_pro_ck4"));
+    expect((await send(payload("evt_1", "checkout.session.completed", checkout))).status).toBe(200);
+    for (const [id, type] of [["evt_3", "invoice.paid"], ["evt_4", "invoice.payment_succeeded"], ["evt_3", "invoice.paid"]])
+      expect((await send(payload(id, type, invoice))).status).toBe(200);
+    expect(d1.sqlite.prepare("SELECT id, owner_id, subscription_id, amount_paid, currency, livemode, paid_at FROM billing_invoices").all())
+      .toEqual([{ id: "in_ck4", owner_id: "user_ck4", subscription_id: "sub_ck4", amount_paid: 900, currency: "usd", livemode: 1, paid_at: 1770000100 }]);
+    expect(row()).toMatchObject({ clerk_user_id: "user_ck4", status: "active" });
+  });
+
+  it("still answers 200 and keeps access when the revenue table is missing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    (globalThis as Record<symbol, unknown>)[ctx] = { env: { APP_DB: new D1Sqlite() } };
+    retrieve.mockResolvedValue(subscription("price_pro_ck4"));
+    expect((await send(payload("evt_1", "checkout.session.completed", checkout))).status).toBe(200);
+    expect((await send(payload("evt_3", "invoice.paid", invoice))).status).toBe(200);
+    expect(row()).toMatchObject({ clerk_user_id: "user_ck4", status: "active" });
+    log.mockRestore();
+  });
+});
+

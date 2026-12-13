@@ -2,6 +2,7 @@ import { recordCheckoutPaid } from "@/lib/spot-event-store";
 import { handleConciergeCheckout, isConciergeSession } from "@/lib/concierge/webhook";
 import { checkoutSessionCountsAsPaid } from "@/lib/checkout-paid";
 import { checkoutPaidSource } from "@/lib/checkout-source";
+import { invoiceDb, paidInvoiceRow, recordPaidInvoice } from "@/lib/billing/invoices";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import Stripe from "stripe";
@@ -333,6 +334,9 @@ async function handlePaymentSucceeded(
     }).eq("clerk_user_id", clerkUserId).eq("stripe_subscription_id", subscriptionId);
 
     if (writeError) throw new Error("Invoice subscription write failed");
+
+    // Push OD4: revenue record for the business probe; logs on failure, never fails the webhook.
+    await recordPaidInvoice(invoiceDb(), paidInvoiceRow(invoice, clerkUserId, subscriptionId));
 
     // Invalidate user tier cache
     invalidateUserCache(clerkUserId, "user-tier");
