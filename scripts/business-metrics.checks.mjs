@@ -1,7 +1,6 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import fc from "fast-check";
 import { conciergeStats, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
@@ -555,19 +554,24 @@ test("concierge: paid outside rows count, own, refunded and unpaid never do", ()
 });
 
 test("concierge property: revenue = sum of outside paid/confirmed rows in the window, never negative", () => {
-  const row = fc.record({
-    email: fc.constantFrom("a@example.com", "b@example.com", "team@localley.io", "x@brenkogroup.com"),
-    status: fc.constantFrom("pending_payment", "paid", "confirmed", "refunded"),
-    amount_cents: fc.integer({ min: -100, max: 5000 }),
-    paid_at: fc.option(fc.integer({ min: now / 1000 - 70 * 86400, max: now / 1000 + 2 * 86400 }), { nil: null }),
-  });
-  fc.assert(fc.property(fc.array(row, { maxLength: 30 }), (rows) => {
+  // Seeded generator, no dependency: this CI step runs before npm install (fast-check is not loadable there).
+  let seed = 0x9e3779b9;
+  const rnd = () => ((seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 2 ** 32);
+  const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
+  const int = (min, max) => min + Math.floor(rnd() * (max - min + 1));
+  for (let run = 0; run < 300; run++) {
+    const rows = Array.from({ length: int(0, 30) }, () => ({
+      email: pick(["a@example.com", "b@example.com", "team@localley.io", "x@brenkogroup.com"]),
+      status: pick(["pending_payment", "paid", "confirmed", "refunded"]),
+      amount_cents: int(-100, 5000),
+      paid_at: rnd() < 0.2 ? null : int(now / 1000 - 70 * 86400, now / 1000 + 2 * 86400),
+    }));
     const s = conciergeStats(rows, now);
     const from = now - 30 * 86_400_000;
     const expect = rows.filter((r) => !isInternal(r.email) && (r.status === "paid" || r.status === "confirmed") && r.paid_at !== null
       && r.paid_at * 1000 >= from && r.paid_at * 1000 < now + 86_400_000).reduce((n, r) => n + Math.max(0, r.amount_cents), 0) / 100;
-    assert.equal(s.revenue, expect);
+    assert.equal(s.revenue, expect, `run ${run}`);
     assert.ok(s.revenue >= 0 && s.revenuePrev >= 0);
     assert.ok(s.payers <= rows.length && s.repeat <= s.payers);
-  }), { numRuns: 300 });
+  }
 });
