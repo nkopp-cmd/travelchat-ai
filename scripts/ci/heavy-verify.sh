@@ -505,6 +505,7 @@ VITEST_FILES=(
   __tests__/lib/concierge-request.property.test.ts
   __tests__/lib/concierge-store.test.ts
   __tests__/lib/billing-invoices.test.ts
+  __tests__/lib/billing-reconcile.test.ts
   __tests__/api/newsletter-routes.test.ts
   __tests__/api/auth-get-session-anonymous.test.ts
   __tests__/scripts/cpu-per-route.test.ts
@@ -1226,6 +1227,8 @@ ESLINT_FILES=(
   __tests__/lib/concierge-request.property.test.ts
   __tests__/lib/concierge-store.test.ts
   __tests__/lib/billing-invoices.test.ts
+  __tests__/lib/billing-reconcile.test.ts
+  app/api/cron/billing-reconcile/route.ts
   app/api/concierge/request/route.ts
   app/api/concierge/sweep/route.ts
   app/api/concierge/admin/route.ts

@@ -116,6 +116,8 @@ on:
       - '__tests__/lib/concierge-request.property.test.ts'
       - '__tests__/lib/concierge-store.test.ts'
       - '__tests__/lib/billing-invoices.test.ts'
+      - '__tests__/lib/billing-reconcile.test.ts'
+      - 'app/api/cron/billing-reconcile/**'
       - 'scripts/concierge-tick.mjs'
       - '__tests__/lib/spot-live-community-schema.test.ts'
       - '__tests__/api/newsletter-routes.test.ts'

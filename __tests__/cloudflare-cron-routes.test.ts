@@ -48,7 +48,11 @@ describe("runScheduledRoute", () => {
       method: "GET",
       headers: { Authorization: "Bearer s3cret", "User-Agent": "cloudflare-cron/1.0" },
     });
-    expect(self.fetch).toHaveBeenCalledTimes(2);
+    expect(self.fetch).toHaveBeenCalledWith("https://localley.internal/api/cron/billing-reconcile", {
+      method: "GET",
+      headers: { Authorization: "Bearer s3cret", "User-Agent": "cloudflare-cron/1.0" },
+    });
+    expect(self.fetch).toHaveBeenCalledTimes(3);
     log.mockRestore();
   });
 
@@ -59,7 +63,7 @@ describe("runScheduledRoute", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await expect(runScheduledRoute({ cron: "0 3 * * *", scheduledTime: 0 },
       { CRON_SECRET: "s", WORKER_SELF_REFERENCE: self })).rejects.toThrow("cleanup-stories failed");
-    expect(self.fetch).toHaveBeenCalledTimes(2);
+    expect(self.fetch).toHaveBeenCalledTimes(3);
     expect(self.fetch.mock.calls[1][0]).toContain("mode=collect");
     error.mockRestore(); log.mockRestore();
   });
