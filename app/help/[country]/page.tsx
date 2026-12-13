@@ -11,6 +11,7 @@ import { HELP_COUNTRIES, helpCountry, helpPhrases, type HelpCountry } from "@/li
 import { helpCountryPosts } from "@/lib/blog/posts";
 import { HelpJournalLinks } from "@/components/help/journal-links";
 import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
+import { ConciergeLine } from "@/components/concierge/concierge-cta";
 
 // Static per country: the cards open with CSS :target only (no client JS), so they keep working without signal.
 export const dynamic = "force-static";
@@ -72,6 +73,8 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
       </Link>
       {/* Push PZ2: the guide's only booking step was the end box. Server HTML, src help-top. */}
       <PostToursInline city={country.name} source="help-top" />
+      {/* Push OD3: Korea guide links the Seoul table booking. Server HTML. */}
+      {country.slug === "korea" ? <ConciergeLine source="help" /> : null}
       {/* Push NV2: the form sat in the last phone screen (y 5705 of 6029); it now follows the first phrase group. */}
       {groups.map((group, index) => [
         <section key={group.id} aria-labelledby={`h-${group.id}`} className="mt-8">

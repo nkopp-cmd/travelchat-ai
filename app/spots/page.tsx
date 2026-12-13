@@ -49,6 +49,7 @@ import { socialSpotSubmissionsAvailable } from "@/lib/social-submissions-availab
 import { CityTourCards } from "@/components/booking/bookable-card";
 import { BookNear } from "@/components/booking/book-near";
 import { resolveViatorDestinationId, viatorClient } from "@/lib/viator";
+import { ConciergeLine } from "@/components/concierge/concierge-cta";
 
 // City hubs (/spots/city/<slug>, Push FF1) are sitemap URLs: their canonical is the hub path; other filters fold to it.
 function spotsHub(params: SpotsFilterParams) {
@@ -294,6 +295,8 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                             {/* Push PX3: the hub's only booking step sat 9-22 phone screens down (Busan had none). Server HTML. */}
                             {/* Push OC2: a Seoul/Tokyo Beauty landing gets the "beauty tour" search instead (own probe bucket). */}
                             {hub.city ? <PostToursInline city={hub.city.name} source={landing && BEAUTY_TOUR_CITIES.has(hub.city.slug) ? "beauty-top" : "city-top"} /> : null}
+                            {/* Push OD3: the USD 15 concierge had no link from the Seoul hub. Server HTML. */}
+                            {hub.city?.slug === "seoul" && !landing ? <ConciergeLine source="hub" /> : null}
                             {socialSpotSubmissionsAvailable() && (
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     <Button asChild variant="secondary">
