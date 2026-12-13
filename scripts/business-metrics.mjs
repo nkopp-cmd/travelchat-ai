@@ -247,7 +247,8 @@ export function externalArrivalsNote(rows) {
  * split by referrer: "site" = came from a localley.io page, "out" = another site, "direct" = no referrer (typed links,
  * bookmarks and our own browser checks). Dev and preview hosts are left out. checkout_start (funnel) is the next step. */
 // /pricing/upgrade is the planner limit notice (lib/pricing-checkout.ts PLANNER_UPGRADE_PATH): free accounts that hit the monthly trip cap (QK4).
-export const MONEY_PAGES = ["/pricing", "/pricing/upgrade", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter"];
+// Push OD2: /seoul/reservations is the paid USD 15 concierge (CN1).
+export const MONEY_PAGES = ["/pricing", "/pricing/upgrade", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter", "/seoul/reservations"];
 export function moneyPagesNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
   if (!rows.length) return "unknown (RUM empty)";
@@ -391,7 +392,37 @@ export function ugcFirstSignups(customers, ugc, from, to, windowMs = 60 * 60 * 1
   return n;
 }
 
-export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined }, now = Date.now()) {
+/**
+ * Push OD2: the paid Seoul table-booking concierge (D1 reservation_requests, CN1, live since 2026-12-10). Its USD 15
+ * payments are a paid path of their own, so they count as payers and revenue; a confirmed booking is the in-person
+ * service in Seoul. Times are unix seconds. Own addresses and refunded rows never count. null = table unreadable.
+ */
+export function conciergeStats(rows, now = Date.now(), days = 30) {
+  if (!Array.isArray(rows)) return null;
+  const to = now + DAY;
+  const win = (sec, from) => Number.isFinite(Number(sec)) && sec !== null && within(Number(sec) * 1000, from, to);
+  const from = now - days * DAY;
+  const prevFrom = now - 2 * days * DAY;
+  const outside = rows.filter((r) => !isInternal(r.email));
+  const isPaid = (r) => r.status === "paid" || r.status === "confirmed";
+  const paid = outside.filter((r) => isPaid(r) && win(r.paid_at, from));
+  const paidPrev = outside.filter((r) => isPaid(r) && r.paid_at !== null && Number(r.paid_at) * 1000 >= prevFrom && Number(r.paid_at) * 1000 < from);
+  const cents = (list) => list.reduce((n, r) => n + Math.max(0, Number(r.amount_cents) || 0), 0);
+  const payers = new Set(paid.map((r) => String(r.email).toLowerCase()));
+  const payersPrev = new Set(paidPrev.map((r) => String(r.email).toLowerCase()));
+  return {
+    payers: payers.size,
+    payersPrev: payersPrev.size,
+    revenue: cents(paid) / 100,
+    revenuePrev: cents(paidPrev) / 100,
+    repeat: [...payers].filter((e) => payersPrev.has(e)).length,
+    confirmed: outside.filter((r) => r.status === "confirmed" && win(r.confirmed_at, from)).length,
+    refunded: outside.filter((r) => r.status === "refunded" && win(r.refunded_at, from)).length,
+    pending: outside.filter((r) => r.status === "pending_payment" && win(r.created_at, from)).length,
+  };
+}
+
+export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined, concierge = undefined }, now = Date.now()) {
   const from30 = now - 30 * DAY;
   const internal = new Set(users.filter((u) => isInternal(u.email)).map((u) => u.id));
   for (const l of links) if (internal.has(l.authUserId)) internal.add(l.ownerId); // legacy rows carry the owner id
@@ -438,12 +469,16 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     return `${total}${total ? ` (${Object.keys(counts).sort().map((k) => `${k} ${counts[k]}`).join(", ")})` : ""}`;
   };
+  // Push OD2: concierge money is exact; subscription money is not stored (no invoice history), so revenue stays null
+  // once a subscription payer exists, and prev/repeat stay null because subscription history is unknown.
+  const cs = concierge === undefined ? undefined : conciergeStats(concierge, now);
+  const subPayers = new Set(paying.map((s) => s.authUserId)).size;
   return {
     app: "Localley",
     currency: "usd",
-    paying_30d: new Set(paying.map((s) => s.authUserId)).size,
+    paying_30d: subPayers + (cs?.payers ?? 0),
     paying_prev_30d: null,
-    revenue_30d: null,
+    revenue_30d: cs && subPayers === 0 ? cs.revenue : null,
     revenue_prev_30d: null,
     repeat_payers_30d: null,
     active_30d: active.size,
@@ -452,7 +487,7 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
     proprietary_rows_30d: events ? events.length + places + ranked : null,
     ugc_30d: recent(ugc.filter((r) => r.uid && !internal.has(r.uid)), "at").length,
     owned_audience: audience ? audience.confirmed : null,
-    in_person_30d: null,
+    in_person_30d: cs ? cs.confirmed : null,
     notes: `paying = active/past_due Pro/Premium Stripe subscriptions now (D1 legacy_subscriptions, own accounts excluded); `
       + `browser funnel steps counted from ${funnelSince} (collector skips own checks since ${FUNNEL_REAL_SINCE}); `
       + `checkout_paid funnel events 30d: ${bySource("checkout_paid", "stripe")}; `
@@ -485,11 +520,15 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (clicks === undefined ? "" : `gyg go clicks 30d (D1 affiliate_clicks, stored since 2026-12-05): ${gygGoD1Note(clicks, internal, now)}; `)
       // Push UA2: lib/booking/gyg rules over the visible D1 spots (stations, stops and piers stay without one).
       + (bookingGaps === undefined ? "" : `spot pages without a booking step (D1 visible spots, lib/booking/gyg rules): ${bookingGapsNote(bookingGaps)}; `)
-      + `revenue/prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
+      + (cs === undefined ? "" : cs === null ? "concierge (D1 reservation_requests): unreadable; "
+        : `concierge 30d (D1 reservation_requests, USD 15 Seoul table booking, own addresses excluded): paid ${cs.payers} payers USD ${cs.revenue}, `
+          + `confirmed ${cs.confirmed}, refunded ${cs.refunded}, unpaid requests ${cs.pending}; prev 30d paid ${cs.payersPrev} USD ${cs.revenuePrev}; `)
+      + `revenue_30d = concierge only, null once a Stripe subscription payer exists; prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
       + `proprietary = ${events ? `${events.length} viral events + ${places} resolved places` : "viral archive missing"} + ${ranked} weekly rankings; `
       + `UGC-first sign-ups 30d (first post within 60 min of account creation): ${ugcFirstSignups(customers, ugc, from30, now + DAY)}; `
       + `ugc = questions/answers/reviews/tips/social submissions/spot-room messages; owned_audience = ${audience
-        ? `confirmed Localley newsletter subscribers, own addresses excluded (${audience.signups30} signups 30d${audience.signups30 ? ` by source: ${audienceBySource()}` : ""})` : "null: newsletter table unreadable"}; in_person null: no in-person service`,
+        ? `confirmed Localley newsletter subscribers, own addresses excluded (${audience.signups30} signups 30d${audience.signups30 ? ` by source: ${audienceBySource()}` : ""})` : "null: newsletter table unreadable"}; `
+      + `in_person = ${cs ? "concierge bookings confirmed in 30d (a table held for the guest in Seoul)" : "null: concierge table unreadable"}`,
   };
 }
 
@@ -616,7 +655,7 @@ async function bookingGapCounts(auth) {
 async function main() {
   const auth = token();
   const lastDay = (table) => select(AUTH_DB, `SELECT max(day) AS day FROM ${table}`, auth).then((r) => r[0]?.day ?? null, () => null);
-  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps] = await Promise.all([
+  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge] = await Promise.all([
     select(AUTH_DB, "SELECT id, email, createdAt FROM user", auth),
     select(AUTH_DB, "SELECT userId, updatedAt FROM session WHERE updatedAt >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth),
     select(AUTH_DB, "SELECT day, step, source, count FROM funnel_events_daily WHERE step IN ('checkout_paid', 'checkout_start', 'plan_requested', 'planner_start', 'trip_generated')", auth),
@@ -631,11 +670,12 @@ async function main() {
     select(APP_DB, "SELECT partner, tracking_id, event_type, clerk_user_id, created_at FROM affiliate_clicks WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth).catch(() => null),
     logEvents(auth, "/go/gyg", Date.now()),
     bookingGapCounts(auth),
+    select(APP_DB, "SELECT email, status, amount_cents, created_at, paid_at, confirmed_at, refunded_at FROM reservation_requests", auth).catch(() => null),
   ]);
   const viral = existsSync(VIRAL_STATE) ? JSON.parse(readFileSync(VIRAL_STATE, "utf8")) : null;
   let indexStatus = null;
   try { indexStatus = JSON.parse(readFileSync(INDEX_STATE, "utf8")); } catch { /* no run yet: the note says unknown */ }
-  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps }))}\n`);
+  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge }))}\n`);
 }
 
 // realpath: the probe also runs through symlinked checkouts, where argv[1] is not the resolved module path.

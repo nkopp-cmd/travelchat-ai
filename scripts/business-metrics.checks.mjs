@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
+import { conciergeStats, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -520,7 +520,58 @@ test("QK1: money page loads 7d split by referrer (site, out, direct); dev hosts,
     row("/pricing/upgrade?limit=itineraries&resets=2026-12-01", "localley.io", 3), row("/pricing/upgrade", "", 1),
   ];
   assert.equal(moneyPagesNote(rows), "/pricing 8 (site 5, out 2, direct 1), /pricing/upgrade 4 (site 3, out 0, direct 1), /sign-up 6 (site 5, out 1, direct 0), "
-    + "/sign-in 2 (site 0, out 0, direct 2), /itineraries/preview 1 (site 1, out 0, direct 0), /newsletter 1 (site 0, out 1, direct 0)");
+    + "/sign-in 2 (site 0, out 0, direct 2), /itineraries/preview 1 (site 1, out 0, direct 0), /newsletter 1 (site 0, out 1, direct 0), /seoul/reservations 0 (site 0, out 0, direct 0)");
   assert.equal(moneyPagesNote([]), "unknown (RUM empty)");
   assert.equal(moneyPagesNote(null), "unknown");
+});
+
+// Push OD2: the paid Seoul concierge counts as payers, revenue and in-person service.
+test("concierge: paid outside rows count, own, refunded and unpaid never do", () => {
+  const sec = (iso) => Date.parse(iso) / 1000;
+  const rows = [
+    { email: "guest@example.com", status: "confirmed", amount_cents: 1500, created_at: sec("2026-10-28T00:00:00Z"), paid_at: sec("2026-10-28T01:00:00Z"), confirmed_at: sec("2026-10-29T00:00:00Z") },
+    { email: "Guest@example.com", status: "paid", amount_cents: 1500, created_at: sec("2026-10-30T00:00:00Z"), paid_at: sec("2026-10-30T01:00:00Z") },
+    { email: "other@example.com", status: "refunded", amount_cents: 1500, created_at: sec("2026-10-25T00:00:00Z"), paid_at: sec("2026-10-25T01:00:00Z"), refunded_at: sec("2026-10-27T00:00:00Z") },
+    { email: "late@example.com", status: "pending_payment", amount_cents: 1500, created_at: sec("2026-10-31T00:00:00Z"), paid_at: null },
+    { email: "team@localley.io", status: "paid", amount_cents: 1500, created_at: sec("2026-10-31T00:00:00Z"), paid_at: sec("2026-10-31T01:00:00Z") },
+    { email: "guest@example.com", status: "confirmed", amount_cents: 1500, created_at: sec("2026-09-20T00:00:00Z"), paid_at: sec("2026-09-20T01:00:00Z"), confirmed_at: sec("2026-09-21T00:00:00Z") },
+  ];
+  assert.deepEqual(conciergeStats(rows, now), { payers: 1, payersPrev: 1, revenue: 30, revenuePrev: 15, repeat: 1, confirmed: 1, refunded: 1, pending: 1 });
+  assert.equal(conciergeStats(null, now), null);
+  const out = summarize({ users, sessions: [], subscriptions: [], funnel: [], concierge: rows }, now);
+  assert.equal(out.paying_30d, 1);
+  assert.equal(out.revenue_30d, 30);
+  assert.equal(out.in_person_30d, 1);
+  assert.match(out.notes, /concierge 30d .*paid 1 payers USD 30, confirmed 1, refunded 1, unpaid requests 1/);
+  // A subscription payer makes revenue unknown (no invoice history), but still counts as a payer.
+  const both = summarize({ users, sessions: [], subscriptions: [{ authUserId: "u1", tier: "pro", status: "active", stripeSubscriptionId: "sub_1" }], funnel: [], concierge: rows }, now);
+  assert.equal(both.paying_30d, 2);
+  assert.equal(both.revenue_30d, null);
+  // Unreadable table: unknown, never zero.
+  const none = summarize({ users, sessions: [], subscriptions: [], funnel: [], concierge: null }, now);
+  assert.equal(none.revenue_30d, null);
+  assert.equal(none.in_person_30d, null);
+});
+
+test("concierge property: revenue = sum of outside paid/confirmed rows in the window, never negative", () => {
+  // Seeded generator, no dependency: this CI step runs before npm install (fast-check is not loadable there).
+  let seed = 0x9e3779b9;
+  const rnd = () => ((seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 2 ** 32);
+  const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
+  const int = (min, max) => min + Math.floor(rnd() * (max - min + 1));
+  for (let run = 0; run < 300; run++) {
+    const rows = Array.from({ length: int(0, 30) }, () => ({
+      email: pick(["a@example.com", "b@example.com", "team@localley.io", "x@brenkogroup.com"]),
+      status: pick(["pending_payment", "paid", "confirmed", "refunded"]),
+      amount_cents: int(-100, 5000),
+      paid_at: rnd() < 0.2 ? null : int(now / 1000 - 70 * 86400, now / 1000 + 2 * 86400),
+    }));
+    const s = conciergeStats(rows, now);
+    const from = now - 30 * 86_400_000;
+    const expect = rows.filter((r) => !isInternal(r.email) && (r.status === "paid" || r.status === "confirmed") && r.paid_at !== null
+      && r.paid_at * 1000 >= from && r.paid_at * 1000 < now + 86_400_000).reduce((n, r) => n + Math.max(0, r.amount_cents), 0) / 100;
+    assert.equal(s.revenue, expect, `run ${run}`);
+    assert.ok(s.revenue >= 0 && s.revenuePrev >= 0);
+    assert.ok(s.payers <= rows.length && s.repeat <= s.payers);
+  }
 });
