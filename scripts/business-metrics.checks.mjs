@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { conciergeStats, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
+import { conciergeStats, invoiceStats, INVOICES_SINCE, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -573,5 +573,77 @@ test("concierge property: revenue = sum of outside paid/confirmed rows in the wi
     assert.equal(s.revenue, expect, `run ${run}`);
     assert.ok(s.revenue >= 0 && s.revenuePrev >= 0);
     assert.ok(s.payers <= rows.length && s.repeat <= s.payers);
+  }
+});
+
+// Push OD5: subscription money from D1 billing_invoices (live USD, outside owners) joins the concierge money.
+test("invoices: live USD outside invoices count; test-mode, own owners and other currencies never do", () => {
+  const sec = (iso) => Date.parse(iso) / 1000;
+  const rows = [
+    { owner_id: "o1", amount_paid: 900, currency: "usd", livemode: 1, paid_at: sec("2026-10-20T00:00:00Z") },
+    { owner_id: "o1", amount_paid: 900, currency: "usd", livemode: 1, paid_at: sec("2026-09-20T00:00:00Z") },
+    { owner_id: "o2", amount_paid: 1900, currency: "usd", livemode: 0, paid_at: sec("2026-10-21T00:00:00Z") },
+    { owner_id: "house-owner", amount_paid: 1900, currency: "usd", livemode: 1, paid_at: sec("2026-10-22T00:00:00Z") },
+    { owner_id: "o3", amount_paid: 7900, currency: "usd", livemode: 1, paid_at: sec("2026-10-30T00:00:00Z") },
+  ];
+  assert.deepEqual(invoiceStats(rows, new Set(["house-owner"]), now),
+    { invoices: 2, payers: 2, payersPrev: 1, revenue: 88, revenuePrev: 9, repeat: 1, foreign: 0 });
+  assert.equal(invoiceStats(null, new Set(), now), null);
+  assert.equal(invoiceStats([{ ...rows[0], currency: "eur" }], new Set(), now).foreign, 1);
+  assert.equal(INVOICES_SINCE, "2026-12-13");
+});
+
+test("invoices in summarize: exact only when the invoice history covers the window", () => {
+  const sec = (ms) => ms / 1000;
+  const sub = [{ authUserId: "u1", tier: "pro", status: "active", stripeSubscriptionId: "sub_1" }];
+  const links = [{ authUserId: "house", ownerId: "house-owner" }];
+  // 2027-03-01: both windows start after INVOICES_SINCE, so revenue, prev, repeat and paying_prev are exact.
+  const t = Date.parse("2027-03-01T12:00:00Z");
+  const day = 86_400_000;
+  const inv = [
+    { owner_id: "o1", amount_paid: 900, currency: "usd", livemode: 1, paid_at: sec(t - 5 * day) },
+    { owner_id: "o1", amount_paid: 900, currency: "usd", livemode: 1, paid_at: sec(t - 35 * day) },
+    { owner_id: "house-owner", amount_paid: 1900, currency: "usd", livemode: 1, paid_at: sec(t - 5 * day) },
+  ];
+  const conc = [{ email: "guest@example.com", status: "paid", amount_cents: 1500, created_at: sec(t - 2 * day), paid_at: sec(t - 2 * day) }];
+  const out = summarize({ users, sessions: [], subscriptions: sub, funnel: [], links, concierge: conc, invoices: inv }, t);
+  assert.equal(out.revenue_30d, 24);
+  assert.equal(out.revenue_prev_30d, 9);
+  assert.equal(out.repeat_payers_30d, 1);
+  assert.equal(out.paying_prev_30d, 1);
+  assert.match(out.notes, /subscription invoices 30d .*1 paid by 1 payers USD 9; prev 30d 1 payers USD 9/);
+  // 2026-12-20: history is 7 days old. A subscription payer exists, so revenue is unknown, not concierge-only.
+  const early = Date.parse("2026-12-20T12:00:00Z");
+  const e = summarize({ users, sessions: [], subscriptions: sub, funnel: [], concierge: [], invoices: [] }, early);
+  assert.equal(e.revenue_30d, null);
+  assert.equal(e.revenue_prev_30d, null);
+  assert.equal(e.repeat_payers_30d, null);
+  // No subscription payer: concierge + invoices are the whole money, exact now; prev still unknown.
+  const solo = summarize({ users, sessions: [], subscriptions: [], funnel: [], concierge: conc.map((r) => ({ ...r, paid_at: sec(early - day) })), invoices: [] }, early);
+  assert.equal(solo.revenue_30d, 15);
+  assert.equal(solo.revenue_prev_30d, null);
+  // Unreadable invoice table or a foreign currency: unknown, never a partial sum.
+  assert.equal(summarize({ users, sessions: [], subscriptions: [], funnel: [], concierge: [], invoices: null }, t).revenue_30d, null);
+  const eur = [{ owner_id: "o9", amount_paid: 900, currency: "eur", livemode: 1, paid_at: sec(t - day) }];
+  assert.equal(summarize({ users, sessions: [], subscriptions: [], funnel: [], concierge: [], invoices: eur }, t).revenue_30d, null);
+});
+
+test("invoices property: revenue = sum of live USD outside invoices in the window, never negative", () => {
+  let seed = 0x1234567;
+  const rnd = () => ((seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 2 ** 32);
+  const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
+  const int = (min, max) => min + Math.floor(rnd() * (max - min + 1));
+  const internal = new Set(["own"]);
+  for (let run = 0; run < 300; run++) {
+    const rows = Array.from({ length: int(0, 30) }, () => ({
+      owner_id: pick(["a", "b", "c", "own"]), amount_paid: int(-100, 20000), currency: pick(["usd", "usd", "USD", "eur"]),
+      livemode: pick([0, 1, 1]), paid_at: int(now / 1000 - 70 * 86400, now / 1000 + 2 * 86400),
+    }));
+    const s = invoiceStats(rows, internal, now);
+    const from = now - 30 * 86_400_000;
+    const expect = rows.filter((r) => r.livemode === 1 && r.owner_id !== "own" && r.currency.toLowerCase() === "usd"
+      && r.paid_at * 1000 >= from && r.paid_at * 1000 < now + 86_400_000).reduce((n, r) => n + Math.max(0, r.amount_paid), 0) / 100;
+    assert.equal(s.revenue, expect, `run ${run}`);
+    assert.ok(s.revenue >= 0 && s.revenuePrev >= 0 && s.repeat <= s.payers);
   }
 });
