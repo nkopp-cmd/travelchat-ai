@@ -422,7 +422,37 @@ export function conciergeStats(rows, now = Date.now(), days = 30) {
   };
 }
 
-export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined, concierge = undefined }, now = Date.now()) {
+/**
+ * Push OD5: Stripe subscription money from D1 billing_invoices (signed webhook rows since OD4, 2026-12-13). Live-mode
+ * USD invoices of outside owners only (internal = own auth ids + their legacy owner ids). paid_at is unix seconds.
+ * $0 trial invoices are no payment and never count. Amounts are gross (refunds are not stored).
+ * null = table unreadable. foreign = live invoices in another currency (the probe reports USD only).
+ */
+export const INVOICES_SINCE = "2026-12-13";
+export function invoiceStats(rows, internal = new Set(), now = Date.now(), days = 30) {
+  if (!Array.isArray(rows)) return null;
+  const from = now - days * DAY;
+  const prevFrom = now - 2 * days * DAY;
+  const at = (r) => Number(r.paid_at) * 1000;
+  const live = rows.filter((r) => Number(r.livemode) === 1 && Number(r.amount_paid) > 0 && r.owner_id && !internal.has(r.owner_id) && Number.isFinite(at(r)));
+  const usd = live.filter((r) => String(r.currency).toLowerCase() === "usd");
+  const cur = usd.filter((r) => at(r) >= from && at(r) < now + DAY);
+  const prev = usd.filter((r) => at(r) >= prevFrom && at(r) < from);
+  const cents = (list) => list.reduce((n, r) => n + Math.max(0, Number(r.amount_paid) || 0), 0);
+  const payers = new Set(cur.map((r) => r.owner_id));
+  const payersPrev = new Set(prev.map((r) => r.owner_id));
+  return {
+    invoices: cur.length,
+    payers: payers.size,
+    payersPrev: payersPrev.size,
+    revenue: cents(cur) / 100,
+    revenuePrev: cents(prev) / 100,
+    repeat: [...payers].filter((o) => payersPrev.has(o)).length,
+    foreign: live.filter((r) => String(r.currency).toLowerCase() !== "usd" && at(r) >= prevFrom).length,
+  };
+}
+
+export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined, concierge = undefined, invoices = undefined }, now = Date.now()) {
   const from30 = now - 30 * DAY;
   const internal = new Set(users.filter((u) => isInternal(u.email)).map((u) => u.id));
   for (const l of links) if (internal.has(l.authUserId)) internal.add(l.ownerId); // legacy rows carry the owner id
@@ -469,18 +499,24 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     return `${total}${total ? ` (${Object.keys(counts).sort().map((k) => `${k} ${counts[k]}`).join(", ")})` : ""}`;
   };
-  // Push OD2: concierge money is exact; subscription money is not stored (no invoice history), so revenue stays null
-  // once a subscription payer exists, and prev/repeat stay null because subscription history is unknown.
+  // Push OD2: concierge money is exact. Push OD5: subscription money comes from D1 billing_invoices, which holds every
+  // paid invoice since INVOICES_SINCE. A window is exact when no subscription payer exists, or when the invoice
+  // history covers the whole window (30 d window from 2027-01-12, prev window from 2027-02-11); else null, never a guess.
   const cs = concierge === undefined ? undefined : conciergeStats(concierge, now);
+  const inv = invoices === undefined ? undefined : invoiceStats(invoices, internal, now);
   const subPayers = new Set(paying.map((s) => s.authUserId)).size;
+  const covered = (fromMs) => fromMs >= Date.parse(`${INVOICES_SINCE}T00:00:00Z`);
+  const money = (key) => (cs?.[key] ?? 0) + (inv?.[key] ?? 0);
+  const exactNow = Boolean(cs) && inv !== null && !inv?.foreign && (subPayers === 0 || (inv && covered(from30)));
+  const exactPrev = Boolean(cs) && Boolean(inv) && !inv.foreign && covered(now - 60 * DAY);
   return {
     app: "Localley",
     currency: "usd",
     paying_30d: subPayers + (cs?.payers ?? 0),
-    paying_prev_30d: null,
-    revenue_30d: cs && subPayers === 0 ? cs.revenue : null,
-    revenue_prev_30d: null,
-    repeat_payers_30d: null,
+    paying_prev_30d: exactPrev ? cs.payersPrev + inv.payersPrev : null,
+    revenue_30d: exactNow ? Math.round(money("revenue") * 100) / 100 : null,
+    revenue_prev_30d: exactPrev ? Math.round(money("revenuePrev") * 100) / 100 : null,
+    repeat_payers_30d: exactPrev ? cs.repeat + inv.repeat : null,
     active_30d: active.size,
     signups_30d: customers.filter((u) => within(u.createdAt, from30, now + DAY)).length,
     paid_path_live_since: PAID_PATH_LIVE_SINCE,
@@ -523,7 +559,9 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (cs === undefined ? "" : cs === null ? "concierge (D1 reservation_requests): unreadable; "
         : `concierge 30d (D1 reservation_requests, USD 15 Seoul table booking, own addresses excluded): paid ${cs.payers} payers USD ${cs.revenue}, `
           + `confirmed ${cs.confirmed}, refunded ${cs.refunded}, unpaid requests ${cs.pending}; prev 30d paid ${cs.payersPrev} USD ${cs.revenuePrev}; `)
-      + `revenue_30d = concierge only, null once a Stripe subscription payer exists; prev/repeat null: Stripe key is a Worker secret only and D1 keeps no invoice history; `
+      + (inv === undefined ? "" : inv === null ? "subscription invoices (D1 billing_invoices): unreadable; "
+        : `subscription invoices 30d (D1 billing_invoices, live USD > 0, own owners excluded, gross before refunds): ${inv.invoices} paid by ${inv.payers} payers USD ${inv.revenue}; prev 30d ${inv.payersPrev} payers USD ${inv.revenuePrev}${inv.foreign ? `; ${inv.foreign} live non-USD invoices (revenue null)` : ""}; `)
+      + `revenue = concierge + subscription invoices (gross, before refunds); invoice history since ${INVOICES_SINCE}, so revenue_30d is null while a subscription payer exists before 2027-01-12, and prev/repeat/paying_prev are null before 2027-02-11; `
       + `proprietary = ${events ? `${events.length} viral events + ${places} resolved places` : "viral archive missing"} + ${ranked} weekly rankings; `
       + `UGC-first sign-ups 30d (first post within 60 min of account creation): ${ugcFirstSignups(customers, ugc, from30, now + DAY)}; `
       + `ugc = questions/answers/reviews/tips/social submissions/spot-room messages; owned_audience = ${audience
@@ -655,7 +693,7 @@ async function bookingGapCounts(auth) {
 async function main() {
   const auth = token();
   const lastDay = (table) => select(AUTH_DB, `SELECT max(day) AS day FROM ${table}`, auth).then((r) => r[0]?.day ?? null, () => null);
-  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge] = await Promise.all([
+  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge, invoices] = await Promise.all([
     select(AUTH_DB, "SELECT id, email, createdAt FROM user", auth),
     select(AUTH_DB, "SELECT userId, updatedAt FROM session WHERE updatedAt >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth),
     select(AUTH_DB, "SELECT day, step, source, count FROM funnel_events_daily WHERE step IN ('checkout_paid', 'checkout_start', 'plan_requested', 'planner_start', 'trip_generated')", auth),
@@ -671,11 +709,12 @@ async function main() {
     logEvents(auth, "/go/gyg", Date.now()),
     bookingGapCounts(auth),
     select(APP_DB, "SELECT email, status, amount_cents, created_at, paid_at, confirmed_at, refunded_at FROM reservation_requests", auth).catch(() => null),
+    select(APP_DB, "SELECT owner_id, amount_paid, currency, livemode, paid_at FROM billing_invoices WHERE paid_at >= strftime('%s','now','-61 days')", auth).catch(() => null),
   ]);
   const viral = existsSync(VIRAL_STATE) ? JSON.parse(readFileSync(VIRAL_STATE, "utf8")) : null;
   let indexStatus = null;
   try { indexStatus = JSON.parse(readFileSync(INDEX_STATE, "utf8")); } catch { /* no run yet: the note says unknown */ }
-  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge }))}\n`);
+  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge, invoices }))}\n`);
 }
 
 // realpath: the probe also runs through symlinked checkouts, where argv[1] is not the resolved module path.
