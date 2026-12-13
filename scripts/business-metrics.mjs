@@ -247,7 +247,8 @@ export function externalArrivalsNote(rows) {
  * split by referrer: "site" = came from a localley.io page, "out" = another site, "direct" = no referrer (typed links,
  * bookmarks and our own browser checks). Dev and preview hosts are left out. checkout_start (funnel) is the next step. */
 // /pricing/upgrade is the planner limit notice (lib/pricing-checkout.ts PLANNER_UPGRADE_PATH): free accounts that hit the monthly trip cap (QK4).
-export const MONEY_PAGES = ["/pricing", "/pricing/upgrade", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter"];
+// Push OD2: /seoul/reservations is the paid USD 15 concierge (CN1).
+export const MONEY_PAGES = ["/pricing", "/pricing/upgrade", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter", "/seoul/reservations"];
 export function moneyPagesNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
   if (!rows.length) return "unknown (RUM empty)";
