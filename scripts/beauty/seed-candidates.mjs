@@ -92,14 +92,28 @@ const GENERIC = new Set(["onsen", "spa", "spas", "sauna", "bath", "baths", "bath
   "busan", "taipei", "bangkok", "singapore", "hong", "kong", "kuala", "lumpur", "hot", "spring", "springs", "land", "world", "the"]);
 const nameWords = (s) => String(s ?? "").toLowerCase().normalize("NFKC").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4 && !GENERIC.has(w));
 
-/** True when an existing spot name (any language) shares a distinctive word or the compact name with the seed row. */
+/**
+ * True when an existing spot name (any language) shares the compact name with the seed row, or enough distinctive
+ * words: two, or every distinctive word of one side. One shared district word ("Olive Young Myeongdong Town" vs
+ * "Myeongdong Gyoja") never proves two places are the same (push OD1b: it dropped a real Seoul seed as a duplicate).
+ */
 export function sameAsExisting(row, existingNames) {
-  const words = new Set([...nameWords(row.name), ...nameWords(row.name_local)]);
+  const variants = [nameWords(row.name), nameWords(row.name_local)].filter((w) => w.length);
   const compact = [compactName(row.name), compactName(row.name_local)].filter((x) => x.length >= 3);
+  const hit = (w, x) => w === x || (x.length >= 6 && (w.includes(x) || x.includes(w)));
   return existingNames.some((n) => {
     const have = compactName(n);
     if (have && compact.some((c) => have.includes(c) || c.includes(have))) return true;
-    return nameWords(n).some((w) => words.has(w) || [...words].some((x) => x.length >= 6 && (w.includes(x) || x.includes(w))));
+    const theirs = [...new Set(nameWords(n))];
+    if (!theirs.length) return false;
+    return variants.some((list) => {
+      const mine = [...new Set(list)];
+      // Count on both sides and keep the smaller: "Myeong-dong" splits into two words that both hit "myeongdong".
+      const theirsHit = theirs.filter((w) => mine.some((x) => hit(w, x))).length;
+      const mineHit = mine.filter((x) => theirs.some((w) => hit(w, x))).length;
+      const shared = Math.min(theirsHit, mineHit);
+      return shared >= 2 || (shared > 0 && (theirsHit === theirs.length || mineHit === mine.length));
+    });
   });
 }
 

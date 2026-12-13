@@ -66,6 +66,14 @@ describe("sameAsExisting", () => {
     expect(sameAsExisting(row, ["Tokyo Dome Spa Hotel"])).toBe(false);
     expect(sameAsExisting({ name: "Funaoka Onsen", name_local: "" }, ["Kurama Onsen"])).toBe(false);
   });
+  it("needs more than one shared district word when both names have other words (OD1b)", () => {
+    const olive = { name: "Olive Young Myeongdong Town", name_local: "올리브영 명동타운" };
+    expect(sameAsExisting(olive, ["Myeongdong Gyoja", "Myeong-dong Cathedral"])).toBe(false);
+    expect(sameAsExisting(olive, ["Olive Young Myeongdong Flagship"])).toBe(true);
+    expect(sameAsExisting(olive, ["올리브영 명동타운"])).toBe(true);
+    expect(sameAsExisting({ name: "Dragon Hill Spa", name_local: "" }, ["Dragon Hill Spa & Resort"])).toBe(true);
+    expect(sameAsExisting({ name: "SPAREX Dongdaemun", name_local: "" }, ["Sparex"])).toBe(true);
+  });
 });
 
 describe("gateCandidate with seed rows", () => {
