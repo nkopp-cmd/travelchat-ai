@@ -626,6 +626,7 @@ export default async function SpotPage({
   const intro = candidate ? null : spotIntro({
     id: spot.id, name: spot.name, category: spot.category, score: spot.localleyScore, area: primaryArea, city,
     directory, nearby: nearestEntries(directory, spot.location, [spot.id], 6),
+    clinic: isClinicRow({ category: spot.category, subcategories: spot.subcategories }),
   });
   if (!candidate) logRenderTimings("spot", spot.id);
   let saveActor: string | null = null;
@@ -660,9 +661,9 @@ export default async function SpotPage({
   // hero placeholder (it collapsed after load: CLS 0.31 on mobile PSI, weekend sprint L4 follow-up).
   const photosPossible = !candidate && spot.hasIndexPhoto;
 
-  const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity: knownCity, lat: spot.location.lat, lng: spot.location.lng }, offeredPlannerCities);
   // B11: a clinic page carries one risk note and no booking or partner link.
   const clinic = isClinicRow({ category: spot.category, subcategories: spot.subcategories });
+  const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity: knownCity, lat: spot.location.lat, lng: spot.location.lng, clinic }, offeredPlannerCities);
   const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city, subcategories: spot.subcategories }, gygPartnerId());
   const beautyLink = candidate ? null : beautyLandingLink(spot, citySlug && knownCity ? { slug: citySlug, name: knownCity } : null, directory);
 

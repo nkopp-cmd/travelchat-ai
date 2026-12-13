@@ -15,6 +15,8 @@ export type SpotIntroInput = {
   directory: readonly CityDirectoryEntry[];
   /** Closest hub spots, nearest first, without the spot itself. */
   nearby: readonly NearbyEntry[];
+  /** B11: a register clinic is a licensed medical clinic, not a "spa and beauty spot", and gets no rating rank. */
+  clinic?: boolean;
 };
 
 function ordinal(n: number): string {
@@ -53,7 +55,9 @@ export function spotIntro(input: SpotIntroInput): string {
   const noun = categoryNoun(category);
   const article = /^[aeiou]/.test(noun) ? "an" : "a";
   // Push CE1: no "(Localley Score n/6)" in the lead (internal scale, content-first rule); the tier name stays.
-  const first = `${input.name} is ${article} ${noun} in ${place}, rated ${label}${rankText}.`;
+  const first = input.clinic
+    ? `${input.name} is a registered medical clinic in ${place}.`
+    : `${input.name} is ${article} ${noun} in ${place}, rated ${label}${rankText}.`;
 
   const closest = input.nearby[0];
   if (!closest) return first;

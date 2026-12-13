@@ -63,4 +63,10 @@ describe("spotPlanLink (Push CK1)", () => {
     const checked = new Set([...core, "Kuala Lumpur", "Busan", "Hanoi", "Ho Chi Minh City", "Chiang Mai"]);
     expect(blogCities.filter((name) => !checked.has(name))).toEqual([]);
   });
+
+  it("offers a clinic page the plain city plan, never a trip around the clinic (B11)", () => {
+    const link = spotPlanLink({ id: "c1", name: "ID Hospital", plannerCity: "Seoul", clinic: true });
+    expect(link).toEqual({ href: "/itineraries/new?city=Seoul", label: "Plan a free Seoul trip", shortLabel: "Plan a free Seoul trip" });
+    expect(link.href).not.toContain("spot=");
+  });
 });
