@@ -21,8 +21,12 @@ export type D1SpotKeyRow = Pick<RawSpot, "id" | "name" | "address" | "category" 
   longitude?: number | null;
   /** Canonical city name (lib/cities.ts `name`); NULL for rows the backfill could not place. */
   city?: string | null;
+  /** Push OD1: a Beauty row tagged Clinics (hidden from the default Beauty view, so the landing count skips it). */
+  clinic?: boolean;
 };
 
+/** 1 for a Beauty row whose subcategories (JSON text) carry the Clinics group, as isClinicSpot reads it. */
+const CLINIC_FLAG = `CASE WHEN s.category = 'Beauty' AND LOWER(COALESCE(s.subcategories, '')) LIKE '%"clinics"%' THEN 1 ELSE 0 END AS clinic`;
 const NAME_EN = "json_extract(CASE WHEN json_valid(s.name) THEN s.name END, '$.en')";
 const DESCRIPTION_EN = "json_extract(CASE WHEN json_valid(s.description) THEN s.description END, '$.en')";
 
@@ -71,7 +75,7 @@ export async function d1FilteredSpotKeys(filters: SpotsFilterState): Promise<D1S
     where.sql.push(`(${NAME_EN} LIKE ? ESCAPE '\\' OR ${DESCRIPTION_EN} LIKE ? ESCAPE '\\' OR s.address LIKE ? ESCAPE '\\')`);
     where.params.push(term, term, term);
   }
-  return keyRows(`SELECT s.id, s.name, s.address, s.category, s.localley_score, s.city, s.latitude, s.longitude FROM spots s
+  return keyRows(`SELECT s.id, s.name, s.address, s.category, s.localley_score, s.city, s.latitude, s.longitude, ${CLINIC_FLAG} FROM spots s
     WHERE ${where.sql.join(" AND ")} ORDER BY ${orderBy(filters.sortBy)}`, where.params);
 }
 
@@ -95,6 +99,7 @@ async function keyRows(sql: string, params: (string | number)[]): Promise<D1Spot
       latitude: typeof row.latitude === "number" ? row.latitude : null,
       longitude: typeof row.longitude === "number" ? row.longitude : null,
     } : {}),
+    ...(row.clinic === 1 ? { clinic: true } : {}),
   }));
 }
 

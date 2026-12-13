@@ -14,6 +14,8 @@ export type CityDirectoryEntry = {
   rank: number;
   /** Localley Score 1-6, or null when the row has none. */
   score: number | null;
+  /** Push OD1: a Beauty Clinics row (only on those rows). */
+  clinic?: true;
 };
 
 export type NearbyEntry = CityDirectoryEntry & { distanceKm: number };
@@ -25,6 +27,7 @@ type KeyRow = {
   latitude?: number | null;
   longitude?: number | null;
   localley_score?: number | null;
+  clinic?: boolean;
 };
 
 function englishName(name: unknown): string {
@@ -48,6 +51,7 @@ export function toDirectoryEntries(rows: KeyRow[]): CityDirectoryEntry[] {
       lng: typeof row.longitude === "number" ? row.longitude : null,
       rank,
       score: typeof row.localley_score === "number" && Number.isInteger(row.localley_score) && row.localley_score >= 1 && row.localley_score <= 6 ? row.localley_score : null,
+      ...(row.clinic ? { clinic: true as const } : {}),
     }))
     .filter((entry) => entry.name.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id));
