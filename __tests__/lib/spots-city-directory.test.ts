@@ -11,6 +11,15 @@ const rows = [
 ];
 
 describe("toDirectoryEntries", () => {
+  it("Push OD1: carries the clinic flag only on Clinics rows", () => {
+    const out = toDirectoryEntries([
+      { id: "c", name: { en: "Clinic" }, category: "Beauty", clinic: true },
+      { id: "s", name: { en: "Spa" }, category: "Beauty", clinic: false },
+    ]);
+    expect(out.find((e) => e.id === "c")?.clinic).toBe(true);
+    expect("clinic" in (out.find((e) => e.id === "s") ?? {})).toBe(false);
+  });
+
   it("names rows (en first), drops nameless rows and sorts A-Z ignoring case", () => {
     expect(toDirectoryEntries(rows).map((e) => e.name)).toEqual(["alley bar", "Bukchon Walk", "Zen Cafe", "광장시장"]);
   });

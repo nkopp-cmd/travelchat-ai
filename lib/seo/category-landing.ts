@@ -33,8 +33,9 @@ export function beautyLandingDescription(cityName: string, count: number): strin
     + "and how to fit it into a trip. No medical clinics.";
 }
 
-export function countBeautyEntries(entries: readonly { category: string | null }[]): number {
-  return entries.filter((entry) => entry.category === BEAUTY_CATEGORY).length;
+/** Push OD1: Clinics rows do not count; the landing lists the default Beauty view and its copy says "No medical clinics". */
+export function countBeautyEntries(entries: readonly { category: string | null; clinic?: boolean }[]): number {
+  return entries.filter((entry) => entry.category === BEAUTY_CATEGORY && !entry.clinic).length;
 }
 
 /**

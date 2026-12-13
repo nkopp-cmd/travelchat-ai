@@ -13,7 +13,7 @@ async function loadCityDirectory(citySlug: string): Promise<CityDirectoryEntry[]
   return toDirectoryEntries(dedupePublicSpotRows(rows));
 }
 
-const cachedCityDirectory = isolateMemo(unstable_cache(loadCityDirectory, ["city-directory-v3", PUBLIC_SPOT_VISIBILITY_CACHE_VERSION, SPOT_DEDUPE_VERSION],
+const cachedCityDirectory = isolateMemo(unstable_cache(loadCityDirectory, ["city-directory-v4", PUBLIC_SPOT_VISIBILITY_CACHE_VERSION, SPOT_DEDUPE_VERSION],
   { revalidate: 3600, tags: ["spots"] }), 5 * 60_000);
 
 /** Every public spot of one city hub, A-Z (one cached D1 read per city and hour); empty outside D1. */

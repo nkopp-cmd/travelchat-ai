@@ -139,6 +139,13 @@ describe("B7 Beauty landing", async () => {
     expect(landing.countBeautyEntries([{ category: "Beauty" }, { category: "Food" }, { category: "Beauty" }])).toBe(2);
   });
 
+  it("Push OD1: Clinics rows never count toward the landing minimum", () => {
+    const clinics = Array.from({ length: 5 }, () => ({ category: "Beauty", clinic: true }));
+    expect(landing.countBeautyEntries(clinics)).toBe(0);
+    expect(landing.countBeautyEntries([...clinics, { category: "Beauty" }])).toBe(1);
+    expect(landing.beautyLandingLink({ category: "Beauty" }, { slug: "seoul", name: "Seoul" }, clinics)).toBeNull();
+  });
+
   it("keeps the meta description inside the 50-170 char seo-check window (push NZ2)", () => {
     for (const [name, count] of [["Seoul", 5], ["Tokyo", 10], ["Ho Chi Minh City", 999], ["Kuala Lumpur", 120]] as const) {
       const text = landing.beautyLandingDescription(name, count);
