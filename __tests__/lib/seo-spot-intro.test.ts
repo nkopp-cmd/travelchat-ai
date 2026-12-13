@@ -45,4 +45,11 @@ describe("spotIntro", () => {
       expect(spotIntro({ id: "x", name: "X", category: "Food", score, area: "", city: "Tokyo", directory: [], nearby: [] })).not.toMatch(/Localley Score|\/6/);
     }
   });
+
+  it("calls a register clinic a registered medical clinic, with no rating or rank (B11)", () => {
+    const directory = [{ id: "c", rank: 432 }, { id: "z", rank: 0 }] as never;
+    const text = spotIntro({ id: "c", name: "ID Hospital", category: "Beauty", score: 4, area: "Gangnam-gu", city: "Seoul", directory, nearby: [], clinic: true });
+    expect(text).toBe("ID Hospital is a registered medical clinic in Gangnam-gu, Seoul.");
+    expect(text).not.toMatch(/spa|rated|ranked/);
+  });
 });

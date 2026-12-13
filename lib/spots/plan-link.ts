@@ -35,8 +35,13 @@ export function nearestPlannerCity(lat: number | null | undefined, lng: number |
  * city grid and drops the spot. So only a spot with a planner city promises "a trip around <spot>"; a day-trip spot
  * links to the nearest planner city's plan, and a spot far from every planner city links to the plain planner.
  */
-export function spotPlanLink(spot: { id: string; name: string; plannerCity: string | null; lat?: number | null; lng?: number | null }, offered?: OfferedPlannerCities): SpotPlanLink {
-  if (spot.plannerCity && (!offered || offered.has(spot.plannerCity))) {
+export function spotPlanLink(spot: { id: string; name: string; plannerCity: string | null; lat?: number | null; lng?: number | null; clinic?: boolean }, offered?: OfferedPlannerCities): SpotPlanLink {
+  // B11: a medical clinic is no trip anchor; its page offers the plain city plan.
+  if (spot.clinic && spot.plannerCity && (!offered || offered.has(spot.plannerCity))) {
+    const label = `Plan a free ${spot.plannerCity} trip`;
+    return { href: `/itineraries/new?${new URLSearchParams({ city: spot.plannerCity })}`, label, shortLabel: label };
+  }
+  if (!spot.clinic && spot.plannerCity && (!offered || offered.has(spot.plannerCity))) {
     return {
       href: `/itineraries/new?${new URLSearchParams({ spot: spot.id, city: spot.plannerCity })}`,
       label: `Plan a free trip around ${spot.name}`,
