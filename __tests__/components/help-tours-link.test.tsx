@@ -122,4 +122,20 @@ describe("help guide tours link (Push GC3)", () => {
     render(<PostToursInline city="Busan" source="city-top" />);
     expect(screen.getByTestId("hub-gyg-top-link").textContent).toBe("Compare Busan tours and day trips →");
   });
+  it("Push OD3: Seoul hub and Korea guide link the USD 15 concierge once, as server HTML, below the top booking link", async () => {
+    const { ConciergeLine } = await import("@/components/concierge/concierge-cta");
+    render(<ConciergeLine source="hub" />);
+    const line = screen.getByTestId("concierge-line-hub");
+    const link = line.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/seoul/reservations");
+    expect(link.textContent).toContain("USD 15");
+    const { readFileSync } = await import("node:fs");
+    const hub = readFileSync("app/spots/page.tsx", "utf8");
+    expect(hub).toContain('hub.city?.slug === "seoul" && !landing ? <ConciergeLine source="hub" />');
+    expect(hub.indexOf('<ConciergeLine source="hub"')).toBeGreaterThan(hub.indexOf('"city-top"'));
+    const help = readFileSync("app/help/[country]/page.tsx", "utf8");
+    expect(help).toContain('country.slug === "korea" ? <ConciergeLine source="help" />');
+    expect(help.indexOf('<ConciergeLine source="help"')).toBeLessThan(help.indexOf("{groups.map"));
+    expect(readFileSync("components/concierge/concierge-cta.tsx", "utf8")).not.toMatch(/^["']use client["']/m);
+  });
 });

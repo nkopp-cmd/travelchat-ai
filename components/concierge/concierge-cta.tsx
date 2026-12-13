@@ -13,3 +13,16 @@ export function ConciergeCta({ venue, className }: { venue: string; className?: 
     </Link>
   );
 }
+
+/** Push OD3: one-line link to /seoul/reservations for the Seoul hub and the Korea help guide (0 KB JS). */
+export function ConciergeLine({ source, className }: { source: "hub" | "help"; className?: string }) {
+  return (
+    <p data-testid={`concierge-line-${source}`} className={className ?? "mt-3 text-sm leading-6 text-muted-foreground"}>
+      Want a table held?{" "}
+      <Link prefetch={false} href="/seoul/reservations" className="font-semibold text-foreground underline underline-offset-2">
+        We book it in Korean for USD {CONCIERGE_PRICE_CENTS / 100}
+      </Link>
+      , refunded if we cannot.
+    </p>
+  );
+}
