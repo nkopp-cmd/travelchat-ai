@@ -34,7 +34,8 @@ describe("static public HTML assets", () => {
     expect(Object.keys(STATIC_PUBLIC_PAGES)).toEqual(["/", "/pricing", "/help", ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}`),
       ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/pay`), ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/open`), ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/menu`),
       "/blog", ...BLOG_POSTS.map((p) => `/blog/${p.slug}`), "/vs/wanderlog", "/templates",
-      "/newsletter", ...NEWSLETTER_STATE_SLUGS.map((s: string) => `/newsletter/${s}`)]);
+      "/newsletter", ...NEWSLETTER_STATE_SLUGS.map((s: string) => `/newsletter/${s}`), "/seoul/reservations"]);
+    expect(STATIC_PUBLIC_PAGES["/seoul/reservations"]).toBe("seoul/reservations.html");
     expect(STATIC_PUBLIC_PAGES["/templates"]).toBe("templates.html");
     expect(STATIC_PUBLIC_PAGES["/newsletter"]).toBe("newsletter.html");
     expect(STATIC_PUBLIC_PAGES["/newsletter/check-email"]).toBe("newsletter/check-email.html");

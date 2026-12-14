@@ -49,6 +49,10 @@ export const STATIC_PUBLIC_PAGES = {
   // the Worker their edge HIT took p50 797 ms from ci-1 (2026-12-05), / and /pricing 47-55 ms as assets.
   "/newsletter": "newsletter.html",
   ...Object.fromEntries(NEWSLETTER_STATE_SLUGS.map((slug) => [`/newsletter/${slug}`, `newsletter/${slug}.html`])),
+  // Push OE1: the paid Seoul table-booking page (app/seoul/reservations, force-static; the form posts to
+  // /api/concierge/request). Through the Worker it had no edge HIT: warm TTFB 72-89 ms (2026-12-14). Its notice and
+  // status pages stay on the Worker (no asset under seoul/reservations/).
+  "/seoul/reservations": "seoul/reservations.html",
 };
 
 /**

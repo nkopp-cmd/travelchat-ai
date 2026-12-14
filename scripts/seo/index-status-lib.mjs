@@ -3,7 +3,7 @@ import { createSign } from "node:crypto";
 
 export const SITE = "https://www.localley.io";
 export const PROPERTY = "sc-domain:localley.io";
-export const MAX_URLS = 20; // URL Inspection quota is 2000/day per property; we stay far below it.
+export const MAX_URLS = 24; // URL Inspection quota is 2000/day per property; we stay far below it.
 
 // Money and entry pages: pricing, home, hubs, A-Z lists, help guides and the journal.
 // Only pages that ask Google to index them (Push EI1): the /help/<country>/pay|menu|open tools are noindex (DK2),
@@ -16,6 +16,8 @@ export const DEFAULT_PATHS = [
   "/trending", "/templates",
   "/help", "/help/korea", "/help/japan",
   "/itineraries/new", "/blog/paying-in-seoul", "/blog/paying-in-singapore", "/spots/city/chiang-mai",
+  // Push OE4: the paid USD 15 Seoul table-booking page.
+  "/seoul/reservations",
 ];
 
 /** Google says "Submitted and indexed" or "Indexed, not submitted in sitemap" for indexed URLs. */
