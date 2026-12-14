@@ -233,6 +233,8 @@ describe("B5 list sub-filter", () => {
         expect(html).not.toContain("<script");
         // Push NZ2: axe color-contrast failed on the count inside the checked (primary) chip; no faded count text.
         expect(html).not.toContain("opacity-70");
+        // B5 live check 2026-12-14: page-only counts ("All 24") contradicted the list total ("71 spots"); no counts.
+        expect(html).not.toContain("tabular-nums");
         expect(renderToStaticMarkup(createElement(BeautySubFilter, { spots: [{ name: "A", subcategories: ["Spa & bath"] }] }))).toBe("");
     });
 });

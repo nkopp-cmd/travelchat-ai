@@ -4,6 +4,7 @@ type SubFilterSpot = { name?: string | null; subcategories?: readonly string[] |
 
 /**
  * Beauty sub-filter row (localley-beauty-spots B5): Spa & bath / Beauty services / Cosmetics under the chip row.
+ * No counts on the chips: they would count only the cards of this page, next to the list total (71 vs "All 24").
  * Server HTML only: radio inputs + the `:has()` rules in globals.css hide the other cards of this page. No JS, no request.
  */
 export function BeautySubFilter({ spots }: { spots: readonly SubFilterSpot[] }) {
@@ -13,12 +14,12 @@ export function BeautySubFilter({ spots }: { spots: readonly SubFilterSpot[] }) 
     <div role="radiogroup" aria-label="Beauty type" data-testid="beauty-sub-filter" className="beauty-sub mb-4 flex flex-wrap gap-2">
       <label className="beauty-sub-chip">
         <input type="radio" name="beauty-sub" value="all" defaultChecked className="sr-only" />
-        All <span className="tabular-nums">{spots.length}</span>
+        All
       </label>
       {options.map((option) => (
         <label key={option.slug} className="beauty-sub-chip">
           <input type="radio" name="beauty-sub" value={option.slug} className="sr-only" />
-          {option.group} <span className="tabular-nums">{option.count}</span>
+          {option.group}
         </label>
       ))}
     </div>
