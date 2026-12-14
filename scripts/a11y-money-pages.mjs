@@ -13,7 +13,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { pacer } from "./seo/click-depth-lib.mjs";
 
-export const PAGES = ["/", "/pricing", "/sign-up?redirect_url=%2Fpricing", "/sign-in", "/forgot-password", "/itineraries/new", "/spots"];
+export const PAGES = ["/", "/pricing", "/sign-up?redirect_url=%2Fpricing", "/sign-in", "/forgot-password", "/itineraries/new", "/spots",
+    // Push OE2: the paid USD 15 Seoul table-booking form.
+    "/seoul/reservations"];
 export const BROWSE_PAGES = ["/trending", "/templates", "/help", "/help/korea", "/help/korea/pay", "/blog", "/vs/wanderlog", "/credits", "/privacy", "/terms"];
 export const VIEWPORTS = [["mobile", 390, 844], ["desktop", 1280, 900]];
 const BLOCKING = new Set(["serious", "critical"]);
