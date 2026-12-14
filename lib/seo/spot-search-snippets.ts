@@ -232,6 +232,23 @@ const snippets = new Map<string, SpotSearchSnippet>([
         answer: "Nylon Coffee Roasters is about 60 m away and NUS Baba House about 220 m away, so add a coffee or a heritage house visit to your meal." },
     ],
   }],
+  // SEO refresh 2026-12-14: "bruin theater" pos 6.7, 22 imp, 0 clicks, all from Korea (GSC 90 d). That query means the
+  // Regency Bruin in Los Angeles, so the page keeps its own intent (Corner Theater, Busan) and one FAQ line tells the
+  // two apart. The old meta was the generic guide text, cut off mid-sentence. Facts only from the live page.
+  ["cf1afaba-551b-4706-b48b-7d99b0f9b832", {
+    title: "Corner Theater Busan (모퉁이극장): Indie Cinema Guide",
+    description: "Corner Theater is a 72-seat indie cinema on the 3rd floor at 13 Gwangbokjungang-ro, Busan. Tickets ₩8,000, a 7-minute walk from Nampo Station Exit 1.",
+    faq: [
+      { question: "What is Corner Theater in Busan?",
+        answer: "BNK Busan Bank Art Cinema Corner Theater is an independent cinema in Jung-gu, Busan, with one screen and 72 seats on the third floor. It shows Korean independent films and classics, and the Busan International Short Film Festival screens programs here." },
+      { question: "How much is a ticket at Corner Theater?",
+        answer: "A regular screening costs ₩8,000 per adult, and morning screenings are cheaper. Check the subtitle language before you book." },
+      { question: "How do I get to Corner Theater?",
+        answer: "Walk seven minutes from Nampo Station Exit 1 to 13 Gwangbokjungang-ro. Diamond/Busan Tower is about 150 m away, so pair the film with a walk up to Yongdusan Park." },
+      { question: "Is Corner Theater the same as the Bruin Theater?",
+        answer: "No. The Bruin Theater is the Regency Bruin in Westwood, Los Angeles, next to UCLA. Corner Theater is a small independent cinema in Busan, near Nampo Station." },
+    ],
+  }],
 ]);
 
 /** Every spot id with a hand-written snippet (tests check the limits for all of them). */

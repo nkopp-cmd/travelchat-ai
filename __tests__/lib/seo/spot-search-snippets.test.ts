@@ -81,4 +81,15 @@ describe("spot search snippets", () => {
   it("returns nothing for an unknown spot", () => {
     expect(spotSearchSnippet("00000000-0000-0000-0000-000000000000")).toBeUndefined();
   });
+  it("2026-12-14: Corner Theater keeps its Busan intent and answers 'bruin theater' in an FAQ line", () => {
+    const s = spotSearchSnippet("cf1afaba-551b-4706-b48b-7d99b0f9b832")!;
+    expect(s.title.toLowerCase()).toContain("corner theater busan");
+    expect(`${s.title} | Localley`.length).toBeLessThanOrEqual(65);
+    expect(s.description.toLowerCase().startsWith("corner theater is")).toBe(true);
+    expect(s.description.length).toBeGreaterThanOrEqual(140);
+    expect(s.description.length).toBeLessThanOrEqual(155);
+    const bruin = s.faq!.find((f) => f.question.toLowerCase().includes("bruin theater"))!;
+    expect(bruin.answer.startsWith("No.")).toBe(true);
+    for (const f of s.faq!) expect(bannedPhrases(`${f.question} ${f.answer}`)).toEqual([]);
+  });
 });
