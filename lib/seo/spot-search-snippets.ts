@@ -17,6 +17,7 @@ const snippets = new Map<string, SpotSearchSnippet>([
   }],
   // SEO refresh 2026-11-30: "min buri market" pos 10.3, 7 impressions.
   // SEO refresh 2026-12-07 (UC1): "min buri market" pos 10.5, 40 impressions; "minburi market" pos 12, 12 impressions.
+  // UC2 2026-12-14: still pos 10.6, 42 imp, 0 clicks (GSC 2026-11-14..12-11). Gap: opening hours and what is nearby.
   ["54f88d62-cbff-4ddf-97dd-0c9d0e3ff0b6", {
     title: "Min Buri Market (Minburi), Bangkok: Canal Market Guide",
     description: "Min Buri Market is an old canal market in eastern Bangkok on Khlong Saen Saep, with local Thai dishes at 40-60 baht. Take the MRT Pink Line to PK29.",
@@ -29,8 +30,10 @@ const snippets = new Map<string, SpotSearchSnippet>([
         answer: "Yes. Minburi and Min Buri are two spellings of the same district name, so both point to this market on Khlong Saen Saep. Mueang Min Market, also called Chatuchak 2, is a different market in the same district." },
       { question: "What can I eat at Min Buri Market?",
         answer: "Eat simple Thai food at the market stalls and the small local restaurants around it. Most dishes cost about 40-60 baht, and few places cook Western food." },
-      { question: "When should I visit Min Buri Market?",
-        answer: "Go in the morning, when the stalls are busiest. Allow about one hour to walk the old lanes and cross the canal to the newer market." },
+      { question: "What time does Min Buri Market open?",
+        answer: "The fresh-market stalls open early and are busiest from about 6am to late morning, so go before noon and allow one hour. Mueang Min Market (Chatuchak 2) keeps longer hours, about 9am-6pm on weekdays and 6am-8pm at weekends." },
+      { question: "What is near Min Buri Market?",
+        answer: "Min Buri Local Museum, in the former Min Buri city hall, is in the same district. Kwan-Riam Floating Market on Khlong Saen Saep (Soi Seri Thai 60) opens on Saturdays, Sundays and public holidays, 7am-8pm." },
     ],
   }],
   // SEO refresh 2026-12-09 (QB1): Singapore spot pages at GSC pos 7.9-11.2 (2026-11-10..12-08) with the generic title.
