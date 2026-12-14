@@ -50,8 +50,9 @@ export async function runScheduledRoute(controller: ScheduledController, env: Sc
 
   // Reuse the daily cleanup invocation to collect asynchronous monthly discovery.
   // The explicit mode cannot start a new paid actor or publish a candidate.
+  // Push OD6: the same daily run backfills paid invoices (one Stripe page, no retry; no new Cron Trigger).
   const paths = controller.cron === "0 3 * * *"
-    ? [path, "/api/cron/discover-spots-with-apify?mode=collect"] : [path];
+    ? [path, "/api/cron/discover-spots-with-apify?mode=collect", "/api/cron/billing-reconcile"] : [path];
   const self = env.WORKER_SELF_REFERENCE;
   const results = await Promise.allSettled(paths.map(async (route) => {
     const started = Date.now();
