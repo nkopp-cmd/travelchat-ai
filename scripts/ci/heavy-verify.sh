@@ -1345,7 +1345,9 @@ ESLINT_FILES=(
   __tests__/api/connect-webhook.test.ts
 )
 
-lane_vitest() { npx vitest run "${VITEST_FILES[@]}" --maxWorkers="${VITEST_WORKERS:-2}"; }
+# 6 workers (2026-12-14): measured on ci-1 inside the runner's 5G/6G memory limit, 577 files in ~90 s
+# (2 workers: ~505 s). 8 was no faster. Logic/API tests run in the vitest `node` project (vitest.config.ts).
+lane_vitest() { npx vitest run "${VITEST_FILES[@]}" --maxWorkers="${VITEST_WORKERS:-6}"; }
 lane_eslint() { npx eslint "${ESLINT_FILES[@]}"; }
 lane_tsc() { npx tsc --noEmit; }
 lane_node() {
@@ -1440,9 +1442,15 @@ rm -rf "$log_dir" && mkdir -p "$log_dir"
 started=$(date +%s)
 if [[ "${HEAVY_VERIFY_SKIP_INSTALL:-}" != "1" ]]; then
   if [[ -n "${RUNNER_TEMP:-}" ]]; then
-    npm_cache_dir=$(mktemp -d "$RUNNER_TEMP/localley-npm.XXXXXX") || exit $?
-    trap 'rm -rf -- "$npm_cache_dir"' EXIT
-    export npm_config_cache="$npm_cache_dir"
+    # One npm cache per runner (a runner runs one job at a time, so no shared-cache race between jobs)
+    # and kept between runs: the job-local empty cache made every install download everything (75-97 s).
+    if [[ -n "${RUNNER_TOOL_CACHE:-}" ]]; then
+      export npm_config_cache="$RUNNER_TOOL_CACHE/localley-npm-cache"
+    else
+      npm_cache_dir=$(mktemp -d "$RUNNER_TEMP/localley-npm.XXXXXX") || exit $?
+      trap 'rm -rf -- "$npm_cache_dir"' EXIT
+      export npm_config_cache="$npm_cache_dir"
+    fi
   fi
   npm ci --prefer-offline --no-audit --no-fund || exit $?
 fi

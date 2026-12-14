@@ -909,6 +909,7 @@ on:
       - 'scripts/ci/**'
       - 'vitest.config.ts'
       - 'vitest.setup.ts'
+      - 'vitest.setup.mocks.ts'
       - 'tsconfig.json'
       - 'eslint.config.mjs'
       - '__tests__/components/auth-form-return.test.tsx'
