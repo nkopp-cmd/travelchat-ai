@@ -20,6 +20,11 @@ describe("spot search snippets", () => {
       expect(bannedPhrases(`${f.question} ${f.answer}`)).toEqual([]);
     }
   });
+  it("UC2: answers opening hours and what is near Min Buri Market", () => {
+    const qs = spotSearchSnippet(MIN_BURI)!.faq!.map((f) => f.question.toLowerCase());
+    expect(qs).toContain("what time does min buri market open?");
+    expect(qs).toContain("what is near min buri market?");
+  });
   it("also answers the 'minburi market' spelling", () => {
     const s = spotSearchSnippet(MIN_BURI)!;
     expect(s.title.toLowerCase()).toContain("minburi");
