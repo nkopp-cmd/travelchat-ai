@@ -51,7 +51,9 @@ describe("helper-first landing entry", () => {
   it("leads with the helper promise and keeps planning second", async () => {
     const html = renderToStaticMarkup(await LandingPage());
     const doc = new DOMParser().parseFromString(html, "text/html");
-    expect(doc.querySelector("h1")?.textContent).toBe("Your local friend in Asia.");
+    // localley-seoul-book B5: the Seoul booking promise leads; the hero's first button opens the checker.
+    expect(doc.querySelector("h1")?.textContent).toBe("Get a table at the Seoul restaurant you saved.");
+    expect(doc.querySelector('[data-testid="hero-book-check"]')?.getAttribute("href")).toBe("/seoul/book");
     const text = doc.body.textContent ?? "";
     for (const helper of LANDING_HELPERS) expect(text).toContain(helper.title);
     // The helper section comes before the planner section.

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, spotTemplate, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
+import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, seoulBookSlugs, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, spotTemplate, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
 import { HELP_COUNTRIES } from "../lib/help/phrases";
 import { BLOG_POSTS } from "../lib/blog/posts";
 import { NEWSLETTER_STATES } from "../lib/newsletter/states";
@@ -34,7 +34,8 @@ describe("static public HTML assets", () => {
     expect(Object.keys(STATIC_PUBLIC_PAGES)).toEqual(["/", "/pricing", "/help", ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}`),
       ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/pay`), ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/open`), ...HELP_COUNTRY_SLUGS.map((s: string) => `/help/${s}/menu`),
       "/blog", ...BLOG_POSTS.map((p) => `/blog/${p.slug}`), "/vs/wanderlog", "/templates",
-      "/newsletter", ...NEWSLETTER_STATE_SLUGS.map((s: string) => `/newsletter/${s}`), "/seoul/reservations"]);
+      "/newsletter", ...NEWSLETTER_STATE_SLUGS.map((s: string) => `/newsletter/${s}`), "/seoul/reservations",
+      "/seoul/book", ...seoulBookSlugs().map((s: string) => `/seoul/book/${s}`)]);
     expect(STATIC_PUBLIC_PAGES["/seoul/reservations"]).toBe("seoul/reservations.html");
     expect(STATIC_PUBLIC_PAGES["/templates"]).toBe("templates.html");
     expect(STATIC_PUBLIC_PAGES["/newsletter"]).toBe("newsletter.html");

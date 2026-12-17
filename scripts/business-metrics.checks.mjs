@@ -520,7 +520,8 @@ test("QK1: money page loads 7d split by referrer (site, out, direct); dev hosts,
     row("/pricing/upgrade?limit=itineraries&resets=2026-12-01", "localley.io", 3), row("/pricing/upgrade", "", 1),
   ];
   assert.equal(moneyPagesNote(rows), "/pricing 8 (site 5, out 2, direct 1), /pricing/upgrade 4 (site 3, out 0, direct 1), /sign-up 6 (site 5, out 1, direct 0), "
-    + "/sign-in 2 (site 0, out 0, direct 2), /itineraries/preview 1 (site 1, out 0, direct 0), /newsletter 1 (site 0, out 1, direct 0), /seoul/reservations 0 (site 0, out 0, direct 0)");
+    + "/sign-in 2 (site 0, out 0, direct 2), /itineraries/preview 1 (site 1, out 0, direct 0), /newsletter 1 (site 0, out 1, direct 0), /seoul/reservations 0 (site 0, out 0, direct 0), "
+    + "/seoul/book 0 (site 0, out 0, direct 0), /seoul/book/* 0 (site 0, out 0, direct 0)");
   assert.equal(moneyPagesNote([]), "unknown (RUM empty)");
   assert.equal(moneyPagesNote(null), "unknown");
 });

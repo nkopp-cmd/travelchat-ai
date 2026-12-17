@@ -1,0 +1,110 @@
+import data from "./venues.json";
+
+/**
+ * Seoul booking checker (shared/plans/localley-seoul-book.md B1-B3): verified, dated answers to "how do I get a
+ * table at <restaurant>?". Records come from public sources (official site, Catchtable, Michelin, VisitKorea) and are
+ * checked by hand; a fact we could not confirm stays null/"unknown" and the page says "not confirmed".
+ */
+export type BookingMethod =
+  | "online-international" | "online-korean-only" | "phone-only" | "walk-in-queue" | "waitlist-app" | "mixed" | "unknown";
+
+export type SeoulBookVenue = {
+  slug: string;
+  nameEn: string;
+  nameKo: string;
+  aliases: string[];
+  district: string;
+  category: string;
+  why: string;
+  bookingMethod: BookingMethod;
+  bookingUrl: string | null;
+  koreanPhoneRequired: "yes" | "no" | "unknown";
+  releaseRule: string | null;
+  deposit: string | null;
+  walkIn: string | null;
+  tips: string[];
+  priceLevel: string;
+  sourceUrls: string[];
+  checkedAt: string;
+  /** Localley spot id when the venue is also a spot page (B8). */
+  spotId?: string | null;
+};
+
+export const SEOUL_BOOK_PATH = "/seoul/book";
+export const SEOUL_BOOK_VENUES: readonly SeoulBookVenue[] = (data.venues as SeoulBookVenue[])
+  .slice().sort((a, b) => a.nameEn.localeCompare(b.nameEn));
+export const SEOUL_BOOK_CHECKED = SEOUL_BOOK_VENUES.reduce((max, v) => (v.checkedAt > max ? v.checkedAt : max), "");
+
+const CATEGORY_LABEL: Record<string, string> = {
+  "fine-dining": "Fine dining", "bbq-casual": "Casual Korean", "bakery-cafe-dessert": "Bakery & cafe", "walk-in-classic": "Walk-in classic",
+};
+export const categoryLabel = (category: string) => CATEGORY_LABEL[category] ?? category;
+
+export const venuePath = (slug: string) => `${SEOUL_BOOK_PATH}/${slug}`;
+export const venueBySlug = (slug: string) => SEOUL_BOOK_VENUES.find((v) => v.slug === slug) ?? null;
+
+export const METHOD_LABEL: Record<BookingMethod, string> = {
+  "online-international": "Book online, no Korean number needed",
+  "online-korean-only": "Online booking needs a Korean phone number",
+  "phone-only": "Booking by Korean phone call only",
+  "walk-in-queue": "Walk in and queue",
+  "waitlist-app": "Join the waitlist (app or kiosk)",
+  mixed: "Several ways in",
+  unknown: "Booking method not confirmed",
+};
+
+/** Traffic-light tone of a method: easy for a foreigner, needs effort, or needs Korean. */
+export function methodTone(method: BookingMethod): "easy" | "effort" | "hard" {
+  if (method === "online-international" || method === "walk-in-queue") return "easy";
+  if (method === "waitlist-app" || method === "mixed") return "effort";
+  return "hard";
+}
+
+/** The $15 concierge helps where a foreigner needs Korean: phone-only, Korean-only online, mixed or unknown paths. */
+export function conciergeHelps(v: Pick<SeoulBookVenue, "bookingMethod" | "koreanPhoneRequired">): boolean {
+  if (v.bookingMethod === "walk-in-queue") return false;
+  if (v.bookingMethod === "online-international" && v.koreanPhoneRequired === "no") return false;
+  return true;
+}
+
+/** One-line answer at the top of a venue page. */
+export function verdict(v: SeoulBookVenue): string {
+  const phone = v.koreanPhoneRequired === "yes" ? " You need a Korean phone number for it."
+    : v.koreanPhoneRequired === "no" ? " You do not need a Korean phone number." : "";
+  switch (v.bookingMethod) {
+    case "online-international": return `Book ${v.nameEn} online through its international booking page.${phone}`;
+    case "online-korean-only": return `${v.nameEn} takes online bookings only through Korean apps.${phone}`;
+    case "phone-only": return `${v.nameEn} takes bookings by phone in Korean.${phone}`;
+    case "walk-in-queue": return `${v.nameEn} takes no bookings: walk in and queue.`;
+    case "waitlist-app": return `${v.nameEn} uses a waitlist: join it on the app or at the door.${phone}`;
+    case "mixed": return `${v.nameEn} has more than one way in; the easiest is below.${phone}`;
+    default: return `We could not confirm how ${v.nameEn} takes bookings.`;
+  }
+}
+
+/** Lower-case search text: English and Korean names, aliases, district and category. */
+export function searchText(v: SeoulBookVenue): string {
+  return [v.nameEn, v.nameKo, ...v.aliases, v.district, categoryLabel(v.category)].join(" ").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+export function sourceHost(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
+/** Visible FAQ + FAQPage JSON-LD of a venue page. Only facts we hold; no guessed answers. */
+export function venueFaq(v: SeoulBookVenue): { question: string; answer: string }[] {
+  const faq = [
+    { question: `How do I book ${v.nameEn} in Seoul?`, answer: verdict(v) },
+  ];
+  if (v.koreanPhoneRequired !== "unknown") {
+    faq.push({
+      question: `Can I book ${v.nameEn} without a Korean phone number?`,
+      answer: v.koreanPhoneRequired === "no"
+        ? "Yes. The booking path above works with a foreign phone number or email."
+        : "Not on your own. The booking path needs a Korean phone number; Localley can book it for you in Korean for USD 15, refunded if we cannot confirm.",
+    });
+  }
+  if (v.releaseRule) faq.push({ question: `When do ${v.nameEn} reservations open?`, answer: v.releaseRule });
+  if (v.walkIn) faq.push({ question: `Can I walk in at ${v.nameEn}?`, answer: v.walkIn });
+  return faq;
+}

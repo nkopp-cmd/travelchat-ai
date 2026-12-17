@@ -159,6 +159,8 @@ const routes = [
   "/privacy",
   "/profile",
   "/reset-password",
+  "/seoul/book",
+  "/seoul/book/[slug]",
   "/seoul/reservations",
   "/seoul/reservations/notice/[state]",
   "/seoul/reservations/status",

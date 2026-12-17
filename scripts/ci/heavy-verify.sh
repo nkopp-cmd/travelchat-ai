@@ -504,6 +504,7 @@ VITEST_FILES=(
   __tests__/api/concierge-routes.test.ts
   __tests__/lib/concierge-request.property.test.ts
   __tests__/lib/concierge-store.test.ts
+  __tests__/lib/seoul-book.test.ts
   __tests__/lib/billing-invoices.test.ts
   __tests__/lib/billing-reconcile.test.ts
   __tests__/api/newsletter-routes.test.ts
@@ -1226,6 +1227,11 @@ ESLINT_FILES=(
   __tests__/api/concierge-routes.test.ts
   __tests__/lib/concierge-request.property.test.ts
   __tests__/lib/concierge-store.test.ts
+  __tests__/lib/seoul-book.test.ts
+  lib/seoul-book/venues.ts
+  app/seoul/book/page.tsx
+  app/seoul/book/[slug]/page.tsx
+  components/seoul-book/method-badge.tsx
   __tests__/lib/billing-invoices.test.ts
   __tests__/lib/billing-reconcile.test.ts
   app/api/cron/billing-reconcile/route.ts

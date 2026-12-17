@@ -1,0 +1,812 @@
+{
+ "venues": [
+  {
+   "slug": "mingles",
+   "nameEn": "Mingles",
+   "nameKo": "밍글스",
+   "aliases": [
+    "Restaurant Mingles",
+    "Mingles Seoul"
+   ],
+   "district": "Cheongdam, Gangnam-gu",
+   "category": "fine-dining",
+   "why": "Chef Kang Min-goo serves contemporary Korean tasting menus that combine traditional ingredients with modern cooking techniques.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/mingles?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Recent regular releases opened at 14:00 KST on the first day of the month, two months ahead. Holiday dates open separately.",
+   "deposit": "Regular bookings receive a full refund four days ahead, 50% three days ahead and nothing within two days. Holiday rules differ.",
+   "walkIn": null,
+   "tips": [
+    "Use Catchtable Global and prepare your payment card before release.",
+    "Report food allergies at least two days ahead.",
+    "Arrive on time. The restaurant holds tables for 15 minutes."
+   ],
+   "priceLevel": "₩320,000 lunch / ₩420,000 dinner. From January 2027, ₩350,000 / ₩450,000. Holiday menus cost more.",
+   "sourceUrls": [
+    "https://www.restaurant-mingles.com/reservation",
+    "https://www.catchtable.net/shop/mingles?lang=en-US",
+    "https://guide.michelin.com/sg/en/seoul-capital-area/kr-seoul/restaurant/mingles",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "jungsik-seoul",
+   "nameEn": "Jungsik Seoul",
+   "nameKo": "정식당",
+   "aliases": [
+    "Jungsik",
+    "Jeongsikdang",
+    "Jung Sik Dang"
+   ],
+   "district": "Cheongdam, Gangnam-gu",
+   "category": "fine-dining",
+   "why": "Chef Yim Jung-sik serves modern Korean tasting menus at the Seoul restaurant that established his international reputation.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/jungsik?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "11:00 KST on the first day of every even-numbered month for the following two months. Holiday dates may open separately.",
+   "deposit": "Refunds are 100% three days ahead, 50% two days ahead and 20% one day ahead. Same-day cancellations receive nothing.",
+   "walkIn": null,
+   "tips": [
+    "Book through Catchtable Global. The restaurant does not accept telephone bookings.",
+    "Allow at least two hours for lunch and two and a half hours for dinner.",
+    "Book a private room if your party includes children under 13."
+   ],
+   "priceLevel": "₩230,000 lunch / ₩330,000 dinner for regular signature menus",
+   "sourceUrls": [
+    "https://www.jungsik.kr/reservation/",
+    "https://www.catchtable.net/shop/jungsik?lang=en-US",
+    "https://www.catchtable.net/shop/jungsik/menus",
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/jungsik511965",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "onjium",
+   "nameEn": "Onjium",
+   "nameKo": "온지음",
+   "aliases": [
+    "Onjium Restaurant",
+    "Onjieum"
+   ],
+   "district": "Seochon, Jongno-gu",
+   "category": "fine-dining",
+   "why": "Onjium draws on Korean culinary research and royal court traditions for its seasonal tasting menus.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/onjiumrestaurant?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "11:00 KST on the fourth Monday of every odd-numbered month. January and February 2027 opened on November 23, 2026.",
+   "deposit": null,
+   "walkIn": null,
+   "tips": [
+    "Book through Catchtable Global or call +82-2-6952-0024.",
+    "Choose lunch for the lower-priced tasting menu.",
+    "Guests must be at least 10 years old."
+   ],
+   "priceLevel": "₩200,000 lunch / ₩300,000 dinner",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/onjiumrestaurant?ct-referrer=google-maps",
+    "https://guide.michelin.com/kr/en/seoul-capital-area/kr-seoul/restaurant/onjium",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "soigne",
+   "nameEn": "Soigné",
+   "nameKo": "스와니예",
+   "aliases": [
+    "Soigne",
+    "Soigne Seoul",
+    "Seuwaniye"
+   ],
+   "district": "Sinsa, Gangnam-gu",
+   "category": "fine-dining",
+   "why": "Chef Jun Lee creates seasonal tasting menus called Episodes, each built around a different theme.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/soigneseoul?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Regular availability opens daily at 00:00 KST for the next 60 days. Holiday dates have separate releases.",
+   "deposit": "December 21–31, 2026 requires full prepayment. Refunds are 100% seven days ahead, 50% two to six days ahead and zero thereafter.",
+   "walkIn": null,
+   "tips": [
+    "The chef's table accommodates one or two guests.",
+    "Order a celebration cake at least two days ahead.",
+    "Children under 10 cannot enter."
+   ],
+   "priceLevel": "₩280,000 lunch / ₩400,000 dinner for regular menus",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/soigneseoul?lang=en-US",
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/soigne",
+    "https://guide.michelin.com/kr/ko/seoul-capital-area/kr-seoul/restaurant/soigne",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "la-yeon",
+   "nameEn": "La Yeon",
+   "nameKo": "라연",
+   "aliases": [
+    "La Yeon at The Shilla Seoul",
+    "Layeon",
+    "Shilla La Yeon"
+   ],
+   "district": "Jangchung-dong, Jung-gu",
+   "category": "fine-dining",
+   "why": "La Yeon serves contemporary Korean courses on the 23rd floor of The Shilla Seoul.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.shillahotels.com/en/theshilla/seoul/dining/restaurant/layeon.do",
+   "koreanPhoneRequired": "unknown",
+   "releaseRule": "First day of the month, two months ahead. Online bookings open at 09:00 KST and telephone bookings at 10:00 KST.",
+   "deposit": "₩50,000 per person for standard seating or ₩100,000 for private rooms. The hotel refunds it upon arrival. Cancellation refunds are 100% two days ahead and 50% one day ahead.",
+   "walkIn": null,
+   "tips": [
+    "Join Shilla Rewards before booking online or call +82-2-2230-3367.",
+    "Book a private room for children under six.",
+    "Wear smart casual clothing."
+   ],
+   "priceLevel": "₩250,000 lunch / ₩380,000 dinner. From January 2027, ₩280,000 / ₩420,000.",
+   "sourceUrls": [
+    "https://www.shillahotels.com/en/theshilla/seoul/dining/restaurant/layeon.do",
+    "https://guide.michelin.com/my/en/seoul-capital-area/kr-seoul/restaurant/la-yeon",
+    "https://kfoodguide.com/la-yeon-shilla-seoul/"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "kwonsooksoo",
+   "nameEn": "Kwonsooksoo",
+   "nameKo": "권숙수",
+   "aliases": [
+    "Kwon Sook Soo",
+    "Kwon Sook-soo"
+   ],
+   "district": "Cheongdam, Gangnam-gu",
+   "category": "fine-dining",
+   "why": "Kwonsooksoo serves Korean tasting menus built around seasonal ingredients and traditional cooking techniques.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/kwonsooksoo?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Catchtable lists daily releases at 10:00 KST for the next 60 days. Holiday courses open separately.",
+   "deposit": "Regular cancellations receive 100% four days ahead, 50% two or three days ahead and nothing within one day.",
+   "walkIn": null,
+   "tips": [
+    "Request changes or cancellations by email at kwonsooksoo@gmail.com.",
+    "Arrive within 15 minutes of your booking to avoid losing the deposit.",
+    "Report allergies before your visit. The kitchen cannot accommodate several dietary restrictions."
+   ],
+   "priceLevel": "₩250,000 lunch / ₩390,000 dinner for regular menus. Some bookings include additional drinks.",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/kwonsooksoo?lang=en-US",
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/kwonsooksoo",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "born-and-bred-seoul",
+   "nameEn": "Born and Bred Seoul",
+   "nameKo": "본앤브레드 신관",
+   "aliases": [
+    "Born & Bred",
+    "Born and Bred New Building",
+    "B&B Seoul",
+    "Born and Bred Speakeasy"
+   ],
+   "district": "Majang-dong, Seongdong-gu",
+   "category": "fine-dining",
+   "why": "Born and Bred serves Korean Hanwoo beef through a basement tasting counter, casual dining room and private rooms.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/bandb?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "First day of each month. Basement Speakeasy bookings open one month ahead. Second-floor and third-floor bookings open two months ahead.",
+   "deposit": "Regular bookings have no cancellation fee eight days ahead. Changes or cancellations one to seven days ahead cost 50% of the deposit. Same-day cancellations receive nothing.",
+   "walkIn": null,
+   "tips": [
+    "Select the New Building and the correct floor before booking.",
+    "The restaurant requires a minimum order equivalent to two adult portions.",
+    "Send booking questions through WhatsApp at +82-10-4983-5005 or reservation@bandb.co.kr."
+   ],
+   "priceLevel": "₩380,000 Speakeasy / ₩230,000–280,000 private dining. Casual dining is à la carte.",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/bandb?lang=en-US",
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/born-and-bred",
+    "https://linktr.ee/bornandbredkorea",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "muoki",
+   "nameEn": "Muoki",
+   "nameKo": "무오키",
+   "aliases": [
+    "MUOKI",
+    "Muoki Seoul"
+   ],
+   "district": "Cheongdam, Gangnam-gu",
+   "category": "fine-dining",
+   "why": "Chef Park Moo-hyun serves contemporary tasting menus from an open kitchen, combining familiar and unusual flavours.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/muoki?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "February 2027 reservations open January 1, 2027 at 12:00 KST. A recurring schedule remains unconfirmed.",
+   "deposit": "50% of the course price. Regular cancellations receive 100% three days ahead, 50% two days ahead and nothing within one day.",
+   "walkIn": "Advance reservations are required. Call +82-10-2948-4171 about same-day cancellations before 10:00 for lunch or 16:00 for dinner.",
+   "tips": [
+    "Contact the restaurant directly for parties of five or more.",
+    "Children under 12 cannot enter.",
+    "Report allergies before your visit."
+   ],
+   "priceLevel": "₩180,000 lunch / ₩280,000 dinner for regular menus",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/muoki?lang=en-US",
+    "https://www.catchtable.net/shop/muoki/news",
+    "https://guide.michelin.com/kr/en/seoul-capital-area/kr-seoul/restaurant/muoki",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "mongtan",
+   "nameEn": "Mongtan",
+   "nameKo": "몽탄",
+   "aliases": [
+    "Mongtan Samgakji",
+    "Mongtan BBQ",
+    "Mongtan Yongsan"
+   ],
+   "district": "Samgakji, Yongsan-gu",
+   "category": "bbq-casual",
+   "why": "Mongtan specialises in large beef short ribs smoked over burning straw and finished on a charcoal grill.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/mongtan?lang=en-US",
+   "koreanPhoneRequired": "unknown",
+   "releaseRule": "The on-site Catchtable waitlist opens at 11:00 KST. First-floor seating starts at noon.",
+   "deposit": null,
+   "walkIn": "Register at the restaurant's Catchtable kiosk. Remote registration is unavailable. Ask staff for help if the kiosk rejects your number.",
+   "tips": [
+    "Arrive before 11:00. A November 2026 Saturday count reached 43 waiting groups before noon.",
+    "Keep your entire party together when called.",
+    "Order the udae galbi and finish with onion fried rice."
+   ],
+   "priceLevel": "About ₩34,000–35,000 per serving of beef short ribs",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/mongtan?lang=en-US",
+    "https://emmaskorea.com/mongtan-seoul-wait-time/",
+    "https://lacha.co.kr/korea-guide/en/seoul-korean-bbq-top5/",
+    "https://onlykorea.me/en/mongtan-seoul-korean-bbq-udae-galbi/"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "geumdwaeji-sikdang",
+   "nameEn": "Geumdwaeji Sikdang",
+   "nameKo": "금돼지식당",
+   "aliases": [
+    "Gold Pig",
+    "Gold Pig Restaurant",
+    "Geum Dwaeji Sikdang"
+   ],
+   "district": "Sindang, Jung-gu",
+   "category": "bbq-casual",
+   "why": "This Michelin Bib Gourmand restaurant is known for thick pork belly, pork neck and charcoal grilling.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/Goldpig?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": "No deposit for the on-site waitlist.",
+   "walkIn": "Join the Catchtable tablet queue at the entrance. Use Catchtable Global to follow your place and receive email notifications.",
+   "tips": [
+    "Set up Catchtable Global before arriving.",
+    "The restaurant opens at 11:30 and serves through the afternoon.",
+    "Try the bone-in pork belly and kimchi stew."
+   ],
+   "priceLevel": "₩19,000 pork belly / ₩23,000 pork neck per 150 g",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/Goldpig?ct-referrer=google-maps",
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/geumdwaeji-sikdang",
+    "https://hantabi.org/en/korea/articles/seoul-geumdwaeji",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "yeongdong-sogeumgui-nonhyeon",
+   "nameEn": "Yeongdong Sogeumgui Nonhyeon",
+   "nameKo": "영동소금구이 논현본점",
+   "aliases": [
+    "Yeongdong Sogeum Gui",
+    "Yeongdong Salt Grill",
+    "Yeongdong Sogeumgui Main Branch"
+   ],
+   "district": "Nonhyeon, Gangnam-gu",
+   "category": "bbq-casual",
+   "why": "This Yeongdong Market barbecue restaurant serves aged Hanwoo cuts with scallops and fermented kimchi.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.tabling.co.kr/restaurant/9099",
+   "koreanPhoneRequired": "unknown",
+   "releaseRule": "Tabling lists remote registration from 16:00 KST.",
+   "deposit": null,
+   "walkIn": "Join the on-site queue or use Tabling's Korean app. Remote guests must enter a confirmation code at the restaurant.",
+   "tips": [
+    "Arrive near the 16:00 opening on weekends.",
+    "Ask staff how they will call you if you cannot receive KakaoTalk alerts.",
+    "Order the mixed Hanwoo cuts with scallops and aged kimchi."
+   ],
+   "priceLevel": "₩18,000 per 100 g of mixed Hanwoo / ₩13,000 for scallops and kimchi",
+   "sourceUrls": [
+    "https://www.tabling.co.kr/restaurant/9099",
+    "https://winkkorea.com/p/gangnam-yeongdong-sogeumgui",
+    "https://www.diningcode.com/profile.php?rid=JsvgfafjyddT",
+    "https://seoulwindow.com/en/guides/korea-waiting-apps-open-run-guide/"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "jinmi-sikdang-mapo",
+   "nameEn": "Jinmi Sikdang",
+   "nameKo": "진미식당",
+   "aliases": [
+    "Jinmi Sikdang Mapo",
+    "Jinmi Restaurant",
+    "Jinmi Ganjang Gejang"
+   ],
+   "district": "Mapo-gu",
+   "category": "bbq-casual",
+   "why": "Jinmi Sikdang specialises in raw blue swimmer crabs marinated in soy sauce, served as a set meal.",
+   "bookingMethod": "phone-only",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "unknown",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "The restaurant prepares a limited supply each day. Late arrivals risk finding the crab sold out.",
+   "tips": [
+    "Call +82-2-3211-4468 or ask your hotel reception to book in Korean.",
+    "Confirm whether the restaurant can accommodate a solo diner when booking.",
+    "Avoid Sundays, when the restaurant closes."
+   ],
+   "priceLevel": "₩45,000 for the crab set meal",
+   "sourceUrls": [
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/jinmi-sikdang",
+    "https://www.haniseoul.com/travels/korea/seoul-ganjang-gejang-raw-marinated-crab-jinmi-sikdang-booking",
+    "https://korealocaltaste.com/restaurants/jinmi-sikdang-mapo"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "tianmimi-hongdae",
+   "nameEn": "Tianmimi Hongdae",
+   "nameKo": "티엔미미 홍대",
+   "aliases": [
+    "Tien Mi Mi Hongdae",
+    "Tienmimi Hongdae",
+    "Tian Mi Mi"
+   ],
+   "district": "Hongdae, Mapo-gu",
+   "category": "bbq-casual",
+   "why": "Chef Jung Ji-sun's restaurant serves Cantonese dishes, dim sum and limited portions of glutinous rice balls.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/tianmimihongdae?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "10:00 KST on the first day of each month for the following month. Special holiday dates open separately.",
+   "deposit": null,
+   "walkIn": "The lunch waitlist starts at 10:00 and the dinner waitlist at 14:00. Both can close early.",
+   "tips": [
+    "Book through Catchtable Global. The restaurant does not take telephone reservations.",
+    "Request chapssal-gong at least one day ahead. Walk-in guests cannot order it.",
+    "Dining hall tables have a 90-minute limit."
+   ],
+   "priceLevel": "₩8,000–15,000 dim sum / ₩40,000–100,000 set menus",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/tianmimihongdae?lang=en-US",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "somunnan-seongsu-gamjatang",
+   "nameEn": "Somunnan Seongsu Gamjatang",
+   "nameKo": "소문난성수감자탕",
+   "aliases": [
+    "Famous Seongsu Gamjatang",
+    "Somunnan Seongsu Pork Bone Soup",
+    "Seongsu Gamjatang"
+   ],
+   "district": "Seongsu, Seongdong-gu",
+   "category": "bbq-casual",
+   "why": "This 24-hour restaurant serves pork backbone stew with potatoes and greens in a spicy broth.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the physical queue in the waiting area. Staff seat groups in order without numbered tickets.",
+   "tips": [
+    "Solo diners can go directly to the counter for designated seats.",
+    "Visit outside normal meal times. The restaurant operates around the clock.",
+    "Order gamjaguk siksa for an individual bowl."
+   ],
+   "priceLevel": "₩12,000 for an individual bowl",
+   "sourceUrls": [
+    "https://english.visitseoul.net/restaurants/SeongsuGamjatang/ENPlceoxk",
+    "https://www.eatfitguide.com/2026/12/seongsu-dong-food-cafe-guide-2026-6.html"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "london-bagel-museum-anguk",
+   "nameEn": "London Bagel Museum Anguk",
+   "nameKo": "런던베이글뮤지엄 안국",
+   "aliases": [
+    "London Bagel Museum",
+    "LBM Anguk",
+    "London Bagel Museum Bukchon"
+   ],
+   "district": "Anguk, Jongno-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "The Anguk bakery serves freshly baked bagels, spreads and hot soup in a British-inspired setting.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/london_bagel_museum_anguk?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Catchtable lists remote waiting Monday–Thursday, 09:00–13:00 KST, excluding public holidays. Its on-site notices conflict between 07:00 and 07:30.",
+   "deposit": null,
+   "walkIn": "Register on site outside the remote waiting window. The bakery can close the queue early when stock runs low.",
+   "tips": [
+    "November 2026 weekend observations averaged 31 waiting groups between 10:00 and noon by median count.",
+    "Try after 15:00 for a shorter queue, accepting a smaller selection.",
+    "Return within 10 minutes of the notification email."
+   ],
+   "priceLevel": "₩10,000–20,000",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/london_bagel_museum_anguk?type=REMOTE_WAITING_GLOBAL",
+    "https://emmaskorea.com/london-bagel-museum-wait-times/",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "artist-bakery-anguk",
+   "nameEn": "Artist Bakery Anguk",
+   "nameKo": "아티스트베이커리 안국",
+   "aliases": [
+    "Artist Bakery",
+    "Artist Bakery Seoul"
+   ],
+   "district": "Anguk, Jongno-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "Artist Bakery is known for salted butter rolls, baguettes and sandwiches near Anguk Station.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/artistbakery?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Catchtable's on-site notices give different opening times of 07:00 and 07:30 KST. The priority booking release time is unconfirmed.",
+   "deposit": null,
+   "walkIn": "Use the on-site Catchtable queue or check for priority entry online. Groups of five or more must wait on site.",
+   "tips": [
+    "Choose dine-in if you also want takeaway bread.",
+    "Return within 10 minutes of the notification.",
+    "Arrive early for the widest selection. The waitlist can close when bread runs low."
+   ],
+   "priceLevel": "Under ₩10,000 for typical bakery purchases",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/artistbakery?lang=en-US",
+    "https://www.catchtable.net/shop/artistbakery/news",
+    "https://www.catchtable.net/discovery/koreas-10-famous-cafe-dessert-restaurants-in-anguk.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "cafe-onion-anguk",
+   "nameEn": "Cafe Onion Anguk",
+   "nameKo": "어니언 안국",
+   "aliases": [
+    "Onion Anguk",
+    "Onion Bakery Anguk",
+    "Cafe Onion Hanok"
+   ],
+   "district": "Anguk, Jongno-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "The bakery occupies a restored Korean courtyard house and serves powdered-sugar pandoro and coffee.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Check the separate seating and takeaway queues before joining. Expect longer lines from late morning through the afternoon.",
+   "tips": [
+    "Arrive near opening at 07:00 on weekdays or 09:00 on weekends.",
+    "Try the pandoro or vanilla bean latte.",
+    "Some indoor seating requires removing your shoes."
+   ],
+   "priceLevel": "₩6,000 for pandoro / drinks from about ₩5,000",
+   "sourceUrls": [
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=352&vcontsId=191156",
+    "https://www.filternotes.com/seoul/cafe-onion-anguk",
+    "https://korealocaltaste.com/restaurants/cafe-onion-anguk"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "jayeondo-salt-bread-seongsu",
+   "nameEn": "Jayeondo Salt Bread Seongsu",
+   "nameKo": "자연도소금빵 in 성수",
+   "aliases": [
+    "Jayondo Salt Bread",
+    "Jayeondo Sogeumppang",
+    "Salt Bread in Seaside Seongsu"
+   ],
+   "district": "Seongsu, Seongdong-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "This takeaway bakery sells one type of buttery salt bread in freshly baked batches throughout the day.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Pay at the kiosk on the right before joining the pickup queue on the left. There is no seating.",
+   "tips": [
+    "Fresh batches arrive at 09:00, 12:30, 14:00, 15:30, 17:00 and 18:30.",
+    "Plan to buy four rolls together.",
+    "Use Seongsu Station Exit 3."
+   ],
+   "priceLevel": "₩12,000 for four rolls",
+   "sourceUrls": [
+    "https://english.visitseoul.net/other/saltbread-in-seaside/ENPxtexu0",
+    "https://www.eatfitguide.com/2026/12/seongsu-dong-food-cafe-guide-2026-6.html"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "jo-and-dawson-yeonnam",
+   "nameEn": "Jo & Dawson Yeonnam",
+   "nameKo": "조앤도슨 연남본점",
+   "aliases": [
+    "Joanddawson",
+    "Jo and Dawson",
+    "Jo & Dawson Main Branch"
+   ],
+   "district": "Yeonnam, Mapo-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "The Yeonnam cafe specialises in classic French toast and cheesecake.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/joanddawson_mainbranch?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Check the indoor and terrace waitlists separately on Catchtable Global. Return within the stated time when called.",
+   "tips": [
+    "Compare both seating queues before joining.",
+    "The cafe limits visits to 90 minutes when other guests are waiting.",
+    "Join well before the 19:00 last order. Remaining waitlist entries expire then."
+   ],
+   "priceLevel": "₩11,000 French toast / ₩7,000 cheesecake",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/joanddawson_mainbranch?ct-referrer=google-maps",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "mil-toast-house-ikseon",
+   "nameEn": "Mil Toast House Ikseon",
+   "nameKo": "밀토스트집",
+   "aliases": [
+    "Miltoast Ikseon",
+    "Mil Toast House",
+    "Miltoast-jip"
+   ],
+   "district": "Ikseon-dong, Jongno-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "This Ikseon-dong cafe serves steamed bread and thick French toast in a traditional Korean neighbourhood.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the physical line outside. October 2026 checks found no advance reservation option or electronic waitlist.",
+   "tips": [
+    "The cafe opens at 08:00 and takes final orders at 21:30.",
+    "Order the steamed bread for the lower-priced signature dish.",
+    "Walk from Jongno 3-ga Station Exit 4."
+   ],
+   "priceLevel": "₩12,000 steamed bread / ₩22,000–26,000 French toast",
+   "sourceUrls": [
+    "https://darikorea.app/en/seoul/insadong/places/miltoast-ikseon",
+    "https://like-k.tistory.com/19"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "myeongdong-kyoja-main",
+   "nameEn": "Myeongdong Kyoja Main Branch",
+   "nameKo": "명동교자 본점",
+   "aliases": [
+    "Myeongdong Gyoja",
+    "Myeongdong Kalguksu",
+    "Myeongdong Kyoja New Building"
+   ],
+   "district": "Myeongdong, Jung-gu",
+   "category": "walk-in-classic",
+   "why": "This family restaurant serves knife-cut noodles in chicken broth, steamed dumplings and garlic-heavy kimchi.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the main branch queue at 129 Toegye-ro, beside Myeongdong Station Exit 8. The main branch moved there in May 2026.",
+   "tips": [
+    "Order and pay at the entrance kiosk before eating.",
+    "Try the kalguksu with steamed mandu.",
+    "Solo diners can use shared tables."
+   ],
+   "priceLevel": "₩12,000 kalguksu / ₩13,000 mandu",
+   "sourceUrls": [
+    "https://koreatourismtimes.com/article/2026-11-25/n12/en",
+    "https://seoulpin.com/food-drink/myeongdong-kyoja-kalguksu/",
+    "https://www.catchtable.net/shop/mdkj"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "jinokhwa-halmae-wonjo-dakhanmari",
+   "nameEn": "Jinokhwa Halmae Wonjo Dakhanmari",
+   "nameKo": "진옥화할매원조닭한마리",
+   "aliases": [
+    "Jin Ok Hwa Original Chicken Restaurant",
+    "Jinokhwa Halmae Dakhanmari",
+    "Jin Ok Hwa Dak Han Mari"
+   ],
+   "district": "Dongdaemun, Jongno-gu",
+   "category": "walk-in-classic",
+   "why": "This restaurant has served whole-chicken hot pot in Dongdaemun's chicken alley since 1978.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Tell the entrance staff your party size and collect a numbered ticket. Watch the outdoor display for your number.",
+   "tips": [
+    "Weekday afternoons usually have shorter waits. Peak evenings can take around 40 minutes.",
+    "Order noodles with your first order because later additions may be unavailable.",
+    "Rice cakes cost extra."
+   ],
+   "priceLevel": "₩33,000 per whole chicken / ₩2,000 per noodle or rice-cake addition",
+   "sourceUrls": [
+    "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=86514",
+    "https://ahyoon.com/en/posts/jinokhwa-dakhanmari/",
+    "https://koreaplate.com/restaurants/jinokhwa-dak-hanmari/"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "tosokchon-samgyetang",
+   "nameEn": "Tosokchon Samgyetang",
+   "nameKo": "토속촌삼계탕",
+   "aliases": [
+    "Tosokchon",
+    "Tosokchon Ginseng Chicken Soup"
+   ],
+   "district": "Seochon, Jongno-gu",
+   "category": "walk-in-classic",
+   "why": "Tosokchon serves ginseng chicken soup in a traditional Korean house near Gyeongbokgung Palace.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the queue outside. The lunchtime wait can exceed 30 minutes.",
+   "tips": [
+    "Arrive before 11:30 or after 14:00.",
+    "Start with the traditional ginseng chicken soup.",
+    "Use Gyeongbokgung Station Exit 2."
+   ],
+   "priceLevel": "Approximately ₩20,000–30,000 per person",
+   "sourceUrls": [
+    "https://english.visitseoul.net/area/TosokchonSamgyetang/ENPywjsmm",
+    "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=97919",
+    "https://www.voykit.com/seoul/eat/tosokchon-samgyetang"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "hadongkwan-myeongdong",
+   "nameEn": "Hadongkwan Myeongdong",
+   "nameKo": "하동관 본점",
+   "aliases": [
+    "Hadongkwan",
+    "Hadonggwan",
+    "Ha Dong Kwan"
+   ],
+   "district": "Myeongdong, Jung-gu",
+   "category": "walk-in-classic",
+   "why": "Hadongkwan has served clear beef soup with rice, brisket and offal since 1939.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the physical queue around busy meal times. The restaurant closes early if its soup sells out.",
+   "tips": [
+    "Try breakfast near the 07:00 opening.",
+    "Order regular gomtang with chopped scallions and radish kimchi.",
+    "The main branch closes on Sundays."
+   ],
+   "priceLevel": "₩18,000 regular gomtang / ₩25,000–30,000 special",
+   "sourceUrls": [
+    "https://www.hadongkwan.com/",
+    "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/hadongkwan",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=211&vcontsId=192949",
+    "https://koreaplate.com/restaurants/hadongkwan/"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "gohyang-kalguksu-gwangjang",
+   "nameEn": "Gohyang Kalguksu",
+   "nameKo": "고향칼국수",
+   "aliases": [
+    "Netflix Noodle Lady",
+    "Netflix Kalguksu",
+    "Cho Yonsoon's Noodle Stall",
+    "Gwangjang Netflix Noodles"
+   ],
+   "district": "Gwangjang Market, Jongno-gu",
+   "category": "walk-in-classic",
+   "why": "Cho Yoon-sun's hand-cut noodle stall appeared in the Seoul episode of Netflix's Street Food: Asia.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Find the 고향칼국수 sign inside the market's food alley. Join the line for counter seating.",
+   "tips": [
+    "Order the hand-cut noodle soup with handmade dumplings.",
+    "Visit earlier in the day because the stall can close before the surrounding market.",
+    "Carry some Korean won because card acceptance remains uncertain."
+   ],
+   "priceLevel": "Approximately ₩7,000 for kalguksu",
+   "sourceUrls": [
+    "https://gwangjangmarket.org/netflix-noodle-stall/",
+    "https://dokorearight.com/en/places/seoul/gwangjang-market-guide/",
+    "https://seoulfoodtour.com/gwangjang-market-netflix-stall-reviews"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "gwangjang-market-chapssal-kkwabaegi",
+   "nameEn": "Gwangjang Market Chapssal Kkwabaegi",
+   "nameKo": "광장시장 찹쌀꽈배기",
+   "aliases": [
+    "Gwangjang Twisted Doughnuts",
+    "Gwangjang Market Twisted Donut",
+    "Chapssal Kkwabaegi"
+   ],
+   "district": "Gwangjang Market, Jongno-gu",
+   "category": "walk-in-classic",
+   "why": "This market stall fries twisted glutinous-rice doughnuts and coats them in sugar.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the takeaway line beside North Gate 2. At busy times the queue can extend to the main road.",
+   "tips": [
+    "Arrive near the 10:00 opening.",
+    "Try the original twisted doughnut while it is hot.",
+    "Choose a weekday because published Sunday closing schedules disagree."
+   ],
+   "priceLevel": "₩1,000 per original twisted doughnut",
+   "sourceUrls": [
+    "https://dokorearight.com/en/places/seoul/gwangjang-market-guide/",
+    "https://seoulspotkr.tistory.com/entry/Gwangjang-Market-Food-Guide-2026-5-Local-Stalls-Exact-Prices-Card-vs-Cash-Tips",
+    "https://www.tabling.co.kr/place/677ccc9f66de5f06987f7247"
+   ],
+   "checkedAt": "2026-12-17"
+  }
+ ]
+}
