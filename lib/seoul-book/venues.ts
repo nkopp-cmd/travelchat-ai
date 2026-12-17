@@ -37,6 +37,7 @@ export const SEOUL_BOOK_CHECKED = SEOUL_BOOK_VENUES.reduce((max, v) => (v.checke
 
 const CATEGORY_LABEL: Record<string, string> = {
   "fine-dining": "Fine dining", "bbq-casual": "Casual Korean", "bakery-cafe-dessert": "Bakery & cafe", "walk-in-classic": "Walk-in classic",
+  hanok: "Hanok dining", "korean-bbq": "Korean BBQ", "bib-gourmand": "Michelin Bib Gourmand", "michelin-selected": "Michelin selected", viral: "Viral food spot",
 };
 export const categoryLabel = (category: string) => CATEGORY_LABEL[category] ?? category;
 

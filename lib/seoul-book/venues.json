@@ -807,6 +807,535 @@
     "https://www.tabling.co.kr/place/677ccc9f66de5f06987f7247"
    ],
    "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "okdongsik-seoul",
+   "nameEn": "Okdongsik Seoul",
+   "nameKo": "옥동식",
+   "aliases": [
+    "Ok Dongsik",
+    "Okdongsik Hapjeong"
+   ],
+   "district": "Hapjeong, Mapo-gu",
+   "category": "bib-gourmand",
+   "why": "This small counter restaurant serves clear pork broth with thin slices of Berkshire pork and rice.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/okdongsik?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Online waiting opens at 10:30 KST.",
+   "deposit": null,
+   "walkIn": "Register on the Catchtable tablet at the restaurant or join the Global waitlist before arriving.",
+   "tips": [
+    "Arrive before the 11:00 opening for lunch.",
+    "Try the pork with the chili paste on the side.",
+    "Weekends have no afternoon break."
+   ],
+   "priceLevel": "₩14,000–19,000 per bowl",
+   "sourceUrls": [
+    "https://www.okdongsik.net/seoul",
+    "https://guide.michelin.com/kr/en/seoul-capital-area/kr-seoul/restaurant/okdongsik",
+    "https://www.catchtable.net/shop/okdongsik",
+    "https://app.catchtable.co.kr/ct/shop/okdongsik",
+    "https://www.catchtable.net/discovery/koreas-10-famous-korean-restaurants-in-hongdae.html",
+    "https://www.guide-korea.com/seoul/local-food/",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "woo-lae-oak",
+   "nameEn": "Woo Lae Oak",
+   "nameKo": "우래옥",
+   "aliases": [
+    "Woo Lae Ok",
+    "Wooraeok"
+   ],
+   "district": "Euljiro, Jung-gu",
+   "category": "bib-gourmand",
+   "why": "This restaurant has served Pyongyang-style cold buckwheat noodles in beef broth since 1946.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Use the Tabling kiosk outside. Without a Korean number, ask the information desk inside for a paper ticket.",
+   "tips": [
+    "Register before the 11:30 opening.",
+    "A September 2026 visitor found about 140 groups waiting by opening time.",
+    "Order the Pyongyang naengmyeon with bulgogi to share."
+   ],
+   "priceLevel": "₩18,000 per bowl",
+   "sourceUrls": [
+    "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/woo-lae-oak",
+    "https://www.tabling.co.kr/restaurant/5626",
+    "https://www.guide-korea.com/seoul/local-food/",
+    "https://seoultravelnow.com/woo-lae-oak-seoul-pyongyang-naengmyeon/",
+    "https://note.com/m_h5263/n/n435b58c68866?hl=en"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "gwanghwamun-gukbap",
+   "nameEn": "Gwanghwamun Gukbap",
+   "nameKo": "광화문국밥",
+   "aliases": [
+    "Gwanghwamun Gukbap Main Branch"
+   ],
+   "district": "Gwanghwamun, Jung-gu",
+   "category": "michelin-selected",
+   "why": "Chef Park Chan-il serves clear black-pork soup with chives and freshly cooked rice.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the line at the restaurant. Nearby offices make weekday lunch particularly busy.",
+   "tips": [
+    "Arrive around 11:00 on weekdays.",
+    "Avoid the weekday break from 14:00 to 17:00.",
+    "A smaller pork soup is available for children."
+   ],
+   "priceLevel": "₩12,000–15,000 per bowl",
+   "sourceUrls": [
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/gwanghwamun-gukbap",
+    "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=191554",
+    "https://www.guide-korea.com/seoul/gukbap/",
+    "https://www.tabling.co.kr/place/677ccb3866de5f06987cdc5b"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "hwangsaengga-kalguksu",
+   "nameEn": "Hwangsaengga Kalguksu",
+   "nameKo": "황생가칼국수",
+   "aliases": [
+    "Hwangsaengga Kalguksu Main Branch"
+   ],
+   "district": "Bukchon, Jongno-gu",
+   "category": "bib-gourmand",
+   "why": "The restaurant makes large dumplings and knife-cut noodles served in beef-bone broth.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Line up outside the restaurant. Michelin reports queues throughout the day.",
+   "tips": [
+    "Try after 14:00 to avoid the busiest lunch period.",
+    "Order the beef-bone kalguksu and handmade dumplings.",
+    "Solo diners can order individual noodle portions."
+   ],
+   "priceLevel": "₩13,000 per noodle or dumpling order",
+   "sourceUrls": [
+    "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/hwangsaengga-kalguksu",
+    "https://www.guide-korea.com/seoul/local-food/",
+    "https://korealocaltaste.com/restaurants/hwangsaengga-kalguksu"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "gwanghwamun-mijin",
+   "nameEn": "Gwanghwamun Mijin",
+   "nameKo": "광화문미진",
+   "aliases": [
+    "Mijin",
+    "Mijin Main Branch"
+   ],
+   "district": "Gwanghwamun, Jongno-gu",
+   "category": "bib-gourmand",
+   "why": "Mijin specializes in Korean-style cold buckwheat noodles served with a dipping broth.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "unknown",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Register at a Tabling kiosk beside the entrance. Ask staff for help if you lack a Korean number.",
+   "tips": [
+    "The restaurant opens at 10:30.",
+    "Order the cold buckwheat noodles with a buckwheat crepe roll.",
+    "You can wait inside the building after registering."
+   ],
+   "priceLevel": "₩12,000 per main dish",
+   "sourceUrls": [
+    "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/mijin",
+    "https://www.tabling.co.kr/restaurant/10851",
+    "https://triedlog.com/en/food/gwanghwamun-mijin/"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "halmaejip-seochon",
+   "nameEn": "Halmaejip",
+   "nameKo": "할매집",
+   "aliases": [
+    "Halmaejip Gyeongbokgung"
+   ],
+   "district": "Seochon, Jongno-gu",
+   "category": "bib-gourmand",
+   "why": "This small alley restaurant serves pork-bone stew with bean sprouts and chives and slow-braised pork trotters.",
+   "bookingMethod": "walk-in-queue",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the physical line at the alley entrance. There is no remote queue.",
+   "tips": [
+    "Come with at least one other diner because both dishes start at two servings.",
+    "Tuesday service starts at 17:00.",
+    "Choose the softer foreleg or richer hind leg when ordering pork trotters."
+   ],
+   "priceLevel": "₩32,000–39,000 for two",
+   "sourceUrls": [
+    "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/halmaejip",
+    "https://www.guide-korea.com/seoul/local-food/",
+    "https://www.tabling.co.kr/place/677cc7a566de5f0698751b96"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "nanpo-hannam",
+   "nameEn": "Nanpo Hannam",
+   "nameKo": "난포 한남",
+   "aliases": [
+    "Nanpo Hannam Branch"
+   ],
+   "district": "Hannam, Yongsan-gu",
+   "category": "viral",
+   "why": "Nanpo serves modern Korean dishes including leaf-wrapped rice and seasonal sashimi rolled in aged kimchi.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/nanpo_hannam?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the Catchtable Global waitlist and select the queue that matches your party size.",
+   "tips": [
+    "Check the queue before heading to the restaurant.",
+    "Try the leaf-wrapped rice with soybean paste.",
+    "The seasonal sashimi and aged kimchi rolls are another signature dish."
+   ],
+   "priceLevel": "₩12,000–22,000 for featured dishes",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/nanpo_hannam",
+    "https://app.catchtable.co.kr/ct/shop/nanpo_hannam",
+    "https://blog.catchtable.net/stories_page/best-restaurants-with-waiting-in-multiple-languages/",
+    "https://tabi.place/place/lYOu4kaCEhBGcX0HACRN",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "pipeground-hannam",
+   "nameEn": "Pipeground Hannam",
+   "nameKo": "파이프그라운드 한남",
+   "aliases": [
+    "Pipe Ground Hannam",
+    "Pipeground"
+   ],
+   "district": "Hannam, Yongsan-gu",
+   "category": "viral",
+   "why": "This basement restaurant is known for its sweet corn pizza and pasta.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/pipeground?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Walk-ins are welcome. Catchtable offers a waitlist and limited same-day reservations.",
+   "tips": [
+    "Find the basement stairs between Little Neck and the parking lot.",
+    "Order the corn pizza with pasta to share.",
+    "Use KakaoTalk for inquiries because the restaurant does not take incoming calls."
+   ],
+   "priceLevel": "₩26,000 for a corn pizza",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/pipeground",
+    "https://app.catchtable.co.kr/ct/shop/pipeground",
+    "https://www.catchtable.net/discovery/koreas-acclaimed-restaurants-in-itaewon-seoul-with-catchtable-global-data.html",
+    "https://tabi.place/place/MCb7iEoYiTMEtC4r88Wa",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "yeonnam-taste",
+   "nameEn": "Yeonnam Taste",
+   "nameKo": "연남취향",
+   "aliases": [
+    "Favourite Yeonnam",
+    "Yeonnam Chwihyang"
+   ],
+   "district": "Yeonnam, Mapo-gu",
+   "category": "viral",
+   "why": "This fusion restaurant serves spiral omelet rice, rolled lasagna and steak pasta with truffle cream.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/yeonnam_taste?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Check the reservation calendar first. Catchtable Global also lists a waitlist for busy periods.",
+   "tips": [
+    "Arrive early if you plan to queue.",
+    "Try the spiral omelet rice.",
+    "The steak truffle pasta is popular with visitors."
+   ],
+   "priceLevel": "₩16,900–28,900 for featured mains",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/yeonnam_taste",
+    "https://app.catchtable.co.kr/ct/shop/yeonnam_taste",
+    "https://tabi.place/place/U9BrknceQ5Z7CalLIK9k",
+    "https://www.daangn.com/kr/local-profile/%EC%97%B0%EB%82%A8%EC%B7%A8%ED%96%A5-zrdv7jf2sz58/",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "sancheong-sootbul-garden-euljiro",
+   "nameEn": "Sancheong Sootbul Garden Euljiro",
+   "nameKo": "산청숯불가든 을지로",
+   "aliases": [
+    "Sancheong Charcoal Garden Euljiro",
+    "Sancheong Sutbul Garden"
+   ],
+   "district": "Euljiro, Jung-gu",
+   "category": "viral",
+   "why": "Staff grill Sancheong black pork over charcoal at this busy Euljiro restaurant.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/sancheong_ej?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "On-site and remote waiting open at 11:00 KST. Remote waiting ends at 21:40.",
+   "deposit": null,
+   "walkIn": "Join the Catchtable queue at the entrance or remotely. Check the second branch if the main queue is long.",
+   "tips": [
+    "Order the 500 g salt-grilled black pork platter.",
+    "Call +82-2-2269-6692 for reservations of seven or more.",
+    "The restaurant limits dining to two hours when others are waiting."
+   ],
+   "priceLevel": "₩59,000 for 500 g of pork",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/sancheong_ej",
+    "https://app.catchtable.co.kr/ct/shop/sancheong_ej",
+    "https://www.catchtable.net/discovery/koreas-10-best-meat-restaurants-in-seoul.html",
+    "https://tabi.place/place/jxfOe1YlYoFTG2ljUQD4",
+    "https://www.tastekoreanfood.com/eatout/sancheong-sutbul-garden-seouls-samgyeopsal-korean-bbq",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "jeju-rooftop-black-bbq-apgujeong",
+   "nameEn": "Jeju Rooftop Black BBQ Apgujeong",
+   "nameKo": "제주옥탑 블랙BBQ 압구정",
+   "aliases": [
+    "Jeju Oktop Black BBQ",
+    "Jejuoktop Black BBQ"
+   ],
+   "district": "Apgujeong, Gangnam-gu",
+   "category": "korean-bbq",
+   "why": "The restaurant specializes in charcoal-grilled Jeju black pork cooked by staff.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/jejuoktop_bbq?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": "Catchtable Global deposits are nonrefundable and count toward the final bill.",
+   "walkIn": "Check the Catchtable waitlist. Reserve ahead for the Black BBQ lunch course or individual lunch cuts.",
+   "tips": [
+    "Try the 250 g signature Black BBQ course.",
+    "Avoid the afternoon break from 15:00 to 16:00.",
+    "Remote waiting becomes available when at least two groups are waiting."
+   ],
+   "priceLevel": "₩38,000 per person for the signature pork course",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/jejuoktop_bbq",
+    "https://app.catchtable.co.kr/ct/shop/jejuoktop_bbq",
+    "https://www.catchtable.net/discovery/koreas-10-best-meat-restaurants-in-seoul.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "ilpyeon-sirloin-myeongdong",
+   "nameEn": "Ilpyeon Sirloin Myeongdong",
+   "nameKo": "일편등심 명동점",
+   "aliases": [
+    "Ilpyeon Deungsim Myeongdong"
+   ],
+   "district": "Myeongdong, Jung-gu",
+   "category": "korean-bbq",
+   "why": "Staff grill high-grade Korean beef at the table, with a focus on marbled sirloin.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/ilpyeon__myeongdong?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": null,
+   "tips": [
+    "Book an early dinner for a quieter meal.",
+    "Arrive on time because reservations can lapse after ten minutes.",
+    "Try the sirloin with tenderloin."
+   ],
+   "priceLevel": "₩45,000 per 100 g of signature sirloin",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/ilpyeon__myeongdong",
+    "https://app.catchtable.co.kr/ct/shop/ilpyeon__myeongdong",
+    "https://www.catchtable.net/discovery/koreas-10-best-meat-restaurants-in-seoul.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "hanmiok-cheongdam",
+   "nameEn": "Hanmiok Cheongdam Flagship",
+   "nameKo": "한미옥 청담본점",
+   "aliases": [
+    "Hanmiok Flagship Restaurant",
+    "Hanmiok Cheongdam Bonjeom"
+   ],
+   "district": "Cheongdam, Gangnam-gu",
+   "category": "korean-bbq",
+   "why": "Hanmiok cooks thin beef brisket on a traditional pot lid and serves it with vegetables for wrapping.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/hanmiok0616?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": "The restaurant refunds any reservation deposit after dining. Arriving over 20 minutes late can forfeit it.",
+   "walkIn": "Check Catchtable for waiting availability. The restaurant recommends calling if same-day reservations are full.",
+   "tips": [
+    "Order the chadol gujeolpan brisket platter.",
+    "Allow seven to ten minutes for preparation.",
+    "Contact the restaurant before your booking time if you will arrive late."
+   ],
+   "priceLevel": "₩59,000–113,000 per brisket platter",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/hanmiok0616",
+    "https://app.catchtable.co.kr/ct/shop/hanmiok0616cd",
+    "https://www.catchtable.net/discovery/koreas-10-best-meat-restaurants-in-seoul.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "sukseongdo-euljiro",
+   "nameEn": "Sukseongdo Euljiro",
+   "nameKo": "숙성도 을지로점",
+   "aliases": [
+    "Sooksungdo Euljiro",
+    "Sukseongdo Myeongdong"
+   ],
+   "district": "Euljiro, Jung-gu",
+   "category": "korean-bbq",
+   "why": "This Jeju pork restaurant specializes in aged cuts, including bone-in loin.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/sooksungdo?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Online lunch waiting opens at 11:00 KST.",
+   "deposit": null,
+   "walkIn": "From 18:00 to 20:00, join the queue in person. The entire party must arrive before seating.",
+   "tips": [
+    "Try the 350 g aged bone-in loin.",
+    "Groups larger than six must split across tables.",
+    "Expect a two-hour limit after 17:00 when customers are waiting."
+   ],
+   "priceLevel": "₩20,000–40,000 per person",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/sooksungdo",
+    "https://app.catchtable.co.kr/ct/shop/sooksungdo",
+    "https://www.catchtable.net/discovery/koreas-affordable-restaurants-in-euljiro-seoul.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "wangbijib-myeongdong-second-branch",
+   "nameEn": "Wangbijib Myeongdong 2nd Branch",
+   "nameKo": "왕비집 명동2호점",
+   "aliases": [
+    "Wangbijib 2nd Branch",
+    "Wangbijip Myeongdong 2"
+   ],
+   "district": "Myeongdong, Jung-gu",
+   "category": "korean-bbq",
+   "why": "Wangbijib serves charcoal-grilled pork ribs and assorted Korean beef cuts.",
+   "bookingMethod": "phone-only",
+   "bookingUrl": null,
+   "koreanPhoneRequired": "unknown",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": null,
+   "tips": [
+    "Call +82-2-3789-1946 to reserve the second branch.",
+    "Find it on the second floor at 13 Myeongdong 9-gil.",
+    "The nearby main branch accepts walk-ins only."
+   ],
+   "priceLevel": "₩17,000–28,000 for set meals",
+   "sourceUrls": [
+    "https://www.wangbijib-restaurant.com/near-you?category=Myeongdong",
+    "https://www.wangbijib-restaurant.com/near-you/wangbijib-2nd",
+    "https://www.catchtable.net/shop/wangbijib_md2",
+    "https://app.catchtable.co.kr/ct/shop/wangbijib_md2"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "woosol-bukchon",
+   "nameEn": "Woosol",
+   "nameKo": "우솔",
+   "aliases": [
+    "Woosol Anguk",
+    "Woosol Bukchon"
+   ],
+   "district": "Anguk, Jongno-gu",
+   "category": "hanok",
+   "why": "Woosol serves Korean beef courses with porridge, pot-cooked rice and dessert in a traditional house.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/woosol?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Daily at 00:00 KST for a rolling 90-day booking window.",
+   "deposit": null,
+   "walkIn": null,
+   "tips": [
+    "Call ahead to arrange a private room.",
+    "Friday through Sunday and holidays can have a 90-minute limit for two diners.",
+    "Try the sirloin course and finish with the rice crust."
+   ],
+   "priceLevel": "₩59,000–95,000 for selected beef courses",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/woosol",
+    "https://app.catchtable.co.kr/ct/shop/woosol",
+    "https://www.catchtable.net/discovery/koreas-10-best-korean-restaurants-in-insadong.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "dochwi-hanok",
+   "nameEn": "Dochwi Hanok",
+   "nameKo": "도취 하녹식당",
+   "aliases": [
+    "Dochwi Hanok Restaurant",
+    "Dochwi Hanok Sikdang"
+   ],
+   "district": "Seochon, Jongno-gu",
+   "category": "hanok",
+   "why": "This converted traditional house serves seasonal Korean tasting menus in a quiet Seochon alley.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/dochwi?lang=en-US",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Reservations are required. The restaurant does not accept walk-ins.",
+   "tips": [
+    "Arrive ten minutes before your reservation.",
+    "Allow 90 minutes for the seven-course lunch or two hours for the nine-course dinner.",
+    "A private room costs an additional ₩30,000."
+   ],
+   "priceLevel": "₩48,000 for lunch or ₩68,000 for dinner",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/dochwi",
+    "https://www.catchtable.net/discovery/koreas-acclaimed-restaurants-in-gwanghwamun-seoul-with-catchtable-global-data.html",
+    "https://www.catchtable.net/discovery/koreas-10-must-visit-family-dining-restaurants-in-seoul.html",
+    "https://www.diningcode.com/profile.php?rid=kQL6xtAqDBy6",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
   }
  ]
 }
