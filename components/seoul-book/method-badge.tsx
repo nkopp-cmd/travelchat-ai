@@ -1,10 +1,10 @@
 import { METHOD_LABEL, methodTone, type BookingMethod } from "@/lib/seoul-book/venues";
 
-// Design tokens only (borderless/palette guard): easy = success, effort = raised, needs Korean = destructive tint.
+// Design tokens only (borderless/palette guard): easy = success, effort = warning, needs Korean = error (--ll-* tokens).
 const TONE = {
-  easy: "bg-success/15 text-success",
-  effort: "bg-raised text-foreground",
-  hard: "bg-destructive/15 text-foreground",
+  easy: "bg-[rgb(var(--ll-success)/0.14)] text-[rgb(var(--ll-success))]",
+  effort: "bg-[rgb(var(--ll-warning)/0.14)] text-[rgb(var(--ll-warning))]",
+  hard: "bg-[rgb(var(--ll-error)/0.14)] text-[rgb(var(--ll-error))]",
 } as const;
 
 /** Server-only badge (0 KB JS): how a foreigner gets in, coloured easy / effort / needs Korean. */
