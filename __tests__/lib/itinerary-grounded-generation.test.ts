@@ -12,6 +12,8 @@ import {
   PINNED_DAY_RADIUS_KM,
   pinSelectedSpot,
   groundItineraryPool,
+  fitItineraryPool,
+  groundCoveredDays,
   rankItineraryGroundingSpots,
   type ItineraryGroundingSpot,
 } from "@/lib/itineraries/grounded-generation";
@@ -878,5 +880,43 @@ describe("each day stays compact (push PT2)", () => {
         }
       },
     ), { numRuns: 300 });
+  });
+});
+
+describe("planner matrix", () => {
+  const request = { days: 3, localnessLevel: 5, pace: "packed", interests: ["Beauty & Spa", "History"] };
+  const small = [
+    spot("1", "History Museum", "History", { localley_score: 3 }),
+    spot("2", "North Park", "Outdoor", { location: "POINT(127.18 37.6)" }),
+    spot("3", "West Cafe", "Cafe", { location: "POINT(126.78 37.6)" }),
+  ];
+
+  it("keeps all days and a low-score pin when the town has no feasible pairs", () => {
+    const fit = fitItineraryPool(small, request, "1");
+    expect(fit.covered).toBe(true);
+    expect(fit.pinnedId).toBe("1");
+    expect(fit.effective).toMatchObject({ days: 3, pace: "flexible", localnessLevel: 3 });
+    const plans = groundCoveredDays([], fit.spots, fit.effective);
+    expect(plans.map(day => day.activities?.length)).toEqual([1, 1, 1]);
+    expect(plans.flatMap(day => day.activities?.map(activity => activity.spotId) ?? []).sort()).toEqual(["1", "2", "3"]);
+  });
+
+  it("relaxes just the sparse leg and never fills it with another city's spots", () => {
+    const rich = Array.from({ length: 8 }, (_, index) => spot(String(index + 10), `Cafe ${index}`, "Cafe",
+      { location: "POINT(135.5 34.7)", localley_score: 7 }));
+    const asked = { days: 2, localnessLevel: 5, pace: "moderate", interests: ["Cafes & Coffee"] };
+    const first = fitItineraryPool(rich, asked);
+    const second = fitItineraryPool(small, asked);
+    expect(first.covered && second.covered).toBe(true);
+    expect(first.effective).toEqual(asked);
+    expect(second.effective.pace).toBe("flexible");
+    const plans = groundCoveredDays([{ day: 3, activities: [{ spotId: "10" }] }, { day: 4 }], second.spots, second.effective);
+    expect(plans).toHaveLength(2);
+    for (const day of plans) expect(small.map(row => row.id)).toContain(day.activities?.[0].spotId);
+  });
+
+  it("does not invent places or repeat stops when there are fewer places than days", () => {
+    expect(fitItineraryPool([], request).covered).toBe(false);
+    expect(fitItineraryPool(small.slice(1), request).covered).toBe(false);
   });
 });

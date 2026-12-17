@@ -93,10 +93,14 @@ function pinnedSpotInCity(spot: unknown, cityName: string): boolean {
 }
 
 function withinCityRadius(cityName: string): (spot: unknown) => boolean {
-  const center = getCityByName(cityName)?.center;
+  const city = getCityByName(cityName);
+  const center = city?.center;
+  // Jeju's destination covers the island, including Seogwipo. The catalog center is on the north coast.
+  // Keep the normal per-day leg and spread checks even when the trip spans both coasts.
+  const radius = city?.slug === "jeju" ? 40 : ITINERARY_SPOT_RADIUS_KM;
   if (!center) return () => true;
   return (spot) => {
     const point = parseSpotCoordinates((spot as { location?: unknown }).location);
-    return !point || distanceKm(center.lat, center.lng, point.lat, point.lng) <= ITINERARY_SPOT_RADIUS_KM;
+    return !point || distanceKm(center.lat, center.lng, point.lat, point.lng) <= radius;
   };
 }

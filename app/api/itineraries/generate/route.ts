@@ -21,10 +21,10 @@ import { generateItineraryTextWithFallback } from './provider-fallback';
 import {
   buildItinerarySpotContext,
   getPaceStopRange,
-  groundGeneratedDailyPlans,
+  groundCoveredDays,
   groundItineraryPool,
   suggestCoverageFallback,
-  relaxGroundingToFit,
+  fitItineraryPool,
   describeCoverageSuggestion,
   ensurePinnedSpot,
   keepPinnedDayNear,
@@ -279,21 +279,10 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
       spotId,
     );
     const asked: ItineraryGroundingPreferences = { days, interests, localnessLevel, pace };
-    let grounding = groundFor(asked);
-    // Nils 2026-12-17: keep the asked trip length and widen the mix quietly (localness, unservable interests, pace)
-    // before the planner ever shows "Try a smaller plan".
-    let effective: ItineraryGroundingPreferences = asked;
-    if (!grounding.covered) {
-      const relaxed = relaxGroundingToFit(visibleSpots as ItineraryGroundingSpot[], asked, (preferences) => groundFor(preferences).covered);
-      if (relaxed) {
-        effective = relaxed;
-        grounding = groundFor(relaxed);
-        outcome.relaxed = true;
-      }
-    }
-    const { spots: groundingSpots, pinnedId, covered: hasGroundingCoverage } = grounding;
-    const groundingPace = effective.pace;
-    const groundingPrefs = { days, interests: effective.interests, localnessLevel: effective.localnessLevel, pace: groundingPace };
+    const { spots: groundingSpots, pinnedId, covered: hasGroundingCoverage, effective: groundingPrefs } =
+      fitItineraryPool(visibleSpots as ItineraryGroundingSpot[], asked, spotId);
+    if (groundingPrefs !== asked) outcome.relaxed = true;
+    const groundingPace = groundingPrefs.pace;
 
     if (!hasGroundingCoverage) {
       outcome.reason = "no_spots";
@@ -328,10 +317,10 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
 
     const userPrompt = `
 Create a ${days}-day itinerary for ${normalizedCity} with these preferences:
-- Interests: ${interests?.join(', ') || 'general exploration'}
+- Interests: ${groundingPrefs.interests?.join(', ') || 'general exploration'}
 - Budget: ${budget || 'moderate'}
-- Localness Level: ${localnessLevel || 3}/5 (5 = maximum local authenticity)
-- Pace: ${groundingPace || 'moderate'}
+- Localness Level: ${groundingPrefs.localnessLevel || 3}/5 (5 = maximum local authenticity)
+- Pace: ${groundingPace === 'flexible' ? 'one place per day with free time' : groundingPace || 'moderate'}
 - Group Type: ${groupType || 'solo'}${pinnedLine}
 ${spotsContext}
 
@@ -380,7 +369,7 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
 
     itineraryData.dailyPlans = keepPinnedDayNear(
       ensurePinnedSpot(
-        groundGeneratedDailyPlans(itineraryData.dailyPlans, groundedCandidateSpots, groundingPrefs),
+        groundCoveredDays(itineraryData.dailyPlans, groundedCandidateSpots, groundingPrefs),
         groundedCandidateSpots,
         pinnedId,
         groundingPrefs,

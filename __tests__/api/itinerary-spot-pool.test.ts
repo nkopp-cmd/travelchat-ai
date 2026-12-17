@@ -120,6 +120,17 @@ describe("itinerary spot pool query", () => {
     expect((data as { id: string }[]).map((spot) => spot.id).sort()).toEqual(["no-coords", "old-quarter"]);
   });
 
+  it("includes the south coast of Jeju but excludes distant mainland rows", async () => {
+    const { client } = recorder([
+      { data: [
+        { ...row("seogwipo", 5), location: "POINT(126.56 33.25)" },
+        { ...row("busan", 5), location: "POINT(129.07 35.18)" },
+      ], error: null },
+      { data: [], error: null },
+    ]);
+    expect((await itinerarySpotPoolQuery(client, "Jeju")).data?.map(spot => spot.id)).toEqual(["seogwipo"]);
+  });
+
   it("drops short-description rows BEFORE the pool limit, so full rows fill it (push PT2b)", async () => {
     // Live Singapore 2026-12-07: 67 of the top 80 rows had descriptions under 60 chars, the plan used 13 spots.
     const short = Array.from({ length: ITINERARY_SPOT_POOL_LIMIT }, (_, i) => row(`short${i}`, 6, 50, { en: "Very local." }));

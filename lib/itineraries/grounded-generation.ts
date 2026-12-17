@@ -114,9 +114,22 @@ function categoryGroup(value: string): string {
   return category || "other";
 }
 
-function spotCategoryGroup(spot: ItineraryGroundingSpot): string {
-  return categoryGroup(categoryText(spot));
+// A query returns immutable rows. Reuse derived fields across the candidate checks and route repairs.
+// Weak keys release the cached values with the request's rows.
+function perSpot<T>(derive: (spot: ItineraryGroundingSpot) => T) {
+  const values = new WeakMap<ItineraryGroundingSpot, T>();
+  return (spot: ItineraryGroundingSpot): T => {
+    const cached = values.get(spot);
+    if (cached !== undefined) return cached;
+    const value = derive(spot);
+    values.set(spot, value);
+    return value;
+  };
 }
+
+const spotCategoryGroup = perSpot((spot) => categoryGroup(categoryText(spot)));
+const spotCoordinates = perSpot((spot) => parseSpotCoordinates(spot.location));
+const spotPhoto = perSpot((spot) => getFirstRealDisplaySpotPhoto(spot.photos));
 
 function requestedInterestTerms(interests: string[] | undefined): string[] {
   const terms = new Set<string>();
@@ -151,6 +164,7 @@ function minimumSpotScore(localnessLevel = 3): number {
 }
 
 export function getPaceStopRange(pace = "moderate"): { min: number; max: number } {
+  if (pace === "flexible") return { min: 1, max: 1 };
   if (pace === "relaxed") return { min: 2, max: 3 };
   if (pace === "active") return { min: 4, max: 5 };
   if (pace === "packed") return { min: 5, max: 6 };
@@ -199,7 +213,7 @@ function rankingScore(spot: ItineraryGroundingSpot, interests: string[] | undefi
     (spot.local_percentage || 0) / 5 +
     interestScore(spot, interests) +
     (spot.verified ? 10 : 0) +
-    (getFirstRealDisplaySpotPhoto(spot.photos) ? 12 : 0) +
+    (spotPhoto(spot) ? 12 : 0) +
     Math.min(5, (spot.trending_score || 0) * 5);
 }
 
@@ -215,19 +229,20 @@ export function rankItineraryGroundingSpots(
     const description = localizedText(spot.description);
     if (!name || spot.localley_score < threshold) continue;
     if (description.length < MINIMUM_GROUNDING_DESCRIPTION_LENGTH) continue;
-    if (!getFirstRealDisplaySpotPhoto(spot.photos)) continue;
-    if (!parseSpotCoordinates(spot.location)) continue;
+    if (!spotPhoto(spot)) continue;
+    if (!spotCoordinates(spot)) continue;
     unique.set(normalizedName(name), spot);
   }
 
-  return [...unique.values()].sort(
-    (left, right) => rankingScore(right, preferences.interests) - rankingScore(left, preferences.interests),
-  );
+  return [...unique.values()]
+    .map((spot) => ({ spot, score: rankingScore(spot, preferences.interests) }))
+    .sort((left, right) => right.score - left.score)
+    .map(({ spot }) => spot);
 }
 
 export function buildItinerarySpotContext(spots: ItineraryGroundingSpot[]): string {
   return spots.slice(0, 30).map((spot) => {
-    const coordinates = parseSpotCoordinates(spot.location);
+    const coordinates = spotCoordinates(spot);
     return JSON.stringify({
       spotId: spot.id,
       name: localizedText(spot.name),
@@ -253,7 +268,7 @@ function hydrateActivity(
   activity: GeneratedActivity,
   spot: ItineraryGroundingSpot,
 ): GeneratedActivity {
-  const coordinates = parseSpotCoordinates(spot.location);
+  const coordinates = spotCoordinates(spot);
   return {
     ...activity,
     spotId: spot.id,
@@ -262,7 +277,7 @@ function hydrateActivity(
     description: chooseDescription(activity, spot),
     category: spot.category || activity.category || "Local",
     localleyScore: spot.localley_score,
-    image: getFirstRealDisplaySpotPhoto(spot.photos) || activity.image,
+    image: spotPhoto(spot) || activity.image,
     googlePlaceId: spot.google_place_id || undefined,
     lat: coordinates?.lat ?? activity.lat,
     lng: coordinates?.lng ?? activity.lng,
@@ -295,8 +310,8 @@ function defaultActivity(spot: ItineraryGroundingSpot, index: number): Generated
 }
 
 function distanceBetweenSpots(left: ItineraryGroundingSpot, right: ItineraryGroundingSpot): number {
-  const a = parseSpotCoordinates(left.location);
-  const b = parseSpotCoordinates(right.location);
+  const a = spotCoordinates(left);
+  const b = spotCoordinates(right);
   if (!a || !b) return Number.POSITIVE_INFINITY;
   const radians = (value: number) => value * Math.PI / 180;
   const latitudeDelta = radians(b.lat - a.lat);
@@ -316,18 +331,25 @@ function bestFillerSpot(
   preferredInterestGroup?: string,
   reservedSpotIds: Set<string> = new Set(),
 ): ItineraryGroundingSpot | undefined {
-  return spots
-    .filter((spot) => !usedSpotIds.has(spot.id))
-    .filter((spot) => !reservedSpotIds.has(spot.id))
-    .filter((spot) => spotCategoryGroup(spot) !== "market" || !usedGroups.has("market"))
-    .filter((spot) => !preferredInterestGroup || spotMatchesInterestGroup(spot, preferredInterestGroup))
-    .sort((left, right) => {
-      const leftDiversity = usedGroups.has(spotCategoryGroup(left)) ? 1 : 0;
-      const rightDiversity = usedGroups.has(spotCategoryGroup(right)) ? 1 : 0;
-      if (leftDiversity !== rightDiversity) return leftDiversity - rightDiversity;
-      if (!previousSpot) return 0;
-      return distanceBetweenSpots(previousSpot, left) - distanceBetweenSpots(previousSpot, right);
-    })[0];
+  // Stable minimum by diversity, then distance. Sorting the whole pool for each slot is expensive on long trips.
+  let best: ItineraryGroundingSpot | undefined;
+  let bestRepeat = 2;
+  let bestDistance = Infinity;
+  for (const spot of spots) {
+    if (usedSpotIds.has(spot.id) || reservedSpotIds.has(spot.id)) continue;
+    const group = spotCategoryGroup(spot);
+    const repeat = Number(usedGroups.has(group));
+    if (repeat > bestRepeat || (group === "market" && repeat)) continue;
+    if (preferredInterestGroup && !spotMatchesInterestGroup(spot, preferredInterestGroup)) continue;
+    const distance = previousSpot ? distanceBetweenSpots(previousSpot, spot) : 0;
+    if (repeat < bestRepeat || distance < bestDistance) {
+      best = spot;
+      bestRepeat = repeat;
+      bestDistance = distance;
+      if (!previousSpot && !repeat) break;
+    }
+  }
+  return best;
 }
 
 function matchingInterestGroups(spot: ItineraryGroundingSpot, groups: string[]): string[] {
@@ -684,6 +706,8 @@ function themeForGroundedDay(
   return stale ? titleFromSpots(daySpots) || undefined : theme;
 }
 
+class GroundingError extends Error {}
+
 export function groundGeneratedDailyPlans(
   dailyPlans: GeneratedDayPlan[],
   rankedSpots: ItineraryGroundingSpot[],
@@ -806,7 +830,7 @@ export function groundGeneratedDailyPlans(
       requestedGroups,
     );
     if (!routeIsFeasible) {
-      throw new Error(`Could not build a geographically feasible route for day ${dayIndex + 1}.`);
+      throw new GroundingError(`Could not build a geographically feasible route for day ${dayIndex + 1}.`);
     }
     repairWideDay(selected, rankedSpots, usedSpotIds, reservedSpotIds, preferences.pace, requestedGroups);
 
@@ -819,6 +843,7 @@ export function groundGeneratedDailyPlans(
   });
 
   const titledPlans: GeneratedDayPlan[] = groundedPlans.map(({ _groundedSpots: daySpots, ...day }, dayIndex) => {
+    if (!dailyPlans[dayIndex]) return day;
     const dayIds = new Set(daySpots.map((spot) => spot.id));
     const otherTexts = rankedSpots.filter((spot) => !dayIds.has(spot.id)).map((spot) => spotThemeText(spot));
     for (const activity of dailyPlans[dayIndex]?.activities || []) {
@@ -837,7 +862,7 @@ export function groundGeneratedDailyPlans(
       }),
     );
     if (!covered) {
-      throw new Error(`Could not cover the requested ${interest} interest with verified spots.`);
+      throw new GroundingError(`Could not cover the requested ${interest} interest with verified spots.`);
     }
   }
 
@@ -1048,7 +1073,7 @@ const RELAXED_LOCALNESS_FLOOR = 3;
  * Nils 2026-12-17 ("fix this hard"): "Hidden gems" (localness 5) with a few interests failed for Seoul and the
  * planner showed "Try a smaller plan". The visitor asked for a trip length, so keep it and quietly widen the mix
  * instead: lower the localness bar step by step, then keep only the interests the city pool can serve, then plan
- * at a relaxed pace. Returns the first mix that passes the same rank + pin + coverage check as the route, or null
+ * at a relaxed pace. Finally try one distinct stop per day with free time. Returns the first mix that passes the same rank + pin + coverage check as the route, or null
  * (then the route offers the existing fewer-days suggestion). At most ~8 coverage checks run.
  */
 export function relaxGroundingToFit(
@@ -1088,5 +1113,47 @@ export function relaxGroundingToFit(
       if (found) return found;
     }
   }
+  // This internal pace keeps all days even when the town has too few close pairs.
+  // Never reuse a spot or accept an empty day. Include a possible low-score pin in the capacity estimate.
+  if (pool.length >= preferences.days) {
+    for (const kept of [servable, []]) {
+      const found = attempt({ ...preferences, localnessLevel: floor, interests: kept, pace: "flexible" });
+      if (found) return found;
+    }
+  }
   return null;
+}
+
+/** Resolve each city separately. Keep the successful pool (including pin decisions) for the actual plan. */
+export function fitItineraryPool(
+  pool: ItineraryGroundingSpot[],
+  asked: ItineraryGroundingPreferences,
+  spotId?: string,
+  ground = (p: ItineraryGroundingPreferences) => groundItineraryPool(pool, p, spotId),
+) {
+  const initial = ground(asked);
+  if (initial.covered) return { ...initial, effective: asked };
+  let result = initial;
+  const effective = relaxGroundingToFit(pool, asked, (candidate) => {
+    result = ground(candidate);
+    return result.covered;
+  });
+  return effective ? { ...result, effective } : { ...initial, effective: asked };
+}
+
+/** A model can choose an infeasible order even when the deterministic coverage check succeeded. */
+export function groundCoveredDays(
+  days: GeneratedDayPlan[],
+  spots: ItineraryGroundingSpot[],
+  effective: ItineraryGroundingPreferences,
+): GeneratedDayPlan[] {
+  const { min, max } = getPaceStopRange(effective.pace);
+  try {
+    const plans = groundGeneratedDailyPlans(days, spots, effective);
+    if (plans.length === effective.days && plans.every(({ activities }) =>
+      activities && activities.length >= min && activities.length <= max)) return plans;
+  } catch (error) {
+    if (!(error instanceof GroundingError)) throw error;
+  }
+  return groundGeneratedDailyPlans([], spots, effective);
 }
