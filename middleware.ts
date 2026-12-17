@@ -32,7 +32,8 @@ const PUBLIC_ROUTES = [
     '/credits/:city',  // Public photo credits of one city (Push AS3)
     '/newsletter(.*)',  // Newsletter sign-up, static answer pages, token button pages (no account data)
     '/api/newsletter/subscribe',  // Double opt-in form post: honeypot + per-IP limit in the route
-    '/seoul/book(.*)',  // Seoul booking checker + venue answers (lib/seoul-book, static, no account data)
+    '/seoul/book(.*)',
+    '/api/seoul/book/miss',  // B6 miss beacon: 204 only, the Worker log keeps ?q= for the research queue  // Seoul booking checker + venue answers (lib/seoul-book, static, no account data)
     '/seoul/reservations(.*)',  // CN1 concierge: static page + notices; status page is token-scoped and noindex
     '/api/concierge/request',  // CN1 form post: honeypot + Turnstile + per-IP limit, then Stripe Checkout
     '/api/concierge/sweep',  // CN1 48 h auto-refund sweep: acts only on the published rule, rate limited

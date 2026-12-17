@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { conciergeStats, invoiceStats, INVOICES_SINCE, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
+import { bookMissesNote, conciergeStats, invoiceStats, INVOICES_SINCE, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -245,6 +245,15 @@ test("auth attempts (Push CN1): real localley.io POSTs by kind, own checks and t
   ];
   assert.equal(authAttemptsNote(events), "4 (sign-up email 2, sign-in email 1, social 1; non-2xx 2), own checks 2 excluded");
   assert.equal(authAttemptsNote([]), "0 (non-2xx 0), own checks 0 excluded");
+  // B6: /seoul/book misses per name, own checks and other hosts/paths left out.
+  const miss = (q, opts = {}) => ev(`https://www.localley.io/api/seoul/book/miss?q=${encodeURIComponent(q)}`, { method: "GET", ...opts });
+  assert.equal(bookMissesNote([
+    miss("Hanilkwan"), miss("hanilkwan "), miss("Bada Sikdang"), miss("x"), miss("Mine", { headers: ["x-localley-check"] }),
+    miss("bot", { cf: false }), ev("https://evil.example/api/seoul/book/miss?q=a", { method: "GET" }),
+    ev("https://www.localley.io/api/seoul/book/miss?q=post"),
+  ]), "3 (top: hanilkwan 2, bada sikdang 1), own checks 1 excluded");
+  assert.equal(bookMissesNote(null), "unknown: Worker log unreadable");
+  assert.equal(bookMissesNote([]), "0, own checks 0 excluded");
   assert.equal(authAttemptsNote(null), "unknown: Worker log unreadable");
   const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], authLog: events }, now);
   assert.match(line.notes, /real auth attempts 7d \(Worker log, POST \/api\/auth sign-up\/sign-in\): 4 \(sign-up email 2, /);

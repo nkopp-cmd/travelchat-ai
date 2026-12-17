@@ -529,7 +529,8 @@
     "https://www.filternotes.com/seoul/cafe-onion-anguk",
     "https://korealocaltaste.com/restaurants/cafe-onion-anguk"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-17",
+   "spotId": "8f1029cf-e3bd-458a-9972-87b45ba33234"
   },
   {
    "slug": "jayeondo-salt-bread-seongsu",
@@ -650,7 +651,8 @@
     "https://seoulpin.com/food-drink/myeongdong-kyoja-kalguksu/",
     "https://www.catchtable.net/shop/mdkj"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-17",
+   "spotId": "666970a6-b356-4e6d-a37b-9de6c3f10110"
   },
   {
    "slug": "jinokhwa-halmae-wonjo-dakhanmari",
@@ -1333,6 +1335,198 @@
     "https://www.catchtable.net/discovery/koreas-acclaimed-restaurants-in-gwanghwamun-seoul-with-catchtable-global-data.html",
     "https://www.catchtable.net/discovery/koreas-10-must-visit-family-dining-restaurants-in-seoul.html",
     "https://www.diningcode.com/profile.php?rid=kQL6xtAqDBy6",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "standard-bread-seongsu",
+   "nameEn": "Standard Bread Seongsu",
+   "nameKo": "스탠다드브레드 성수점",
+   "aliases": [
+    "Standardbread Seongsu"
+   ],
+   "district": "Seongsu, Seongdong-gu",
+   "category": "viral",
+   "why": "This bakery serves freshly baked milk bread and crème brûlée French toast in a hot iron pan.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/standardbreadss",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Check Catchtable for the dine-in queue. Takeaway customers may have a separate outdoor line.",
+   "tips": [
+    "Visit early for the widest bread selection.",
+    "Weekend afternoon waits can reach 40–50 minutes.",
+    "Try the salted butter loaf or crème brûlée French toast."
+   ],
+   "priceLevel": "₩5,800 for a half loaf or ₩14,900 for French toast",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/standardbreadss",
+    "https://app.catchtable.co.kr/ct/shop/standardbreadss",
+    "https://www.catchtable.net/discovery/koreas-10-must-visit-cafe-dessert-restaurants-in-seongsu.html",
+    "https://note.com/seoulbiyori/n/n964d3afedd6f?hl=en",
+    "https://tabi.place/place/6HI4BodtndVXpBdYTpFp",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "a-flower-blossom-on-the-rice",
+   "nameEn": "A Flower Blossom on the Rice",
+   "nameKo": "꽃밥에 피다",
+   "aliases": [
+    "Kkotbabe Pida",
+    "A Flower Blossom on the Rice Insadong"
+   ],
+   "district": "Insadong, Jongno-gu",
+   "category": "hanok",
+   "why": "This restaurant prepares seasonal Korean meals with organic rice, vegetables and traditional fermented sauces.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/flower_blossom_on_the_rice",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Reserve ahead because the restaurant uses fixed lunch and dinner seatings.",
+   "tips": [
+    "Choose lunch for the egg-wrapped bojagi bibimbap set.",
+    "An eight-course vegan menu is available.",
+    "Arriving over 20 minutes late can cancel your reservation."
+   ],
+   "priceLevel": "₩28,000 for the bibimbap lunch set or ₩62,000 for the vegan course",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/flower_blossom_on_the_rice",
+    "https://app.catchtable.co.kr/ct/shop/flower_blossom_on_the_rice",
+    "https://www.catchtable.net/discovery/koreas-10-best-korean-restaurants-in-insadong.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=177188",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "kyubangdogam-house",
+   "nameEn": "Kyubangdogam House",
+   "nameKo": "규방도감집",
+   "aliases": [
+    "Gyubang Dogamjip",
+    "Kyubangdogam House Anguk"
+   ],
+   "district": "Anguk, Jongno-gu",
+   "category": "hanok",
+   "why": "The restaurant serves seasonal set meals based on home cooking from Korea's Gyeongsang region.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/kyubangdogam",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": "The restaurant may charge for prepared food if guests fail to attend. Report party-size changes at least one day ahead.",
+   "walkIn": null,
+   "tips": [
+    "Everyone at the table must choose the same menu.",
+    "The meal starts after all booked guests arrive.",
+    "The restaurant closes on Tuesdays and Sundays."
+   ],
+   "priceLevel": "₩70,000–160,000 per course",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/kyubangdogam",
+    "https://www.catchtable.net/discovery/koreas-talked-about-restaurants-in-gwanghwamun-seoul-with-catchtable-global-data.html",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "nudake-teahouse-seongsu",
+   "nameEn": "NUDAKE Teahouse Seongsu",
+   "nameKo": "누데이크 티 하우스",
+   "aliases": [
+    "NUDAKE Haus Nowhere Seoul",
+    "NUDAKE Tea House"
+   ],
+   "district": "Seongsu, Seongdong-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "NUDAKE pairs specialty teas with sculptural desserts at the Haus Nowhere Seoul flagship.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/nudake_teahouse",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Join the Catchtable waitlist or register on the fifth floor. The official website also links to private-zone reservations.",
+   "tips": [
+    "The tea lounge opens at noon, one hour after the gift shop.",
+    "Place your last order by 20:15.",
+    "The OOPS pairing combines black tea and Basque cheesecake."
+   ],
+   "priceLevel": "₩21,000–48,000 for featured desserts and pairings",
+   "sourceUrls": [
+    "https://www.nudake.com/kr/en/store?name=tea-house",
+    "https://www.nudake.com/kr/en/cs/faq/teahouse",
+    "https://www.catchtable.net/shop/nudake_teahouse",
+    "https://app.catchtable.co.kr/ct/shop/nudake_teahouse",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "osulloc-tea-house-bukchon",
+   "nameEn": "Osulloc Tea House Bukchon",
+   "nameKo": "오설록 티하우스 북촌점",
+   "aliases": [
+    "O'Sulloc Bukchon",
+    "Osulloc Bukchon Tea House"
+   ],
+   "district": "Bukchon, Jongno-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "Osulloc serves Jeju teas, seasonal tea pairings and desserts inspired by traditional Korean architecture.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://www.catchtable.net/shop/osullocteahouse_bukchon",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "The regular cafe accepts walk-ins. Reserve the third-floor seasonal tea tasting in advance.",
+   "tips": [
+    "Choose the seasonal tea course when booking.",
+    "Try the green tea waffle shaped like a traditional roof tile.",
+    "Weekday afternoons are usually quieter."
+   ],
+   "priceLevel": "₩39,000 for the seasonal tea course",
+   "sourceUrls": [
+    "https://www.osulloc.com/kr/ko/store-introduction/312",
+    "https://english.visitseoul.net/restaurants/osulloc-teahouse-bukchon/ENPvzz06x",
+    "https://www.catchtable.net/shop/osullocteahouse_bukchon?operationType=DINING_GLOBAL",
+    "https://app.catchtable.co.kr/ct/shop/osullocteahouse_bukchon",
+    "https://www.catchtable.net/discovery/koreas-10-must-try-cafe-dessert-restaurants-in-bukchon-hanok-village.html",
+    "https://www.trvlogue.com/en/osulloc-bukchon-tea-house",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778",
+    "https://www.catchtable.net/shop/osullocteahouse_bukchon"
+   ],
+   "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "cafe-pepper-songpa",
+   "nameEn": "Cafe Pepper",
+   "nameKo": "카페 페퍼",
+   "aliases": [
+    "Cafe Pepper Songridan-gil",
+    "Cafe Pepper Jamsil"
+   ],
+   "district": "Songpa-dong, Songpa-gu",
+   "category": "bakery-cafe-dessert",
+   "why": "This bakery cafe specializes in gluten-free cakes, cookies and pastries made with rice flour.",
+   "bookingMethod": "waitlist-app",
+   "bookingUrl": "https://www.catchtable.net/shop/Cafe_pepper",
+   "koreanPhoneRequired": "no",
+   "releaseRule": null,
+   "deposit": null,
+   "walkIn": "Check Catchtable Global and select the separate dine-in or takeaway queue.",
+   "tips": [
+    "The cafe opens at noon.",
+    "Try the matcha pound cake.",
+    "Use the takeaway queue if you only want pastries."
+   ],
+   "priceLevel": "₩6,800 for matcha pound cake",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/Cafe_pepper",
+    "https://app.catchtable.co.kr/ct/shop/Cafe_pepper",
+    "https://gajaseoul.com/en/store/cafe_pepper",
     "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
    ],
    "checkedAt": "2026-12-17"

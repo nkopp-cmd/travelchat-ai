@@ -30,6 +30,7 @@ const routes = [
   "/api/concierge/admin",
   "/api/concierge/request",
   "/api/concierge/sweep",
+  "/api/seoul/book/miss",
   "/api/events/referral",
   "/api/events/spots",
   "/api/version",
