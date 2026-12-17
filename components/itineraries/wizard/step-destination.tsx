@@ -317,7 +317,8 @@ export function StepDestination({ headingRef, onContinue, continueLabel = "Conti
               <p className="line-clamp-2 break-words text-sm font-semibold leading-tight text-foreground">
                 {handoffSpotName ? `${handoffSpotName} is in your ${data.city} plan` : `${data.city} selected`}
               </p>
-              <p className="truncate text-xs leading-tight text-foreground">
+              {/* Wraps: truncate cut "Free · or Customize below." at 390 px next to the Get my plan button. */}
+              <p className="line-clamp-2 break-words text-xs leading-tight text-foreground">
                 {templateMode
                   ? "Template settings are ready."
                   : signedIn
