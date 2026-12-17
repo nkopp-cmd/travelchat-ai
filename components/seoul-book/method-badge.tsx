@@ -1,4 +1,4 @@
-import { METHOD_LABEL, methodTone, type BookingMethod } from "@/lib/seoul-book/venues";
+import { METHOD_LABEL, methodTone, type BookingMethod } from "@/lib/seoul-book/methods";
 
 // Design tokens only (borderless/palette guard): easy = success, effort = warning, needs Korean = error (--ll-* tokens).
 const TONE = {

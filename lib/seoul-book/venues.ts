@@ -5,8 +5,8 @@ import data from "./venues.json";
  * table at <restaurant>?". Records come from public sources (official site, Catchtable, Michelin, VisitKorea) and are
  * checked by hand; a fact we could not confirm stays null/"unknown" and the page says "not confirmed".
  */
-export type BookingMethod =
-  | "online-international" | "online-korean-only" | "phone-only" | "walk-in-queue" | "waitlist-app" | "mixed" | "unknown";
+import type { BookingMethod } from "./methods";
+export { METHOD_LABEL, methodTone, type BookingMethod } from "./methods";
 
 export type SeoulBookVenue = {
   slug: string;
@@ -37,28 +37,12 @@ export const SEOUL_BOOK_CHECKED = SEOUL_BOOK_VENUES.reduce((max, v) => (v.checke
 
 const CATEGORY_LABEL: Record<string, string> = {
   "fine-dining": "Fine dining", "bbq-casual": "Casual Korean", "bakery-cafe-dessert": "Bakery & cafe", "walk-in-classic": "Walk-in classic",
+  hanok: "Hanok dining", "korean-bbq": "Korean BBQ", "bib-gourmand": "Michelin Bib Gourmand", "michelin-selected": "Michelin selected", viral: "Viral food spot",
 };
 export const categoryLabel = (category: string) => CATEGORY_LABEL[category] ?? category;
 
 export const venuePath = (slug: string) => `${SEOUL_BOOK_PATH}/${slug}`;
 export const venueBySlug = (slug: string) => SEOUL_BOOK_VENUES.find((v) => v.slug === slug) ?? null;
-
-export const METHOD_LABEL: Record<BookingMethod, string> = {
-  "online-international": "Book online, no Korean number needed",
-  "online-korean-only": "Online booking needs a Korean phone number",
-  "phone-only": "Booking by Korean phone call only",
-  "walk-in-queue": "Walk in and queue",
-  "waitlist-app": "Join the waitlist (app or kiosk)",
-  mixed: "Several ways in",
-  unknown: "Booking method not confirmed",
-};
-
-/** Traffic-light tone of a method: easy for a foreigner, needs effort, or needs Korean. */
-export function methodTone(method: BookingMethod): "easy" | "effort" | "hard" {
-  if (method === "online-international" || method === "walk-in-queue") return "easy";
-  if (method === "waitlist-app" || method === "mixed") return "effort";
-  return "hard";
-}
 
 /** The $15 concierge helps where a foreigner needs Korean: phone-only, Korean-only online, mixed or unknown paths. */
 export function conciergeHelps(v: Pick<SeoulBookVenue, "bookingMethod" | "koreanPhoneRequired">): boolean {

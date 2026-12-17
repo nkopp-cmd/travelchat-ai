@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bannedPhrases } from "@/lib/spots/guide";
 import { pageEntries, guideEntries } from "@/lib/seo/sitemap";
 import {
-  SEOUL_BOOK_VENUES, conciergeHelps, methodTone, searchText, venueBySlug, venueFaq, verdict,
+  SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, methodTone, searchText, venueBySlug, venueFaq, verdict,
 } from "@/lib/seoul-book/venues";
 // @ts-expect-error -- plain .mjs build script
 import { STATIC_PUBLIC_PAGES, seoulBookSlugs } from "../../scripts/cf-static-public-html.mjs";
@@ -10,8 +10,9 @@ import { STATIC_PUBLIC_PAGES, seoulBookSlugs } from "../../scripts/cf-static-pub
 const METHODS = ["online-international", "online-korean-only", "phone-only", "walk-in-queue", "waitlist-app", "mixed", "unknown"];
 
 describe("Seoul booking checker data (localley-seoul-book B2)", () => {
-  it("has at least 20 venues with unique kebab-case slugs", () => {
-    expect(SEOUL_BOOK_VENUES.length).toBeGreaterThanOrEqual(20);
+  it("has at least 40 venues with unique kebab-case slugs and a known category", () => {
+    expect(SEOUL_BOOK_VENUES.length).toBeGreaterThanOrEqual(40);
+    for (const v of SEOUL_BOOK_VENUES) expect(categoryLabel(v.category), v.slug).not.toBe(v.category);
     const slugs = SEOUL_BOOK_VENUES.map((v) => v.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
