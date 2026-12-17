@@ -2,23 +2,21 @@
 
 ## Project
 - **Domain**: `localley.io`
-- **Platform**: Next.js (Vercel today, Cloudflare Workers via OpenNext next) + Supabase + Better Auth on D1 (Clerk removed 2026-09-23, see `docs/AUTH_BETTER_AUTH.md`)
+- **Platform**: Next.js on Cloudflare Workers (OpenNext) + Cloudflare D1 (data, `APP_DB` = `localley-app`) + Better Auth on D1 (`AUTH_DB`) (Clerk removed 2026-09-23, see `docs/AUTH_BETTER_AUTH.md`)
 - **All fallback URLs must use `https://localley.io`** (NOT localley.app)
 
 ## Important Notes for Claude
 
 ### Environment Variables
-All environment variables are already configured in Vercel. **DO NOT add duplicate environment variables via CLI.**
+Production config lives on the Cloudflare Worker (wrangler.jsonc vars + Worker secrets; bindings in `config/production-bindings.json`). Vercel is retired. **DO NOT add duplicate environment variables via CLI.**
 
 #### Currently Configured in Vercel (as of Mar 2026):
 
 | Variable | Purpose | Status |
 |----------|---------|--------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Active |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key | Active |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase admin access (bypasses RLS) | Active |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Retired Supabase project (D1 serves all data since 2026-10-25) | Not set on production; do not use |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk — used only by the old Vercel deployment; the code no longer reads them | Legacy |
-| `BETTER_AUTH_SECRET`, `SUPABASE_JWT_SECRET` | Better Auth session signing; Supabase RLS token signing | Cloudflare Worker secrets |
+| `BETTER_AUTH_SECRET` | Better Auth session signing | Cloudflare Worker secret |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google Maps JavaScript API | Active |
 | `NEXT_PUBLIC_KAKAO_MAPS_APP_KEY` | Kakao Maps for Korea | Active |
 | `NEXT_PUBLIC_KAKAO_REST_API_KEY` | Kakao REST API for Korea | Active |
@@ -65,11 +63,17 @@ All environment variables are already configured in Vercel. **DO NOT add duplica
 | `CIRCUIT_BREAKER_THRESHOLD` | Error threshold for circuit breaker |
 | `CIRCUIT_BREAKER_RESET_MS` | Circuit breaker reset time |
 
-### Database
-- **Supabase** with PostGIS for location data
-- Spots table has no `city` column - city is inferred from address field
-- City queries use: `.ilike("address->>'en'", '%CityName%')`
-- **RLS token**: `lib/supabase-server.ts` signs the user token (HS256, `sub` = user id) with `SUPABASE_JWT_SECRET`, as Clerk's `supabase` JWT template did. Without it user-scoped RLS reads fall back to anon.
+### Database — D1 ONLY (Supabase is retired)
+- **Production reads and writes Cloudflare D1 only**: `DATA_BACKEND=d1` (wrangler.jsonc), binding `APP_DB` (D1 `localley-app`,
+  id f1cc916b-5606-443f-9c4f-695c4ccc4a63) for app data and `AUTH_DB` for Better Auth. Since Supabase exit 8b (2026-11-09) the
+  production Worker has NO `SUPABASE_*` var or secret. See `shared/plans/localley-supabase-exit.md` (CyberLink).
+- **Never use Supabase** for Localley work: no Supabase MCP/plugin/skill, no `.env.local` Supabase keys, no supabase.co calls.
+  Read or check data with the D1 REST API / `wrangler d1 execute localley-app --remote` (SELECT only without approval) or
+  scripts with a `--d1` flag. Production writes and migrations follow the D1 checklist (CyberLink CLAUDE.md).
+- **Why the code still says "supabase"**: `createSupabaseAdmin()` / `createSupabaseClient()` / `createSupabaseServerClient()`
+  return a D1 adapter with the supabase-js query-builder API when `DATA_BACKEND=d1` (`lib/app-data/hybrid-client.ts`).
+  The `@supabase/supabase-js` package stays only for that API and its types. The Supabase branches are dead in production.
+- Spots table has no `city` column - city is inferred from address field (`address->>'en'`).
 - **Auth**: import `auth`/`currentUser`/`requireUser` from `@/lib/auth/server` and `useUser`/`useAuth` from `@/lib/auth/client`. Never import `better-auth` or Clerk directly in app code.
 
 ### Maps
@@ -79,7 +83,7 @@ All environment variables are already configured in Vercel. **DO NOT add duplica
 
 ### Import Scripts
 - `scripts/import-curated-spots.ts` - Import from Google Sheets with Places API enrichment
-- `scripts/import-spots.ts` - Import JSON batch files to Supabase
+- `scripts/import-spots.ts` - legacy Supabase import (retired; new spots come through the D1 promoter `scripts/promote-candidates.mjs`)
 - Cache file at `data/.enrichment-cache.json` saves API quota
 
 ### Story Image Pipeline — STABLE, DO NOT MODIFY WITHOUT EXPLICIT REQUEST
