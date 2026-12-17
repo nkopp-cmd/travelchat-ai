@@ -3,6 +3,7 @@ import fc from "fast-check";
 import {
   describeCoverageSuggestion,
   suggestCoverageFallback,
+  relaxGroundingToFit,
   groundGeneratedDailyPlans,
   hasItineraryGroundingCoverage,
   ensurePinnedSpot,
@@ -435,6 +436,45 @@ describe("suggestCoverageFallback (push CG3)", () => {
     expect(describeCoverageSuggestion({ days: 2, pace: "relaxed", interests: [] }, ["food"])).toBe("2-day relaxed plan with all interests");
     expect(describeCoverageSuggestion({ days: 2, pace: "relaxed", interests: [] }, [])).toBe("2-day relaxed plan");
     expect(describeCoverageSuggestion({ days: 3, pace: "moderate", interests: ["food"] })).toBe("3-day plan");
+  });
+});
+
+describe("relaxGroundingToFit (Nils 2026-12-17, Seoul hidden gems)", () => {
+  const key = (p: { localnessLevel?: number; pace?: string; interests?: string[] }) =>
+    `${p.localnessLevel}/${p.pace}/${(p.interests ?? []).join(",")}`;
+
+  it("lowers the localness bar first and keeps days, pace and interests", () => {
+    const seen: string[] = [];
+    const result = relaxGroundingToFit([], { days: 5, localnessLevel: 5, pace: "moderate", interests: ["Food & Dining"] }, (p) => {
+      seen.push(key(p));
+      return (p.localnessLevel ?? 3) <= 4;
+    });
+    expect(result).toEqual({ days: 5, localnessLevel: 4, pace: "moderate", interests: ["Food & Dining"] });
+    expect(seen).toEqual(["4/moderate/Food & Dining"]);
+  });
+
+  it("drops only the interests no usable spot serves, keeps the rest", () => {
+    const pool = [spot("1", "Gwangjang Market", "Restaurant"), spot("2", "Cafe Onion", "Cafe")];
+    const asked = { days: 2, localnessLevel: 5, pace: "moderate", interests: ["Food & Dining", "Beauty & Spa"] };
+    const result = relaxGroundingToFit(pool, asked, (p) => !(p.interests ?? []).includes("Beauty & Spa") && (p.interests ?? []).length > 0);
+    expect(result).toEqual({ days: 2, localnessLevel: 3, pace: "moderate", interests: ["Food & Dining"] });
+  });
+
+  it("never changes the trip length, never retries the asked mix, and stops after a few checks", () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 14 }), fc.integer({ min: 1, max: 5 }),
+      fc.constantFrom("relaxed", "moderate", "active", "packed"),
+      fc.subarray(["Food & Dining", "Cafes & Coffee", "Nightlife & Bars", "Shopping", "Beauty & Spa"]),
+      (days, localnessLevel, pace, interests) => {
+        const asked = { days, localnessLevel, pace, interests };
+        const seen: string[] = [];
+        const result = relaxGroundingToFit([], asked, (p) => { seen.push(key(p)); expect(p.days).toBe(days); return false; });
+        expect(result).toBeNull();
+        expect(seen).not.toContain(key(asked));
+        expect(new Set(seen).size).toBe(seen.length);
+        expect(seen.length).toBeLessThanOrEqual(8);
+      },
+    ));
   });
 });
 

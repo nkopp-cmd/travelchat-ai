@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth/client";
 import { LazyToastAction } from "@/components/ui/toast-action-lazy";
 import { ArrowLeft, ArrowRight, Sparkles } from "@/components/ui/icons";
 import { WizardProvider, useWizard, WizardData } from "./wizard-context";
@@ -99,9 +100,13 @@ export { QUICK_START_OFFER } from "@/lib/offer-copy";
 import { QUICK_START_OFFER, SPOT_QUICK_START_OFFER } from "@/lib/offer-copy";
 import { spotOfferLine, useHandoffSpotName } from "@/lib/trips/spot-handoff";
 
-export function getQuickStartLabel(days: number): string {
-  return `Free ${days}-day plan`;
+export function getQuickStartLabel(days: number, signedIn = false): string {
+  // Signed-in users may have used the free plan already: "Free" and "no sign-up" read as wrong to them (Nils 2026-12-17).
+  return signedIn ? `Plan ${days} ${days === 1 ? "day" : "days"}` : `Free ${days}-day plan`;
 }
+
+/** Inline action next to the selected city(s) on step 1, so the next tap sits where the eye already is (Nils 2026-12-17). */
+export const CITY_CONTINUE_LABEL = "Get my plan";
 
 export function canQuickStart(input: {
   currentStep: number;
@@ -164,6 +169,7 @@ function WizardContent({
   const canGenerateNow = canGenerateFromTemplate || quickStart;
   const showOffer = showsQuickStartOffer({ currentStep, templateApplied, tripMode: data.tripMode });
   const awaitingCity = showOffer && !data.city;
+  const { isSignedIn } = useAuth();
 
   // Progress message animation
   useEffect(() => {
@@ -199,9 +205,9 @@ function WizardContent({
         const next = { ...input, ...error.patch };
         const label = planSuggestionLabel(error.patch);
         toast({
-          title: "Try a smaller plan",
+          // Not an error for the visitor: one tap sends a mix the server already checked.
+          title: "One change makes this plan work",
           description: error.message,
-          variant: "destructive",
           // Applies the mix the server checked, keeps it in the form, and sends it at once.
           action: <LazyToastAction altText={label} onClick={() => { setData(error.patch); void runGenerate(next); }}>{label}</LazyToastAction>,
         });
@@ -257,13 +263,20 @@ function WizardContent({
       : canGenerateFromTemplate
         ? getTemplateGenerateLabel(data.city)
         : quickStart
-          ? getQuickStartLabel(data.days)
+          ? getQuickStartLabel(data.days, Boolean(isSignedIn))
           : currentStep === 0 && !data.city && (templateApplied || awaitingCity)
           ? "Pick a city"
           : "Next";
 
   const steps = [
-    <StepDestination key="destination" headingRef={destinationHeadingRef} />,
+    <StepDestination
+      key="destination"
+      headingRef={destinationHeadingRef}
+      onContinue={() => void handleNext()}
+      continueDisabled={!canProceed || isGenerating}
+      continueLabel={quickStart ? CITY_CONTINUE_LABEL : "Continue"}
+      signedIn={Boolean(isSignedIn)}
+    />,
     <StepDuration key="duration" />,
     <StepInterests key="interests" />,
     <StepPreferences key="preferences" />,
@@ -310,7 +323,7 @@ function WizardContent({
               </span>
             </div>
           )}
-          {showOffer && (
+          {showOffer && !isSignedIn && (
             <p className="mb-1.5 text-center text-xs font-medium text-foreground sm:mb-2">
               {data.selectedSpotId && data.city ? (handoffSpotName ? spotOfferLine(handoffSpotName) : SPOT_QUICK_START_OFFER) : QUICK_START_OFFER}
             </p>

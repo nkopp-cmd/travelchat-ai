@@ -1041,3 +1041,52 @@ export function describeCoverageSuggestion(suggestion: CoverageSuggestion, reque
   const label = `${parts.join(" ")} plan`;
   return requestedInterests.length > 0 && suggestion.interests.length === 0 ? `${label} with all interests` : label;
 }
+
+const RELAXED_LOCALNESS_FLOOR = 3;
+
+/**
+ * Nils 2026-12-17 ("fix this hard"): "Hidden gems" (localness 5) with a few interests failed for Seoul and the
+ * planner showed "Try a smaller plan". The visitor asked for a trip length, so keep it and quietly widen the mix
+ * instead: lower the localness bar step by step, then keep only the interests the city pool can serve, then plan
+ * at a relaxed pace. Returns the first mix that passes the same rank + pin + coverage check as the route, or null
+ * (then the route offers the existing fewer-days suggestion). At most ~8 coverage checks run.
+ */
+export function relaxGroundingToFit(
+  pool: ItineraryGroundingSpot[],
+  preferences: ItineraryGroundingPreferences,
+  covers: (preferences: ItineraryGroundingPreferences) => boolean,
+): ItineraryGroundingPreferences | null {
+  const asked = preferences.localnessLevel ?? 3;
+  const interests = preferences.interests ?? [];
+  const levels: number[] = [];
+  for (let level = Math.min(asked, 5) - 1; level >= RELAXED_LOCALNESS_FLOOR; level -= 1) levels.push(level);
+  const floor = Math.min(asked, RELAXED_LOCALNESS_FLOOR);
+  const keyOf = (candidate: ItineraryGroundingPreferences) =>
+    JSON.stringify([candidate.localnessLevel ?? 3, candidate.pace || "moderate", candidate.interests ?? []]);
+  // The request as asked already failed in the route.
+  const tried = new Set<string>([keyOf(preferences)]);
+  const attempt = (candidate: ItineraryGroundingPreferences): ItineraryGroundingPreferences | null => {
+    const key = keyOf(candidate);
+    if (tried.has(key)) return null;
+    tried.add(key);
+    return covers(candidate) ? candidate : null;
+  };
+
+  for (const level of levels) {
+    const found = attempt({ ...preferences, localnessLevel: level });
+    if (found) return found;
+  }
+
+  // Keep the interests that at least one usable spot serves; drop only the ones the city cannot fill yet.
+  const ranked = rankItineraryGroundingSpots(pool, { ...preferences, localnessLevel: floor });
+  const servable = interests.filter((interest) =>
+    requestedInterestGroups([interest]).every((group) => ranked.some((spot) => spotMatchesInterestGroup(spot, group))));
+  const paces = [preferences.pace || "moderate", ...(preferences.pace === SUGGESTION_PACE ? [] : [SUGGESTION_PACE])];
+  for (const pace of paces) {
+    for (const kept of servable.length > 0 && servable.length < interests.length ? [servable, []] : [interests, []]) {
+      const found = attempt({ ...preferences, localnessLevel: floor, interests: kept, pace });
+      if (found) return found;
+    }
+  }
+  return null;
+}

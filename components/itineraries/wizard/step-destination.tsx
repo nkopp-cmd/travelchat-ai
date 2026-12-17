@@ -3,7 +3,7 @@
 import { useCallback, useContext, useEffect, useState, type Ref } from "react";
 import { clsx as cn } from "clsx";
 import { useWizard } from "./wizard-context";
-import { MapPin, Check, RefreshCw, Route } from "@/components/ui/icons";
+import { MapPin, Check, RefreshCw, Route, ArrowRight } from "@/components/ui/icons";
 import { MAX_CORRIDOR_DESTINATIONS } from "@/lib/trips/wizard-corridor";
 import { selectableSlugs, type CorridorNetwork } from "@/lib/trips/corridor-select";
 import { PLANNER_CITIES_URL, isPlannerCity, plannerCityName } from "@/lib/trips/planner-cities";
@@ -34,7 +34,30 @@ interface CitiesResponse {
   total: number;
 }
 
-export function StepDestination({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
+interface StepDestinationProps {
+  headingRef?: Ref<HTMLHeadingElement>;
+  /** Same action as the footer primary button. */
+  onContinue?: () => void;
+  continueLabel?: string;
+  continueDisabled?: boolean;
+  signedIn?: boolean;
+}
+
+function ContinueButton({ onClick, label, disabled }: { onClick: () => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="ml-auto inline-flex h-9 shrink-0 items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+    >
+      {label}
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
+}
+
+export function StepDestination({ headingRef, onContinue, continueLabel = "Continue", continueDisabled, signedIn }: StepDestinationProps) {
   const { data, setData, setCanProceed } = useWizard();
   const handoffSpotName = useHandoffSpotName(data.selectedSpotId);
   const serverCities = useContext(PlannerCitiesContext);
@@ -271,6 +294,9 @@ export function StepDestination({ headingRef }: { headingRef?: Ref<HTMLHeadingEl
               </p>
             </div>
           </div>
+          {onContinue && data.citySlugs.length >= 2 && (
+            <ContinueButton onClick={onContinue} label={continueLabel} disabled={continueDisabled} />
+          )}
         </div>
       )}
 
@@ -292,10 +318,15 @@ export function StepDestination({ headingRef }: { headingRef?: Ref<HTMLHeadingEl
                 {handoffSpotName ? `${handoffSpotName} is in your ${data.city} plan` : `${data.city} selected`}
               </p>
               <p className="truncate text-xs leading-tight text-foreground">
-                {templateMode ? "Template settings are ready." : "Get the free plan below, or Customize."}
+                {templateMode
+                  ? "Template settings are ready."
+                  : signedIn
+                    ? "Tap Get my plan, or Customize below."
+                    : "Get the free plan now, or Customize below."}
               </p>
             </div>
           </div>
+          {onContinue && <ContinueButton onClick={onContinue} label={continueLabel} disabled={continueDisabled} />}
         </div>
       )}
 

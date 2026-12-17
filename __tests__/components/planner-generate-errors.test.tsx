@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace:
 vi.mock("next/image", () => ({ default: (props: { alt: string }) => <span>{props.alt}</span> }));
 vi.mock("@/lib/funnel-analytics", () => ({ trackFunnelStep: vi.fn(), funnelSource: () => "direct", clientNavLanding: () => "" }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: nav.toast, dismiss: vi.fn(), toasts: [] }), toast: nav.toast }));
-import { GENERATE_FAILED_MESSAGE, ItineraryWizard, PICK_CITY_LABEL, getQuickStartLabel, parsePlanSuggestion, planSuggestionLabel } from "@/components/itineraries/wizard";
+import { CITY_CONTINUE_LABEL, GENERATE_FAILED_MESSAGE, ItineraryWizard, PICK_CITY_LABEL, getQuickStartLabel, parsePlanSuggestion, planSuggestionLabel } from "@/components/itineraries/wizard";
 import { Errors, apiError, ErrorCodes } from "@/lib/api-errors";
 import { GENERATED_PREVIEW_PATH, storeGeneratedPreview } from "@/lib/trips/generated-preview";
 
@@ -97,6 +97,22 @@ describe("planner: every generate failure has a next step (push AP3)", () => {
     const sent = JSON.parse((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body as string);
     expect(sent).toMatchObject({ city: "Tokyo", days: 2, pace: "moderate", interests: [] });
     expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("the city banner carries the next tap: Get my plan sends the plan at once (Nils 2026-12-17)", async () => {
+    const fetchMock = vi.fn(json(Errors.internalError()));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ItineraryWizard initialCities={cities} />);
+    expect(screen.queryByRole("button", { name: CITY_CONTINUE_LABEL })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Tokyo/ }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: CITY_CONTINUE_LABEL })); });
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/itineraries/generate"))).toBe(true));
+  });
+
+  it("signed-in labels drop Free", () => {
+    expect(getQuickStartLabel(3, true)).toBe("Plan 3 days");
+    expect(getQuickStartLabel(1, true)).toBe("Plan 1 day");
+    expect(getQuickStartLabel(3)).toBe("Free 3-day plan");
   });
 });
 
