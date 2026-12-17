@@ -24,10 +24,11 @@ vi.mock("@/lib/spots/public-quality", () => ({ shouldShowPublicSpot: () => true 
 vi.mock("@/lib/itineraries/grounded-generation", () => ({
   buildItinerarySpotContext: () => "",
   getPaceStopRange: () => ({ min: 2, max: 6 }),
-  groundGeneratedDailyPlans: (plans: unknown) => plans,
+  groundCoveredDays: (plans: unknown) => plans,
   hasItineraryGroundingCoverage: () => true,
   rankItineraryGroundingSpots: (spots: unknown) => spots,
   pinSelectedSpot: (spots: unknown) => ({ spots }),
+  fitItineraryPool: (spots: unknown, effective: unknown) => ({ spots, effective, covered: true }),
   groundItineraryPool: (spots: unknown) => ({ spots, covered: true }),
   ensurePinnedSpot: (plans: unknown) => plans,
   keepPinnedDayNear: (plans: unknown) => plans,

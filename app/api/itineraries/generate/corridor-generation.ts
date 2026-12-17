@@ -15,9 +15,9 @@ import { generateItineraryTextWithFallback } from "./provider-fallback";
 import {
   buildItinerarySpotContext,
   getPaceStopRange,
-  groundGeneratedDailyPlans,
-  hasItineraryGroundingCoverage,
-  rankItineraryGroundingSpots,
+  groundCoveredDays,
+  fitItineraryPool,
+  type ItineraryGroundingPreferences,
   type ItineraryGroundingSpot,
 } from "@/lib/itineraries/grounded-generation";
 import {
@@ -33,7 +33,6 @@ import {
   corridorRouteLabel,
   corridorTransferInsights,
   splitDailyPlansByLeg,
-  transferDayIndexes,
 } from "@/lib/itineraries/corridor-prompt";
 import {
   OPENAI_MODEL,
@@ -134,7 +133,7 @@ export async function handleCorridorGeneration({
   const localnessLevel = preferences.localnessLevel || 3;
 
   const supabase = createSupabaseAdmin();
-  const groundingByLeg: Array<{ leg: (typeof legs)[number]; spots: ItineraryGroundingSpot[] }> = [];
+  const groundingByLeg: Array<{ leg: (typeof legs)[number]; spots: ItineraryGroundingSpot[]; effective: ItineraryGroundingPreferences }> = [];
   for (const leg of legs) {
     const spotsQuery = itinerarySpotPoolQuery(supabase, leg.cityName);
 
@@ -143,24 +142,16 @@ export async function handleCorridorGeneration({
       throw new Error(`Could not load verified itinerary spots: ${spotsError.message}`);
     }
     const visibleSpots = (spots || []).filter((spot) => shouldShowPublicSpot(spot));
-    const groundingSpots = rankItineraryGroundingSpots(visibleSpots as ItineraryGroundingSpot[], {
-      days: leg.dayIndexes.length,
-      interests,
-      localnessLevel,
-      pace,
+    const { spots: groundingSpots, covered, effective } = fitItineraryPool(visibleSpots as ItineraryGroundingSpot[], {
+      days: leg.dayIndexes.length, interests, localnessLevel, pace,
     });
-    if (!hasItineraryGroundingCoverage(groundingSpots, {
-      days: leg.dayIndexes.length,
-      interests,
-      localnessLevel,
-      pace,
-    })) {
+    if (!covered) {
       return NextResponse.json({
         error: "insufficient_verified_spots",
         message: `Localley does not yet have enough verified, photographed ${leg.cityName} spots for this leg of the trip. Try fewer days in ${leg.cityName}, a slower pace, or broader interests.`,
       }, { status: 422 });
     }
-    groundingByLeg.push({ leg, spots: groundingSpots });
+    groundingByLeg.push({ leg, spots: groundingSpots, effective });
   }
 
   if (!isAnonymous && userId) {
@@ -176,7 +167,6 @@ export async function handleCorridorGeneration({
     }
   }
 
-  const combinedSpots = groundingByLeg.flatMap((entry) => entry.spots);
   const userPrompt = buildCorridorUserPrompt({
     plan,
     legs,
@@ -189,7 +179,10 @@ export async function handleCorridorGeneration({
     spotContextByLeg: groundingByLeg.map((entry) => ({
       slug: entry.leg.slug,
       cityName: entry.leg.cityName,
-      context: buildItinerarySpotContext(entry.spots),
+      context: [
+        `For this city use ${entry.effective.pace === "flexible" ? "one stop per day" : entry.effective.pace + " pace"} and prioritize ${entry.effective.interests?.join(", ") || "general exploration"}.`,
+        buildItinerarySpotContext(entry.spots),
+      ].join("\n"),
     })),
   });
 
@@ -229,24 +222,18 @@ export async function handleCorridorGeneration({
     }
   }
 
-  itineraryData.dailyPlans = groundGeneratedDailyPlans(
-    itineraryData.dailyPlans,
-    combinedSpots,
-    { days: corridor.totalDays, interests, localnessLevel, pace },
-  );
-
-  const paceStops = getPaceStopRange(pace);
-  const transferDays = new Set(transferDayIndexes(plan));
-  if (
-    itineraryData.dailyPlans.length !== corridor.totalDays ||
-    itineraryData.dailyPlans.some((day: { day: number; activities?: unknown[] }) => {
-      const count = day.activities?.length ?? 0;
-      const min = transferDays.has(day.day) ? 1 : paceStops.min;
-      return count < min || count > paceStops.max;
-    })
-  ) {
-    throw new Error("Not enough verified photographed spots matched this itinerary. Please try another preference mix.");
-  }
+  // A combined pool can move a stop across a border and reapply preferences a leg could not meet.
+  const modelDays = itineraryData.dailyPlans;
+  itineraryData.dailyPlans = groundingByLeg.flatMap(({ leg, spots, effective }) => {
+    const input = leg.dayIndexes.map((day) => modelDays.find((item: { day: number }) => item.day === day) ?? { day });
+    const grounded = groundCoveredDays(input, spots, effective);
+    const { min, max } = getPaceStopRange(effective.pace);
+    return grounded.map((plan, index) => {
+      const count = plan.activities?.length ?? 0;
+      if (count < min || count > max) throw new Error("Incomplete grounded corridor day");
+      return { ...plan, day: leg.dayIndexes[index], city: leg.cityName };
+    });
+  });
 
   try {
     const chunks = splitDailyPlansByLeg(
