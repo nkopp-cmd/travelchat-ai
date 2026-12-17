@@ -17,6 +17,7 @@ import Beasties from "beasties";
 import path from "node:path";
 import postcss from "postcss";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { blogSlugs } from "./blog-index.mjs";
 import { deferChunkScripts } from "./cf-defer-scripts.mjs";
 
@@ -29,6 +30,10 @@ export const HELP_COUNTRY_SLUGS = ["korea", "japan", "thailand", "vietnam", "tai
 const HELP_MENU_ROUTES = HELP_COUNTRY_SLUGS.map((slug) => `/help/${slug}/menu`);
 // app/newsletter/[state] (generateStaticParams over lib/newsletter/states.ts; the test keeps both lists equal).
 export const NEWSLETTER_STATE_SLUGS = ["thanks", "confirmed", "unsubscribed", "invalid", "check-email", "retry"];
+// localley-seoul-book: venue slugs from lib/seoul-book/venues.json (same list as generateStaticParams).
+export function seoulBookSlugs(file = fileURLToPath(new URL("../lib/seoul-book/venues.json", import.meta.url))) {
+  return JSON.parse(readFileSync(file, "utf8")).venues.map((v) => v.slug);
+}
 export const STATIC_PUBLIC_PAGES = {
   "/": "index.html",
   "/pricing": "pricing.html",
@@ -53,6 +58,9 @@ export const STATIC_PUBLIC_PAGES = {
   // /api/concierge/request). Through the Worker it had no edge HIT: warm TTFB 72-89 ms (2026-12-14). Its notice and
   // status pages stay on the Worker (no asset under seoul/reservations/).
   "/seoul/reservations": "seoul/reservations.html",
+  // localley-seoul-book B1/B3: the booking checker and one page per checked venue (force-static, lib/seoul-book).
+  "/seoul/book": "seoul/book.html",
+  ...Object.fromEntries(seoulBookSlugs().map((slug) => [`/seoul/book/${slug}`, `seoul/book/${slug}.html`])),
 };
 
 /**

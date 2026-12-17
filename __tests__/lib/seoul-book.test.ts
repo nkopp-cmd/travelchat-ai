@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { bannedPhrases } from "@/lib/spots/guide";
+import { pageEntries, guideEntries } from "@/lib/seo/sitemap";
+import {
+  SEOUL_BOOK_VENUES, conciergeHelps, methodTone, searchText, venueBySlug, venueFaq, verdict,
+} from "@/lib/seoul-book/venues";
+// @ts-expect-error -- plain .mjs build script
+import { STATIC_PUBLIC_PAGES, seoulBookSlugs } from "../../scripts/cf-static-public-html.mjs";
+
+const METHODS = ["online-international", "online-korean-only", "phone-only", "walk-in-queue", "waitlist-app", "mixed", "unknown"];
+
+describe("Seoul booking checker data (localley-seoul-book B2)", () => {
+  it("has at least 20 venues with unique kebab-case slugs", () => {
+    expect(SEOUL_BOOK_VENUES.length).toBeGreaterThanOrEqual(20);
+    const slugs = SEOUL_BOOK_VENUES.map((v) => v.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+
+  it("every record is sourced, dated and never guesses", () => {
+    for (const v of SEOUL_BOOK_VENUES) {
+      expect(METHODS, v.slug).toContain(v.bookingMethod);
+      expect(v.sourceUrls.length, v.slug).toBeGreaterThan(0);
+      for (const u of v.sourceUrls) expect(u, v.slug).toMatch(/^https:\/\//);
+      if (v.bookingUrl) expect(v.bookingUrl, v.slug).toMatch(/^https:\/\//);
+      expect(v.checkedAt, v.slug).toMatch(/^2026-\d{2}-\d{2}$/);
+      expect(v.nameKo, v.slug).toMatch(/[\uac00-\ud7a3]/);
+      // An international online path with "Korean phone needed" contradicts itself.
+      if (v.bookingMethod === "online-international") expect(v.koreanPhoneRequired, v.slug).not.toBe("yes");
+      const text = [v.why, ...v.tips, v.walkIn ?? "", v.releaseRule ?? "", v.deposit ?? ""].join(" ").toLowerCase();
+      expect(bannedPhrases(text), v.slug).toEqual([]);
+    }
+  });
+});
+
+describe("Seoul booking checker helpers", () => {
+  const base = SEOUL_BOOK_VENUES[0];
+  it("sends only the Korean-needed cases to the concierge", () => {
+    expect(conciergeHelps({ bookingMethod: "walk-in-queue", koreanPhoneRequired: "unknown" })).toBe(false);
+    expect(conciergeHelps({ bookingMethod: "online-international", koreanPhoneRequired: "no" })).toBe(false);
+    expect(conciergeHelps({ bookingMethod: "phone-only", koreanPhoneRequired: "yes" })).toBe(true);
+    expect(conciergeHelps({ bookingMethod: "online-korean-only", koreanPhoneRequired: "yes" })).toBe(true);
+    expect(methodTone("online-international")).toBe("easy");
+    expect(methodTone("phone-only")).toBe("hard");
+  });
+
+  it("FAQ only states facts the record holds", () => {
+    const faq = venueFaq({ ...base, koreanPhoneRequired: "unknown", releaseRule: null, walkIn: null });
+    expect(faq).toHaveLength(1);
+    expect(faq[0].answer).toBe(verdict({ ...base, koreanPhoneRequired: "unknown" }));
+    const full = venueFaq({ ...base, koreanPhoneRequired: "no", releaseRule: "1st of the month", walkIn: "Queue at 11:00" });
+    expect(full.map((f) => f.question).join("|")).toMatch(/without a Korean phone number.*open.*walk in/);
+  });
+
+  it("search text holds the Korean name and aliases in lower case", () => {
+    const t = searchText(base);
+    expect(t).toContain(base.nameKo.toLowerCase());
+    expect(t).toBe(t.toLowerCase());
+    expect(venueBySlug(base.slug)).toBe(base);
+    expect(venueBySlug("no-such-venue")).toBeNull();
+  });
+});
+
+describe("Seoul booking checker wiring", () => {
+  it("serves the checker and every venue as a static asset", () => {
+    expect(seoulBookSlugs()).toEqual(expect.arrayContaining(SEOUL_BOOK_VENUES.map((v) => v.slug)));
+    expect(STATIC_PUBLIC_PAGES["/seoul/book"]).toBe("seoul/book.html");
+    for (const v of SEOUL_BOOK_VENUES) expect(STATIC_PUBLIC_PAGES[`/seoul/book/${v.slug}`]).toBe(`seoul/book/${v.slug}.html`);
+  });
+
+  it("lists the checker and every venue in the guides sitemap, not twice", () => {
+    const locs = [...pageEntries(), ...guideEntries()].map((e) => e.loc);
+    expect(locs).toContain("https://www.localley.io/seoul/book");
+    for (const v of SEOUL_BOOK_VENUES) expect(locs.filter((l) => l.endsWith(`/seoul/book/${v.slug}`))).toHaveLength(1);
+  });
+});

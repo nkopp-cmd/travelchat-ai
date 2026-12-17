@@ -92,17 +92,17 @@ export default function LandingPage() {
           <div data-hero-copy className="max-w-xl">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-raised/85 px-3 py-1.5 text-sm font-semibold text-foreground backdrop-blur-sm">
               <MapPin className="h-4 w-4 text-primary" />
-              Korea, Japan, Thailand, Vietnam, Taiwan, Singapore
+              Seoul restaurants, checked by hand
             </p>
             <h1 className="text-[2.5rem] font-black leading-[0.98] tracking-normal text-foreground min-[380px]:text-5xl min-[380px]:leading-[0.96] sm:text-6xl lg:text-7xl">
-              Your local friend in Asia.
+              Get a table at the Seoul restaurant you saved.
             </h1>
             {/* Phones get a two-line subtitle so the copy never reaches the pins; short phones drop it. */}
             <p className="mt-5 max-w-lg text-lg leading-7 text-foreground/90 md:hidden [@media(max-height:780px)]:hidden">
-              Phrases, menus, paying, taxis and what is open nearby.
+              See how foreigners book it. Or we book it for you.
             </p>
             <p className="mt-5 hidden max-w-lg text-xl leading-8 text-foreground/90 md:block">
-              Say it in the local language, order from any menu, pay, get a taxi to the door and find what is open nearby. Then plan the day around the spots locals rate.
+              Type the restaurant you found on TikTok or Instagram. See if it books online without a Korean number, needs a Korean phone call, or takes walk-ins only. Hard cases? We book it in Korean for you.
             </p>
           </div>
 
@@ -110,14 +110,14 @@ export default function LandingPage() {
             <HeroHelperLinks />
             <div className="flex gap-3">
               <Button asChild size="lg" className="h-12 flex-1 whitespace-nowrap rounded-lg bg-primary px-4 sm:px-6 text-base sm:flex-none font-bold text-primary-foreground hover:bg-primary/90">
-                <Link prefetch={false} href="/help">
-                  Get help now
+                <Link prefetch={false} href="/seoul/book" data-testid="hero-book-check">
+                  Check a restaurant
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
               <Button asChild size="lg" className="h-12 flex-1 whitespace-nowrap rounded-lg bg-raised/90 px-4 sm:px-6 text-base sm:flex-none font-semibold text-foreground backdrop-blur-sm hover:bg-overlay">
-                <Link prefetch={false} href="/spots/city/seoul?view=map">
-                  Open the map
+                <Link prefetch={false} href="/help">
+                  Get help
                 </Link>
               </Button>
             </div>

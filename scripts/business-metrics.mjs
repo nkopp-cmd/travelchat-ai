@@ -248,13 +248,15 @@ export function externalArrivalsNote(rows) {
  * bookmarks and our own browser checks). Dev and preview hosts are left out. checkout_start (funnel) is the next step. */
 // /pricing/upgrade is the planner limit notice (lib/pricing-checkout.ts PLANNER_UPGRADE_PATH): free accounts that hit the monthly trip cap (QK4).
 // Push OD2: /seoul/reservations is the paid USD 15 concierge (CN1).
-export const MONEY_PAGES = ["/pricing", "/pricing/upgrade", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter", "/seoul/reservations"];
+// localley-seoul-book B7: the free booking checker and its venue answers (grouped as /seoul/book/*) feed the concierge.
+export const MONEY_PAGES = ["/pricing", "/pricing/upgrade", "/sign-up", "/sign-in", "/itineraries/preview", "/newsletter", "/seoul/reservations", "/seoul/book", "/seoul/book/*"];
+const moneyPath = (path) => (/^\/seoul\/book\/[a-z0-9-]+$/.test(path) ? "/seoul/book/*" : path);
 export function moneyPagesNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
   if (!rows.length) return "unknown (RUM empty)";
   const counts = Object.fromEntries(MONEY_PAGES.map((p) => [p, { site: 0, out: 0, direct: 0 }]));
   for (const row of rows) {
-    const path = String(row?.dimensions?.requestPath ?? "").split(/[?#]/)[0].replace(/(.)\/+$/, "$1");
+    const path = moneyPath(String(row?.dimensions?.requestPath ?? "").split(/[?#]/)[0].replace(/(.)\/+$/, "$1"));
     if (!counts[path]) continue;
     const host = String(row?.dimensions?.refererHost ?? "").trim().toLowerCase().replace(/^www\./, "");
     const n = Number(row?.count || 0);
@@ -272,7 +274,8 @@ export function moneyPagesNote(rows) {
  * the planner stay exact, query strings and trailing slashes dropped. Slugs never reach the note. */
 export function landingGroup(path) {
   const clean = String(path).split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  if (clean === "/" || clean === "/itineraries/new") return clean;
+  if (clean === "/" || clean === "/itineraries/new" || clean === "/seoul/book") return clean;
+  if (/^\/seoul\/book\/[a-z0-9-]+$/.test(clean)) return "/seoul/book/*";
   const parts = clean.split("/").filter(Boolean);
   if (!parts.length || !/^[a-z0-9-]{1,40}$/i.test(parts[0])) return "other";
   return parts.length === 1 ? `/${parts[0].toLowerCase()}` : `/${parts[0].toLowerCase()}/*`;

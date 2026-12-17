@@ -1,4 +1,5 @@
 import { BLOG_POSTS } from "@/lib/blog/posts";
+import { SEOUL_BOOK_CHECKED, SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, venuePath } from "@/lib/seoul-book/venues";
 import { ENABLED_CITIES } from "@/lib/cities";
 import { beautyLandingPath } from "./category-landing";
 import { HELP_COUNTRIES } from "@/lib/help/phrases";
@@ -65,7 +66,10 @@ export function guideEntries(): SitemapEntry[] {
   // DK2: the /pay, /open and /menu tool pages are under MIN_GUIDE_WORDS (noindex, follow), so only the country guides.
   const help = HELP_COUNTRIES.map((country) => ({ loc: `${SITE}/help/${country.slug}` }));
   const posts = BLOG_POSTS.map((post) => ({ loc: `${SITE}/blog/${post.slug}`, lastmod: post.updated }));
-  return [{ loc: `${SITE}/help` }, ...help, { loc: `${SITE}/blog`, lastmod: latest(posts.map((p) => p.lastmod)) }, ...posts];
+  // localley-seoul-book B3: the booking checker and every checked venue answer (lastmod = check date).
+  const book = [{ loc: `${SITE}${SEOUL_BOOK_PATH}`, lastmod: SEOUL_BOOK_CHECKED },
+    ...SEOUL_BOOK_VENUES.map((v) => ({ loc: `${SITE}${venuePath(v.slug)}`, lastmod: v.checkedAt }))];
+  return [{ loc: `${SITE}/help` }, ...help, { loc: `${SITE}/blog`, lastmod: latest(posts.map((p) => p.lastmod)) }, ...posts, ...book];
 }
 
 /** Spot sitemap entries: only indexable rows (DK2: guide + own photo), top SITEMAP_SPOTS_PER_HUB per hub (CC4). */
