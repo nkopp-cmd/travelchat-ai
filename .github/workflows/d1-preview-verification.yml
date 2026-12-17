@@ -119,6 +119,7 @@ on:
       - 'components/seoul-book/**'
       - '__tests__/lib/seoul-book.test.ts'
       - '__tests__/components/seoul-book-filter.test.tsx'
+      - '__tests__/components/seoul-book-spot-link.test.tsx'
       - '__tests__/lib/billing-invoices.test.ts'
       - '__tests__/lib/billing-reconcile.test.ts'
       - 'app/api/cron/billing-reconcile/**'

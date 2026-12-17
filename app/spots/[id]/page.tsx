@@ -809,7 +809,7 @@ export default async function SpotPage({
               </div>
             )}
             <DriverCardLink spotId={spot.id} />
-            {!candidate && conciergeFits(citySlug, spot.category) && <ConciergeCta venue={spot.name} />}
+            {!candidate && conciergeFits(citySlug, spot.category) && <ConciergeCta venue={spot.name} spotId={spot.id} />}
             <div className={`${LIQUID_CARD} overflow-hidden`}>
               <SpotDetailMap lat={spot.location.lat} lng={spot.location.lng} name={spot.name} category={spot.category} photos={spot.photos}
                 searchUrl={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(exactMapQuery)}`} />

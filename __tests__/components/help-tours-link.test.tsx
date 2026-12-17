@@ -126,7 +126,8 @@ describe("help guide tours link (Push GC3)", () => {
     const { ConciergeLine } = await import("@/components/concierge/concierge-cta");
     render(<ConciergeLine source="hub" />);
     const line = screen.getByTestId("concierge-line-hub");
-    const link = line.querySelector("a")!;
+    const [checker, link] = Array.from(line.querySelectorAll("a"));
+    expect(checker.getAttribute("href")).toBe("/seoul/book"); // B8: the free checker comes first
     expect(link.getAttribute("href")).toBe("/seoul/reservations");
     expect(link.textContent).toContain("USD 15");
     const { readFileSync } = await import("node:fs");

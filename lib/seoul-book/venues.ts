@@ -43,6 +43,9 @@ export const categoryLabel = (category: string) => CATEGORY_LABEL[category] ?? c
 
 export const venuePath = (slug: string) => `${SEOUL_BOOK_PATH}/${slug}`;
 export const venueBySlug = (slug: string) => SEOUL_BOOK_VENUES.find((v) => v.slug === slug) ?? null;
+/** B8: the checked venue that is this Localley spot (venues.json spotId), if any. */
+export const venueForSpot = (spotId: string | null | undefined) =>
+  (spotId ? SEOUL_BOOK_VENUES.find((v) => v.spotId === spotId) : undefined) ?? null;
 
 /** The $15 concierge helps where a foreigner needs Korean: phone-only, Korean-only online, mixed or unknown paths. */
 export function conciergeHelps(v: Pick<SeoulBookVenue, "bookingMethod" | "koreanPhoneRequired">): boolean {

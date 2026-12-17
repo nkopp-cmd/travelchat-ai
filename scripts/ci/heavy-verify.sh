@@ -506,6 +506,7 @@ VITEST_FILES=(
   __tests__/lib/concierge-store.test.ts
   __tests__/lib/seoul-book.test.ts
   __tests__/components/seoul-book-filter.test.tsx
+  __tests__/components/seoul-book-spot-link.test.tsx
   __tests__/lib/billing-invoices.test.ts
   __tests__/lib/billing-reconcile.test.ts
   __tests__/api/newsletter-routes.test.ts
@@ -1230,6 +1231,7 @@ ESLINT_FILES=(
   __tests__/lib/concierge-store.test.ts
   __tests__/lib/seoul-book.test.ts
   __tests__/components/seoul-book-filter.test.tsx
+  __tests__/components/seoul-book-spot-link.test.tsx
   lib/seoul-book/venues.ts
   app/seoul/book/page.tsx
   app/seoul/book/[slug]/page.tsx
