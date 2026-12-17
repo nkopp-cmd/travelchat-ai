@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error untyped .mjs script module
-import { GROUP_CATEGORY, photoFits, sameAsExisting, seedCandidate, seedSlug } from "../../scripts/beauty/seed-candidates.mjs";
+import { coordsAgree, GROUP_CATEGORY, photoFits, sameAsExisting, seedCandidate, seedSlug, wikidataCoords } from "../../scripts/beauty/seed-candidates.mjs";
 // @ts-expect-error untyped .mjs script module
 import { gateCandidate, isSeedCandidate } from "../../scripts/promote-candidates.mjs";
 
@@ -85,5 +85,44 @@ describe("gateCandidate with seed rows", () => {
   it("needs the two_sources signal and a Commons file page", () => {
     expect(gateCandidate({ ...row, categories: '["beauty"]' }, cities).reject).toBe("weak_signal");
     expect(gateCandidate({ ...row, primary_image_url: "https://example.com/a.jpg" }, cities).reject).toBe("no_photo");
+  });
+});
+
+describe("general seed mode (sparse cities)", () => {
+  const danang = { slug: "da-nang", lat: 16.0544, lng: 108.2022 };
+  const han = {
+    name: "Han Market", name_local: "Chợ Hàn", category: "Market", localness: 4,
+    address: "119 Tran Phu, Hai Chau, Da Nang, Vietnam", latitude: 16.0683, longitude: 108.2242, wikidata: "Q10833222",
+    photo: "https://commons.wikimedia.org/wiki/File:Han_Market_Da_Nang.jpg", why: "Covered market for dried goods and fabric.",
+    sources: ["https://danangfantasticity.com/en/han-market", "https://en.wikipedia.org/wiki/Han_Market"],
+  };
+
+  it("builds a non-beauty seed row with the researched category and localness score", () => {
+    const out = seedCandidate(han, danang, { general: true });
+    expect(out.skip).toBeUndefined();
+    expect(out.row.place_id).toBe("seed:da-nang/han-market");
+    expect(out.row.category_name).toBe("market");
+    expect(out.row.score).toBe(4);
+    expect(out.row.categories).toEqual(["market", "two_sources", "wikidata:Q10833222", han.sources[1]]);
+    expect(out.row.categories).not.toContain("beauty");
+    const gate = gateCandidate({ ...out.row, categories: JSON.stringify(out.row.categories) },
+      { "da-nang": { ...danang, name: "Da Nang" } });
+    expect(gate.ok).toBe(true);
+  });
+
+  it("needs a category, clamps the score to 3-5 and keeps the beauty mode strict", () => {
+    expect(seedCandidate({ ...han, category: "" }, danang, { general: true }).skip).toBe("category");
+    expect(seedCandidate({ ...han, localness: 9 }, danang, { general: true }).row.score).toBe(3);
+    expect(seedCandidate(han, danang).skip).toBe("group");
+  });
+
+  it("checks the seed coordinates against Wikidata P625", () => {
+    const entity = (lat: number, lng: number) => ({ claims: { P625: [{ mainsnak: { datavalue: { value: { latitude: lat, longitude: lng } } } }] } });
+    const row = seedCandidate(han, danang, { general: true }).row;
+    expect(wikidataCoords(entity(16.068, 108.224))).toEqual({ lat: 16.068, lng: 108.224 });
+    expect(wikidataCoords({ claims: {} })).toBeNull();
+    expect(coordsAgree(row, wikidataCoords(entity(16.068, 108.224)))).toBe(true);
+    expect(coordsAgree(row, wikidataCoords(entity(16.10, 108.25)))).toBe(false);
+    expect(coordsAgree(row, null)).toBe(true);
   });
 });

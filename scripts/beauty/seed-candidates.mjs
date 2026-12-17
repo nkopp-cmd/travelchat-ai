@@ -8,7 +8,13 @@
 // different hosts, and a Commons FILE page photo that exists, has a free licence and shows this place (its GPS within
 // 1 km, or no GPS and a name word in the file title). Everything else is skipped with a reason.
 //
-// Usage: node scripts/beauty/seed-candidates.mjs <dir-with-city-json> [--apply]   (dry run by default)
+// General mode (--general, 2026-12-17, Nils "add spots for the 11 sparse cities"): any kind of place, not only Beauty.
+//   Item: { name, name_local, category (Maps-style, e.g. "museum"), localness (3-5), address, latitude, longitude,
+//   wikidata, photo, why, sources }. Same address/source/photo/duplicate gates; no Beauty group or "beauty" tag. When the
+//   item names a Wikidata item with coordinates (P625), the seed coordinates must lie within WIKIDATA_MAX_M of them,
+//   so a researched list cannot place a spot in the wrong part of town.
+//
+// Usage: node scripts/beauty/seed-candidates.mjs <dir-with-city-json> [--apply] [--general]   (dry run by default)
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -23,6 +29,8 @@ const UA = "localley-new-places/1.0 (+https://localley.io)";
 const ACCOUNT = "664f242340bcec2f32daaeee15f58bde";
 const APP_DB = "f1cc916b-5606-443f-9c4f-695c4ccc4a63"; // localley-app (production)
 export const PHOTO_MAX_M = 1000;
+export const WIKIDATA_MAX_M = 2000;
+const GENERAL_SCORES = [3, 4, 5];
 
 /** Maps-style category per group: the promoter's copy step and the B1 keyword map read it as Beauty. */
 export const GROUP_CATEGORY = { "Spa & bath": "spa and bathhouse", "Beauty services": "beauty salon", "Cosmetics": "cosmetics store" };
@@ -39,10 +47,11 @@ function hostOf(url) {
  * @param {any} item
  * @param {{ slug: string, lat: number, lng: number }} city
  */
-export function seedCandidate(item, city) {
+export function seedCandidate(item, city, { general = false } = {}) {
   const name = String(item?.name ?? "").trim();
   if (!name) return { skip: "no_name" };
-  if (!DEFAULT_BEAUTY_GROUPS.includes(item.group)) return { skip: "group" };
+  const category = String(item?.category ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  if (general ? !category : !DEFAULT_BEAUTY_GROUPS.includes(item.group)) return { skip: general ? "category" : "group" };
   if (isClinicText(`${name} ${item.name_local ?? ""} ${item.why ?? ""}`)) return { skip: "clinic" };
   const lat = Number(item.latitude), lng = Number(item.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return { skip: "coords" };
@@ -54,15 +63,17 @@ export function seedCandidate(item, city) {
   const file = commonsFileName(item.photo);
   if (!file) return { skip: "no_photo" };
   const wikidata = /^Q\d+$/.test(String(item.wikidata ?? "")) ? `wikidata:${item.wikidata}` : null;
-  return {
-    file,
-    row: {
-      city_slug: city.slug, place_id: `seed:${city.slug}/${seedSlug(name)}`, name, address, latitude: lat, longitude: lng,
-      maps_url: sources[0], category_name: GROUP_CATEGORY[item.group], primary_image_url: commonsFileUrl(file),
-      categories: ["beauty", item.group, "two_sources", ...(wikidata ? [wikidata] : []), ...sources.slice(1, 2)],
-      name_local: String(item.name_local ?? "").trim(),
-    },
+  const base = {
+    city_slug: city.slug, place_id: `seed:${city.slug}/${seedSlug(name)}`, name, address, latitude: lat, longitude: lng,
+    maps_url: sources[0], primary_image_url: commonsFileUrl(file), name_local: String(item.name_local ?? "").trim(),
   };
+  if (general) {
+    const score = GENERAL_SCORES.includes(Number(item.localness)) ? Number(item.localness) : 3;
+    return { file, row: { ...base, category_name: category, score,
+      categories: [category, "two_sources", ...(wikidata ? [wikidata] : []), ...sources.slice(1, 2)] } };
+  }
+  return { file, row: { ...base, category_name: GROUP_CATEGORY[item.group], score: 3,
+    categories: ["beauty", item.group, "two_sources", ...(wikidata ? [wikidata] : []), ...sources.slice(1, 2)] } };
 }
 
 function metres(a, b) {
@@ -84,6 +95,25 @@ export function photoFits(file, meta, row) {
   const words = String(row.name).toLowerCase().normalize("NFKC").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4);
   const local = compactName(row.name_local);
   return words.some((w) => title.includes(w)) || (local.length >= 2 && title.includes(local));
+}
+
+/** Wikidata P625 of an entity JSON (wbgetentities), as { lat, lng }, or null. */
+export function wikidataCoords(entity) {
+  const v = entity?.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
+  const lat = Number(v?.latitude), lng = Number(v?.longitude);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+
+/** True when the seed row lies within WIKIDATA_MAX_M of its Wikidata coordinates, or Wikidata has none. */
+export function coordsAgree(row, coords) {
+  return !coords || metres(coords, { lat: row.latitude, lng: row.longitude }) <= WIKIDATA_MAX_M;
+}
+
+async function wikidataEntity(qid) {
+  const url = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=claims&format=json`;
+  const response = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) });
+  if (!response.ok) { await response.body?.cancel(); return null; }
+  return (await response.json())?.entities?.[qid] ?? null;
 }
 
 // Words that name a kind of place, not this place: they never prove two names are the same spot.
@@ -144,13 +174,14 @@ async function imageMeta(file) {
 
 const INSERT_SQL = `INSERT INTO apify_spot_candidates (run_id, city_slug, place_id, name, address, latitude, longitude, maps_url,
   category_name, categories, primary_image_url, discovery_query, recommended_localley_score, source_type)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'beauty seed list', 3, 'map_discovery')
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'map_discovery')
   ON CONFLICT (place_id) DO NOTHING RETURNING id`;
 
 async function main() {
   const args = process.argv.slice(2);
   const dir = args.find((a) => !a.startsWith("--"));
   const apply = args.includes("--apply");
+  const general = args.includes("--general");
   if (!dir) throw new Error("usage: seed-candidates.mjs <dir> [--apply]");
   const cities = parseCityList(readFileSync(join(ROOT, "lib/cities.ts"), "utf8"));
   const tally = { kept: 0, inserted: 0, skipped: {} };
@@ -160,12 +191,16 @@ async function main() {
     const city = cities[basename(fileName, ".json")];
     if (!city) { console.log(`skip file: ${fileName} (unknown city)`); continue; }
     const items = JSON.parse(readFileSync(join(dir, fileName), "utf8"));
-    const out = items.map((item) => ({ item, ...seedCandidate(item, city) }));
+    const out = items.map((item) => ({ item, ...seedCandidate(item, city, { general }) }));
     const known = await knownIds(out.filter((o) => o.row).map((o) => o.row.place_id));
     for (const o of out) {
       if (o.skip) { skip(city.slug, o.item?.name, o.skip); continue; }
       if (known.has(o.row.place_id)) { skip(city.slug, o.row.name, "known"); continue; }
       if (sameAsExisting(o.row, await nearbyNames(o.row))) { skip(city.slug, o.row.name, "duplicate"); continue; }
+      const qid = /^Q\d+$/.test(String(o.item.wikidata ?? "")) ? o.item.wikidata : null;
+      if (general && qid && !coordsAgree(o.row, wikidataCoords(await wikidataEntity(qid).catch(() => null)))) {
+        skip(city.slug, o.row.name, "coords_not_wikidata"); continue;
+      }
       const info = await imageMeta(o.file).catch((e) => ({ problem: e.message }));
       if (info.problem) { skip(city.slug, o.row.name, `photo ${info.problem}`); continue; }
       if (!photoFits(o.file, info.meta, o.row)) { skip(city.slug, o.row.name, "photo_not_this_place"); continue; }
@@ -175,11 +210,11 @@ async function main() {
       runId ??= await dayRunId(new Date().toISOString().slice(0, 10));
       const r = o.row;
       const added = await d1(INSERT_SQL, [runId, r.city_slug, r.place_id, r.name, r.address, r.latitude, r.longitude, r.maps_url,
-        r.category_name, JSON.stringify(r.categories), r.primary_image_url]);
+        r.category_name, JSON.stringify(r.categories), r.primary_image_url, general ? "city seed list" : "beauty seed list", r.score]);
       if (added.length) tally.inserted++;
     }
   }
-  console.log(`${new Date().toISOString()} beauty seed${apply ? "" : " (dry run)"}: ${JSON.stringify(tally)}`);
+  console.log(`${new Date().toISOString()} ${general ? "city" : "beauty"} seed${apply ? "" : " (dry run)"}: ${JSON.stringify(tally)}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
