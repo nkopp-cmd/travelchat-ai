@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMeta({ title, description: `${verdict(v)} Checked ${v.checkedAt}, with sources.`.slice(0, 158), path: venuePath(v.slug) });
 }
 
-const ROW = "grid gap-1 py-3 sm:grid-cols-[11rem_1fr]";
+const ROW = "grid gap-1 rounded-lg bg-surface/60 px-3 py-2 sm:grid-cols-[11rem_1fr]";
 
 export default async function SeoulBookVenuePage({ params }: Props) {
   const v = venueBySlug((await params).slug);
@@ -64,7 +64,7 @@ export default async function SeoulBookVenuePage({ params }: Props) {
 
       <p className="mt-6 text-base leading-7 text-muted-foreground">{v.why}</p>
 
-      <dl className="mt-6 divide-y divide-white/5 text-[15px] leading-7">
+      <dl className="mt-6 space-y-1 text-[15px] leading-7">
         {v.priceLevel && <div className={ROW}><dt className="font-semibold">Price</dt><dd>{v.priceLevel}</dd></div>}
         <div className={ROW}><dt className="font-semibold">Korean phone number</dt><dd>{v.koreanPhoneRequired === "yes" ? "Needed" : v.koreanPhoneRequired === "no" ? "Not needed" : notConfirmed}</dd></div>
         <div className={ROW}><dt className="font-semibold">When slots open</dt><dd>{v.releaseRule ?? notConfirmed}</dd></div>
