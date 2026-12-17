@@ -321,8 +321,8 @@ export function StepDestination({ headingRef, onContinue, continueLabel = "Conti
                 {templateMode
                   ? "Template settings are ready."
                   : signedIn
-                    ? "Tap Get my plan, or Customize below."
-                    : "Get the free plan now, or Customize below."}
+                    ? "Or Customize below."
+                    : "Free · or Customize below."}
               </p>
             </div>
           </div>
