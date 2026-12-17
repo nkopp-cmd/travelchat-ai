@@ -53,6 +53,15 @@ export function buildPrompt(items) {
   return `${POLICY}\n\nItems (${items.length}), one JSON object per line:\n${lines.join("\n")}\n\nReturn a verdict for every id.`;
 }
 
+/**
+ * argv for `codex exec`. `-i` takes several values, so without "--" the prompt became one more image path and codex
+ * read an empty stdin ("No prompt provided via stdin"): every run with a photo failed from 2026-12-09 to 2026-12-17.
+ */
+export function codexArgs(schemaFile, outFile, images, prompt) {
+  return ["exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "--output-schema", schemaFile, "-o", outFile,
+    ...images.flatMap((file) => ["-i", file]), "--", prompt];
+}
+
 export const SCHEMA = {
   type: "object", additionalProperties: false, required: ["verdicts"],
   properties: { verdicts: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "verdict", "reason"],
@@ -148,8 +157,7 @@ async function run({ dryRun, limit }) {
     }
     writeFileSync(join(dir, "schema.json"), JSON.stringify(SCHEMA));
     const out = join(dir, "verdicts.json");
-    execFileSync("codex", ["exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "--output-schema", join(dir, "schema.json"), "-o", out,
-      ...images.flatMap((file) => ["-i", file]), buildPrompt(items)], { stdio: ["ignore", "ignore", "pipe"], timeout: 600000 });
+    execFileSync("codex", codexArgs(join(dir, "schema.json"), out, images, buildPrompt(items)), { stdio: ["ignore", "ignore", "pipe"], timeout: 600000 });
     const verdicts = parseVerdicts(readFileSync(out, "utf8"), items);
     const statements = updateStatements(items, verdicts);
     if (!dryRun) for (const s of statements) await d1(s.sql, s.params);
