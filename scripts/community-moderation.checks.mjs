@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { buildPrompt, collect, parseVerdicts, updateStatements, SCHEMA, SOURCES } from "./community-moderation.mjs";
+import { buildPrompt, codexArgs, collect, parseVerdicts, updateStatements, SCHEMA, SOURCES } from "./community-moderation.mjs";
 
 const items = [
   { kind: "question", id: "q1", text: "Is the market open on Sunday?" },
@@ -79,4 +79,11 @@ test("spot rooms and reviews: 'hide' sets hidden = 1, photo keys point at the sm
   for (const s of updateStatements(batch, verdicts, "2026-12-09T00:00:00.000Z")) db.prepare(s.sql).run(...s.params);
   assert.deepEqual({ ...db.prepare(`SELECT hidden, ai_verdict FROM spot_messages WHERE id = '${m}'`).get() }, { hidden: 1, ai_verdict: "hide" });
   assert.deepEqual({ ...db.prepare(`SELECT hidden, ai_verdict FROM spot_reviews WHERE id = '${r}'`).get() }, { hidden: 0, ai_verdict: "allow" });
+});
+
+test("codex argv ends option parsing before the prompt, so -i cannot swallow it", () => {
+  const args = codexArgs("s.json", "o.json", ["a.jpg", "b.jpg"], "PROMPT");
+  assert.deepEqual(args.slice(-2), ["--", "PROMPT"]);
+  assert.deepEqual(args.filter((a) => a === "-i").length, 2);
+  assert.deepEqual(codexArgs("s.json", "o.json", [], "P").slice(-2), ["--", "P"]);
 });
