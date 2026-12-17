@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({ push: vi.fn(), toast: vi.fn() }));
 vi.mock("@/lib/funnel-analytics", () => ({ trackFunnelStep: vi.fn(), funnelSource: () => "direct", clientNavLanding: () => "" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: state.toast }) }));
+// The wizard reads the session (signed-in labels); keep it off the fetch mock that counts generate calls.
+vi.mock("@/lib/auth/client", () => ({ useAuth: () => ({ isLoaded: true, isSignedIn: false, userId: null }) }));
 const saved: WizardData = {
   city: "Seoul", selectedSpotId: "0041a575-c6fd-4a7e-b9c3-56cc50e201d6", startDate: "2026-12-30", days: 3, budget: "moderate", interests: ["Food & Dining"],
   localnessLevel: 4, pace: "relaxed", groupType: "friends", tripMode: "single",

@@ -15,7 +15,7 @@ export const chatSchema = z.object({
 export const generateItinerarySchema = z.object({
     city: z.string().min(1).max(100),
     days: z.number().int().min(1).max(14),
-    interests: z.array(z.string().max(50)).max(10).optional(),
+    interests: z.array(z.string().max(50)).max(20).optional(),
     budget: z.enum(["budget", "cheap", "moderate", "luxury", "splurge"]).optional(),
     localnessLevel: z.number().int().min(1).max(5).optional(),
     pace: z.enum(["relaxed", "moderate", "active", "packed"]).optional(),
@@ -33,7 +33,7 @@ export const generateCorridorItinerarySchema = z.object({
         }).strict()).min(2).max(5),
         totalDays: z.number().int().min(3).max(21),
     }).strict(),
-    interests: z.array(z.string().max(50)).max(10).optional(),
+    interests: z.array(z.string().max(50)).max(20).optional(),
     budget: z.enum(["budget", "cheap", "moderate", "luxury", "splurge"]).optional(),
     localnessLevel: z.number().int().min(1).max(5).optional(),
     pace: z.enum(["relaxed", "moderate", "active", "packed"]).optional(),

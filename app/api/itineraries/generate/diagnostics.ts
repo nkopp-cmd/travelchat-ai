@@ -31,7 +31,7 @@ export type GenerateReason = 'rate_limited' | 'anon_limit' | 'monthly_limit' | '
 // planner errors per city from this line (funnel_events_daily cannot take a new step without a table rebuild).
 export type GenerateOutcome = {
   tier: GenerateTierClass; provider?: 'glm' | 'openai'; reason?: GenerateReason; cache?: 'hit' | 'miss';
-  city?: string; check?: boolean; suggestion?: boolean;
+  city?: string; check?: boolean; suggestion?: boolean; relaxed?: boolean;
 };
 
 /** One line per POST: fixed labels and numbers only, never input values, user ids or model text. */
@@ -51,5 +51,6 @@ export function logGenerateOutcome(
     ...(outcome.city && { city: outcome.city }),
     ...(outcome.check && { check: true }),
     ...(outcome.suggestion !== undefined && { suggestion: outcome.suggestion }),
+    ...(outcome.relaxed && { relaxed: true }),
   });
 }
