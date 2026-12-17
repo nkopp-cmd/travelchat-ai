@@ -1242,6 +1242,7 @@ ESLINT_FILES=(
   __tests__/lib/billing-reconcile.test.ts
   app/api/cron/billing-reconcile/route.ts
   app/api/concierge/request/route.ts
+  app/api/seoul/book/miss/route.ts
   app/api/concierge/sweep/route.ts
   app/api/concierge/admin/route.ts
   app/admin/concierge/page.tsx

@@ -23,6 +23,30 @@ describe("Seoul booking checker filter (B1, live fix after 37ff2add)", () => {
     expect(screen.getByTestId("book-none-ask").getAttribute("href")).toBe("/seoul/reservations?venue=Some%20Bistro");
   });
 
+  it("B6: sends one miss beacon per unknown name after typing stops", () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(<BookFilter items={items} priceUsd={15} />);
+      const input = screen.getByLabelText(/Restaurant name/);
+      fireEvent.change(input, { target: { value: "Hanil" } });
+      act(() => { vi.advanceTimersByTime(500); });
+      fireEvent.change(input, { target: { value: "Hanilkwan" } });
+      act(() => { vi.advanceTimersByTime(1300); });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toBe("/api/seoul/book/miss?q=hanilkwan");
+      fireEvent.change(input, { target: { value: "Mingles" } }); // a hit: no beacon
+      act(() => { vi.advanceTimersByTime(1300); });
+      fireEvent.change(input, { target: { value: "hanilkwan" } }); // same miss again: no second beacon
+      act(() => { vi.advanceTimersByTime(1300); });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("hydrates the server HTML without a mismatch and then applies ?q=", async () => {
     const html = renderToString(<BookFilter items={items} priceUsd={15} />);
     expect(html).toContain("Mingles"); // every venue is in the server HTML

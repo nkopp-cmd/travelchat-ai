@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MethodBadge } from "@/components/seoul-book/method-badge";
 import type { BookingMethod } from "@/lib/seoul-book/methods";
 
@@ -24,6 +24,17 @@ export function BookFilter({ items, priceUsd }: { items: BookFilterItem[]; price
   const query = typed ?? fromUrl;
   const needle = query.toLowerCase().trim();
   const shown = needle ? items.filter((item) => item.q.includes(needle)) : items;
+  const sent = useRef(new Set<string>());
+  const miss = needle.length >= 2 && shown.length === 0 ? needle : "";
+  useEffect(() => {
+    // B6: a name we have not checked yet. One beacon per name, after typing stops; the Worker log is the record.
+    if (!miss || sent.current.has(miss)) return;
+    const timer = window.setTimeout(() => {
+      sent.current.add(miss);
+      void fetch(`/api/seoul/book/miss?q=${encodeURIComponent(miss.slice(0, 60))}`, { keepalive: true }).catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [miss]);
   return (
     <>
       <label htmlFor="book-q" className="mt-6 block text-sm font-medium text-foreground">Restaurant name (English or Korean)</label>

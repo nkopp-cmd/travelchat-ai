@@ -109,6 +109,7 @@ on:
       - 'lib/concierge/**'
       - 'lib/billing/**'
       - 'app/api/concierge/**'
+      - 'app/api/seoul/**'
       - 'app/admin/concierge/**'
       - 'app/seoul/**'
       - 'components/concierge/**'
