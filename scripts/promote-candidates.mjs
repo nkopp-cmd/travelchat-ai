@@ -169,6 +169,15 @@ export function singaporeFallback(address, city) {
   return /^[^,\d][^,]*, \d{6}, Singapore, Singapore$/.test(a) ? a : "";
 }
 
+/** Seed rows whose coordinates matched Wikidata P625 at seed time (seed-candidates.mjs --general, coords_not_wikidata
+ * gate): the copy model blanks numbered roads ("2 Thnou Street", "National Road 6"), but the pin is verified, so the
+ * candidate's own address passes when it meets the same exactAddress rule. 2026-12-18: 16 of 19 Siem Reap/Luang
+ * Prabang rejects were such rows. */
+export function verifiedSeedFallback(c, city) {
+  if (!isSeedCandidate(c) || !parseList(c.categories).some((t) => /^wikidata:Q\d+$/.test(t))) return "";
+  return exactAddress(cleanText(c.address, 200), city);
+}
+
 /** Valid copy per candidate id; exactAddress false when the address is not exact (see exactAddress). */
 export function parseCopy(raw, items) {
   let data;
@@ -181,7 +190,8 @@ export function parseCopy(raw, items) {
     // An OSM beauty row is Beauty by its map tag (sauna, public_bath, cosmetics, ...), whatever the model wrote.
     const category = parseList(item.c.categories).includes(BEAUTY_SIGNAL) ? BEAUTY_CATEGORY : s.category;
     const rawAddress = cleanText(s.addressEn, 200);
-    const exact = exactAddress(rawAddress, item.city) || singaporeFallback(item.c.address, item.city);
+    const exact = exactAddress(rawAddress, item.city) || singaporeFallback(item.c.address, item.city)
+      || verifiedSeedFallback(item.c, item.city);
     const addressEn = exact || rawAddress;
     const nameEn = cleanText(s.nameEn, 80), descriptionEn = cleanText(s.descriptionEn, 400);
     const subcategories = beautySubcategories(category,
