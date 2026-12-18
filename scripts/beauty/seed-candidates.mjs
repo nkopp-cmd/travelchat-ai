@@ -66,6 +66,7 @@ export function seedCandidate(item, city, { general = false } = {}) {
   const base = {
     city_slug: city.slug, place_id: `seed:${city.slug}/${seedSlug(name)}`, name, address, latitude: lat, longitude: lng,
     maps_url: sources[0], primary_image_url: commonsFileUrl(file), name_local: String(item.name_local ?? "").trim(),
+    why: String(item.why ?? "").replace(/\s+/g, " ").trim().slice(0, 300),
   };
   if (general) {
     const score = GENERAL_SCORES.includes(Number(item.localness)) ? Number(item.localness) : 3;
@@ -172,6 +173,11 @@ async function imageMeta(file) {
   return info.problem ? info : { meta: json?.query?.pages?.[0]?.imageinfo?.[0]?.extmetadata ?? {} };
 }
 
+/** discovery_query carries the seed fields the candidate table has no column for; the promoter reads them (seedExtras). */
+export function seedQuery(row, general) {
+  return JSON.stringify({ list: general ? "city seed list" : "beauty seed list", name_local: row.name_local || undefined, why: row.why || undefined });
+}
+
 const INSERT_SQL = `INSERT INTO apify_spot_candidates (run_id, city_slug, place_id, name, address, latitude, longitude, maps_url,
   category_name, categories, primary_image_url, discovery_query, recommended_localley_score, source_type)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'map_discovery')
@@ -210,7 +216,7 @@ async function main() {
       runId ??= await dayRunId(new Date().toISOString().slice(0, 10));
       const r = o.row;
       const added = await d1(INSERT_SQL, [runId, r.city_slug, r.place_id, r.name, r.address, r.latitude, r.longitude, r.maps_url,
-        r.category_name, JSON.stringify(r.categories), r.primary_image_url, general ? "city seed list" : "beauty seed list", r.score]);
+        r.category_name, JSON.stringify(r.categories), r.primary_image_url, seedQuery(r, general), r.score]);
       if (added.length) tally.inserted++;
     }
   }

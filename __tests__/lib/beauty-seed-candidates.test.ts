@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error untyped .mjs script module
-import { coordsAgree, GROUP_CATEGORY, photoFits, sameAsExisting, seedCandidate, seedSlug, wikidataCoords } from "../../scripts/beauty/seed-candidates.mjs";
+import { coordsAgree, GROUP_CATEGORY, photoFits, sameAsExisting, seedCandidate, seedQuery, seedSlug, wikidataCoords } from "../../scripts/beauty/seed-candidates.mjs";
 // @ts-expect-error untyped .mjs script module
 import { gateCandidate, isSeedCandidate } from "../../scripts/promote-candidates.mjs";
 
@@ -125,4 +125,10 @@ describe("general seed mode (sparse cities)", () => {
     expect(coordsAgree(row, wikidataCoords(entity(16.10, 108.25)))).toBe(false);
     expect(coordsAgree(row, null)).toBe(true);
   });
+
+it("stores name_local and why in discovery_query for the promoter", () => {
+  const row = { name_local: "大黒湯", why: "A neighbourhood sento" };
+  expect(JSON.parse(seedQuery(row, true))).toEqual({ list: "city seed list", name_local: "大黒湯", why: "A neighbourhood sento" });
+  expect(JSON.parse(seedQuery({ name_local: "", why: "" }, false))).toEqual({ list: "beauty seed list" });
+});
 });

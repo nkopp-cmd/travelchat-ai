@@ -81,6 +81,7 @@ VITEST_FILES=(
   __tests__/lib/viral-scout-rows.test.ts
   __tests__/lib/promote-candidates-rows.test.ts
   __tests__/lib/beauty-seed-candidates.test.ts
+  __tests__/lib/backfill-local-names.test.ts
   __tests__/lib/discover-osm-places.test.ts
   __tests__/lib/discover-kto-places.test.ts
   __tests__/lib/osm-spot-photo.test.ts
@@ -596,6 +597,8 @@ VITEST_FILES=(
 ESLINT_FILES=(
   lib/spots/clinic-register.mjs
   scripts/beauty/clinic-register-kr.mjs
+  scripts/backfill-local-names.mjs
+  __tests__/lib/backfill-local-names.test.ts
   __tests__/lib/clinic-register.test.ts
   lib/booking/match.ts
   lib/booking/track-click.ts
@@ -974,6 +977,7 @@ ESLINT_FILES=(
   __tests__/lib/viral-scout-rows.test.ts
   __tests__/lib/promote-candidates-rows.test.ts
   __tests__/lib/beauty-seed-candidates.test.ts
+  __tests__/lib/backfill-local-names.test.ts
   __tests__/lib/discover-osm-places.test.ts
   __tests__/lib/discover-kto-places.test.ts
   __tests__/lib/osm-spot-photo.test.ts

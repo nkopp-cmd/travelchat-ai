@@ -6,7 +6,7 @@ import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue, PUBLIC_SPOT_VISIBILITY_CACHE_VERSION } from "@/lib/spots/public-quality";
 // The promoter writes over the D1 REST API (outside the facade write hook): this runs the app's real rules on its rows.
 // @ts-expect-error plain ESM script without types
-import { buildCandidateRows, exactAddress, singaporeFallback, verifiedSeedFallback, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
+import { buildCandidateRows, buildCopyPrompt, localNameEntry, sourceUrls, exactAddress, singaporeFallback, verifiedSeedFallback, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
 
 const cities = parseCities(readFileSync("lib/cities.ts", "utf8"));
 const candidate = {
@@ -114,5 +114,37 @@ describe("candidate promoter", () => {
         expect(watchLine(all, 50)).toBe("");
         expect(watchLine({ ...all, Tokyo: 0, Busan: undefined }, 12)).toBe("Localley new places: 0 new spots in 14 days: Tokyo, Busan.");
         expect(watchLine(all, 51)).toBe("Localley new places: 51 candidates pending (max 50).");
+    });
+
+    it("keeps the local name under its language key, every source and the researched why", () => {
+        const thai = buildCandidateRows({ c: candidate, city: cities["chiang-mai"], copy });
+        expect(thai.spot.name).toEqual({ en: "Khao Soi Mae Manee", th: "ร้านข้าวซอยแม่มณี" });
+        expect(thai.payload.name).toEqual(thai.spot.name);
+        const seed = { ...candidate, id: "cand-seed", city_slug: "siem-reap", place_id: "seed:siem-reap/wat-bo", name: "Wat Bo",
+            maps_url: "https://www.wikidata.org/wiki/Q123", categories: JSON.stringify(["temple", "two_sources", "wikidata:Q123", "https://example.org/wat-bo", "https://www.wikidata.org/wiki/Q123"]),
+            discovery_query: JSON.stringify({ list: "city seed list", name_local: "វត្តបូព៌", why: "Old murals of the Reamker" }) };
+        const rows = buildCandidateRows({ c: seed, city: cities["siem-reap"], copy: { ...copy, nameEn: "Wat Bo" } });
+        expect(rows.spot.name).toEqual({ en: "Wat Bo", km: "វត្តបូព៌" });
+        expect(rows.spot.source_urls).toEqual(["https://www.wikidata.org/wiki/Q123", "https://example.org/wat-bo"]);
+        expect(sourceUrls({ maps_url: null, categories: "not json" })).toEqual([]);
+        const prompt = buildCopyPrompt([{ c: seed, city: cities["siem-reap"] }]);
+        expect(prompt).toContain("Old murals of the Reamker");
+        expect(prompt).toContain("វត្តបូព៌");
+        expect(prompt).not.toContain("https://example.org");
+        // older seed rows hold plain text in discovery_query: no extras, no crash
+        expect(buildCandidateRows({ c: { ...seed, discovery_query: "city seed list" }, city: cities["siem-reap"], copy: { ...copy, nameEn: "Wat Bo" } }).spot.name).toEqual({ en: "Wat Bo" });
+    });
+
+    it("picks the language key by script and country, never for a plain English copy", () => {
+        expect(localNameEntry("하늘공원", "Haneul Park", "South Korea")).toEqual(["ko", "하늘공원"]);
+        expect(localNameEntry("首里城", "Shuri Castle", "Japan")).toEqual(["ja", "首里城"]);
+        expect(localNameEntry("基隆廟口夜市", "Miaokou Night Market", "Taiwan")).toEqual(["zh-TW", "基隆廟口夜市"]);
+        expect(localNameEntry("ວັດຊຽງທອງ", "Wat Xieng Thong", "Laos")).toEqual(["lo", "ວັດຊຽງທອງ"]);
+        expect(localNameEntry("Chợ Hàn", "Han Market", "Vietnam")).toEqual(["vi", "Chợ Hàn"]);
+        expect(localNameEntry("Han Market", "Han Market", "Vietnam")).toBeNull();
+        expect(localNameEntry("Pantai Kerachut", "Kerachut Beach", "Malaysia")).toEqual(["ms", "Pantai Kerachut"]);
+        expect(localNameEntry("Kerachut Beach", "Kerachut Beach", "Malaysia")).toBeNull();
+        expect(localNameEntry("Fort Santiago", "Fort Santiago", "Philippines")).toBeNull();
+        expect(localNameEntry("", "X", "Thailand")).toBeNull();
     });
 });
