@@ -6,7 +6,7 @@ import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue, PUBLIC_SPOT_VISIBILITY_CACHE_VERSION } from "@/lib/spots/public-quality";
 // The promoter writes over the D1 REST API (outside the facade write hook): this runs the app's real rules on its rows.
 // @ts-expect-error plain ESM script without types
-import { buildCandidateRows, exactAddress, singaporeFallback, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
+import { buildCandidateRows, exactAddress, singaporeFallback, verifiedSeedFallback, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
 
 const cities = parseCities(readFileSync("lib/cities.ts", "utf8"));
 const candidate = {
@@ -76,6 +76,19 @@ describe("candidate promoter", () => {
         const copyOf = parseCopy(JSON.stringify({ spots: [{ ...copy, key: "cand-1", addressEn: "20 Tapdong-ro, Jeju" }] }), items).get("cand-1");
         expect(copyOf).toMatchObject({ exactAddress: true, addressEn: "20 Tapdong-ro, Jeju, South Korea" });
         expect(inferCityFromAddress(copyOf!.addressEn)?.name).toBe("Jeju");
+    });
+
+    it("keeps a Wikidata-verified seed address when the copy model blanks a numbered road", () => {
+        const city = { ...cities.tokyo, name: "Siem Reap", country: "Cambodia" };
+        const seed = { ...candidate, place_id: "seed:siem-reap:old-market", address: "2 Thnou Street, Siem Reap, Cambodia",
+            categories: JSON.stringify(["Market", "two_sources", "wikidata:Q123", "https://example.org"]) };
+        expect(verifiedSeedFallback(seed, city)).toBe("2 Thnou Street, Siem Reap, Cambodia");
+        expect(verifiedSeedFallback({ ...seed, categories: JSON.stringify(["Market", "two_sources"]) }, city)).toBe("");
+        expect(verifiedSeedFallback({ ...seed, place_id: "osm:node/1" }, city)).toBe("");
+        expect(verifiedSeedFallback({ ...seed, address: "Pub Street, Siem Reap, Cambodia" }, city)).toBe("");
+        expect(verifiedSeedFallback({ ...seed, address: "2 Thnou Street, Phnom Penh, Cambodia" }, city)).toBe("");
+        const copyOf = parseCopy(JSON.stringify({ spots: [{ ...copy, key: "cand-1", addressEn: "" }] }), [{ c: seed, city }]).get("cand-1");
+        expect(copyOf).toMatchObject({ exactAddress: true, addressEn: "2 Thnou Street, Siem Reap, Cambodia" });
     });
 
     it("keeps a Singapore street + 6-digit postcode address when the copy model blanks it", () => {
