@@ -14,7 +14,7 @@ import { HereNow } from "@/components/spots/here-now";
 import { getDirectVenuePhotos } from "@/components/spots/venue-photo-provider";
 import { cardSpotPhotos, spotPhotoPinPath } from "@/lib/spots/own-photo";
 import { SCORE_LABELS } from "@/lib/spots/types";
-import { clusterBounded, pinTone } from "@/lib/spots/pin-clusters";
+import { clusterBounded, pinFocus, pinTone } from "@/lib/spots/pin-clusters";
 import { localleyMapStyle, readMapTokens } from "@/lib/maps/localley-map-style";
 import { buildSpotDirectionsUrl } from "@/lib/spots/map-links";
 import { accuracyRingPx, distanceMeters, formatDistance, type GeoPoint } from "@/lib/spots/near";
@@ -102,6 +102,25 @@ export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = nul
     // their portals. Rebuilding up to 60 markers and portals on every call cost ~40 ms of mobile lab TBT.
     const liveRef = useRef(new Map<string, { slot: MarkerSlot; marker: Marker }>());
     const drawFrameRef = useRef(0);
+    const lastDrawCenter = useRef<maplibregl.LngLat | null>(null);
+    const updateFocus = useCallback((map: MapLibreMap) => {
+        const { clientWidth: width, clientHeight: height } = map.getContainer();
+        const top = floatingTopInset();
+        const bottom = height - bottomInsetRef.current;
+        const labels: Array<{ x: number; y: number }> = [];
+        for (const { marker, slot } of liveRef.current.values()) {
+            if (slot.ids.length > 1) continue;
+            const { x, y } = map.project(marker.getLngLat());
+            // The face is centred 22px above the geographic anchor. Keep the button at full size.
+            const focus = pinFocus(x, y - 22, width, top, bottom);
+            const scale = (0.56 + 0.44 * focus).toFixed(2);
+            const style = slot.host.style;
+            if (style.getPropertyValue("--ll-pin-scale") !== scale) style.setProperty("--ll-pin-scale", scale);
+            const show = focus > 0.58 && !labels.some(p => Math.abs(x - p.x) < 88 && Math.abs(y - p.y) < 32);
+            if (show) labels.push({ x, y });
+            if (slot.host.hasAttribute("data-label") !== show) slot.host.toggleAttribute("data-label", show);
+        }
+    }, []);
     const drawNow = useCallback(() => {
         drawFrameRef.current = 0;
         const map = mapRef.current;
@@ -148,8 +167,10 @@ export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = nul
             slotsRef.current = next;
             setSlots(next);
         }
+        lastDrawCenter.current = map.unproject([size.x / 2, size.y / 2]);
+        updateFocus(map);
         setNear(zoom >= NEAR_ZOOM);
-    }, []);
+    }, [updateFocus]);
     // Start-up asks for a redraw several times in one frame (selection, fit, pin data, moveend); draw once.
     const drawMarkers = useCallback(() => {
         if (!drawFrameRef.current) drawFrameRef.current = requestAnimationFrame(drawNow);
@@ -181,7 +202,7 @@ export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = nul
 
     // Map event handlers read the latest spots; this effect runs before the ones that use it.
     useEffect(() => { spotsRef.current = spots; }, [spots]);
-    useEffect(() => { bottomInsetRef.current = bottomInset; }, [bottomInset]);
+    useEffect(() => { bottomInsetRef.current = bottomInset; drawMarkers(); }, [bottomInset, drawMarkers]);
 
     useEffect(() => {
         if (!container.current || mapRef.current) return;
@@ -261,14 +282,33 @@ export default function SpotPinMap({ spots, routes = NO_ROUTES, selectedId = nul
         const map = mapRef.current;
         if (!map) return;
         const update = () => { drawMarkers(); placeCard(); };
-        const follow = () => placeCard();
+        let focusFrame = 0;
+        const follow = () => {
+            placeCard();
+            if (focusFrame) return;
+            focusFrame = requestAnimationFrame(() => {
+                focusFrame = 0;
+                // Refresh the 60px buffer on long drags so new pins enter before the gesture ends.
+                const center = lastDrawCenter.current && map.project(lastDrawCenter.current);
+                if (center && Math.hypot(center.x - map.getContainer().clientWidth / 2,
+                    center.y - map.getContainer().clientHeight / 2) > 52) drawMarkers();
+                updateFocus(map);
+            });
+        };
         // MapLibre fires moveend after every pan and zoom, and move during both.
+        map.on("resize", update);
         map.on("moveend", update);
         map.on("move", follow);
         // Position the card for a new selection on the next frame, not inside the effect body.
         const frame = requestAnimationFrame(placeCard);
-        return () => { cancelAnimationFrame(frame); map.off("moveend", update); map.off("move", follow); };
-    }, [drawMarkers, placeCard]);
+        return () => {
+            cancelAnimationFrame(frame);
+            cancelAnimationFrame(focusFrame);
+            map.off("resize", update);
+            map.off("moveend", update);
+            map.off("move", follow);
+        };
+    }, [drawMarkers, placeCard, updateFocus]);
 
     // "My location": one dot marker, moved on each fix; a new fix (a tap) also centres the map above the sheet.
     const userMarker = useRef<Marker | null>(null);

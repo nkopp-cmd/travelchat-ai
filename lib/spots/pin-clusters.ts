@@ -76,3 +76,12 @@ export function pinTone(category: string): PinTone {
   if (BEAUTY_ALIASES.has(value)) return "beauty";
   return (CATEGORY_TONES as readonly string[]).includes(value) ? value as PinTone : "other";
 }
+
+/** Smoothly reveal a photo and its label as the pin enters the usable map, above the list sheet. */
+export function pinFocus(x: number, y: number, width: number, top: number, bottom: number) {
+  const band = Math.min(140, width * 0.26, (bottom - top) * 0.26);
+  if (band <= 0) return 0;
+  const edge = Math.min(x, width - x, y - top, bottom - y);
+  const t = Math.max(0, Math.min(1, edge / band));
+  return t * t * (3 - 2 * t);
+}

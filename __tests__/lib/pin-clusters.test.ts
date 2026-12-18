@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clusterBounded, clusterKeepingSelected, clusterPins, pinTone } from "@/lib/spots/pin-clusters";
+import { clusterBounded, clusterKeepingSelected, clusterPins, pinFocus, pinTone } from "@/lib/spots/pin-clusters";
 
 describe("spot pin clustering", () => {
   it("merges pins in the same screen cell and keeps distant pins single", () => {
@@ -46,5 +46,17 @@ describe("spot pin clustering", () => {
     expect(kept.flatMap((cluster) => cluster.ids).sort()).toEqual(["a", "b", "c"]);
     expect(clusterKeepingSelected(points, null, 56, 44)).toEqual(clusterPins(points, 56, 44));
     expect(clusterKeepingSelected(points, "gone", 56, 44)).toEqual(clusterPins(points, 56, 44));
+  });
+});
+
+describe("pin focus during pan", () => {
+  it("grows smoothly from either side and holds full size in the middle", () => {
+    const focus = (x: number) => pinFocus(x, 300, 400, 60, 540);
+    expect([-20, 0, 52, 104, 200, 296, 348, 400].map(focus)).toEqual([0, 0, 0.5, 1, 1, 1, 0.5, 0]);
+  });
+
+  it("uses the area between the filters and sheet, even on a short map", () => {
+    expect([70, 100, 150, 200, 230].map(y => pinFocus(160, y, 320, 100, 200))).toEqual([0, 0, 1, 0, 0]);
+    expect(pinFocus(160, 100, 320, 100, 100)).toBe(0);
   });
 });

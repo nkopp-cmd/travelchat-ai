@@ -720,8 +720,37 @@
     pointer-events: none;
 }
 
-.ll-pin-map[data-zoom-band="near"] .ll-pin-chip {
+.ll-pin-icon .ll-pin[data-pin-id] > .ll-pin-face {
+    transform: scale(var(--ll-pin-scale, 1));
+    transform-origin: center bottom;
+}
+
+.ll-pin-icon .ll-pin-chip {
     display: block;
+    opacity: 0;
+    top: -6px;
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 700;
+    transition: opacity var(--ll-motion-short) var(--ll-motion-ease);
+}
+
+.ll-pin-map[data-zoom-band="near"] .ll-pin-chip {
+    top: -10px;
+}
+
+.ll-pin-icon[data-label] .ll-pin-chip,
+.ll-pin-icon .ll-pin:is([data-selected], :focus-visible) .ll-pin-chip {
+    opacity: 1;
+}
+
+.ll-pin-icon .ll-pin:is([data-selected], :focus-visible) {
+    --ll-pin-scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ll-pin-icon .ll-pin-chip { transition: none; }
 }
 
 /* Visit-order badge (itinerary stops); white text on the darker day colours keeps 4.5:1. */
