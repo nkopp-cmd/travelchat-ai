@@ -795,6 +795,8 @@ ESLINT_FILES=(
   components/spots/lazy-spot-room.tsx
   lib/turnstile.ts
   lib/turnstile-client.ts
+  lib/human-pass.ts
+  app/api/human/route.ts
   __tests__/lib/turnstile.test.ts
   cloudflare/opennext/spot-room-route.ts
   cloudflare/spot-room/worker.ts

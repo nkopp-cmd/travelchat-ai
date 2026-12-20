@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { PhotoGalleryResponse } from "@/lib/spots/photo-contract";
 import { classifySpotPhoto } from "@/lib/place-images";
 import { isCardGooglePhotoUrl } from "@/lib/spots/own-photo";
+import { passHumanCheck } from "@/lib/turnstile-client";
 
 const pending = new Map<string, Promise<PhotoGalleryResponse>>();
 // Results kept for this page session only (memory, never storage), so a card that remounts after
@@ -53,8 +54,19 @@ function fetchGallery(spotId: string): Promise<PhotoGalleryResponse | null> {
     delete scope[EARLY_HERO_KEY];
     return early.p;
   }
+  return fetchGalleryOnce(spotId);
+}
+
+function fetchGalleryOnce(spotId: string): Promise<PhotoGalleryResponse | null> {
   return fetch(`/api/spots/${encodeURIComponent(spotId)}/photos`)
     .then((response) => response.ok ? response.json() as Promise<PhotoGalleryResponse> : null);
+}
+
+// "challenge": the billed gallery needs the Turnstile human pass first (lib/human-pass). One shared check, then one retry.
+async function fetchGalleryAsHuman(spotId: string): Promise<PhotoGalleryResponse | null> {
+  const data = await fetchGallery(spotId);
+  if (data?.status !== "challenge") return data;
+  return (await passHumanCheck()) ? fetchGalleryOnce(spotId) : data;
 }
 
 /**
@@ -79,8 +91,10 @@ function requestPhotos(spotId: string) {
   if (done) return Promise.resolve(done);
   const existing = pending.get(spotId);
   if (existing) return existing;
-  const request = fetchGallery(spotId)
+  let challenged = false;
+  const request = fetchGalleryAsHuman(spotId)
     .then((data): PhotoGalleryResponse => {
+      if (data?.status === "challenge") challenged = true;
       if (!data || data.status !== "available" || !Array.isArray(data.photos)) return unavailable;
       const ids = new Set<string>();
       const urls = new Set<string>();
@@ -92,6 +106,8 @@ function requestPhotos(spotId: string) {
       }).slice(0, 4);
       return photos.length ? { status: "available", photos } : unavailable;
     }).then((result) => {
+      // A failed human check is not a verdict on the spot: do not remember it, so a later mount can try again.
+      if (challenged) return result;
       settled.set(spotId, result);
       if (settled.size > SETTLED_LIMIT) settled.delete(settled.keys().next().value!);
       return result;
