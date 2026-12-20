@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /** Daily read-only user health check. Never records customer request headers or URL queries. */
 import { mkdir, writeFile, readFile, rename, rm } from 'node:fs/promises';
-import { parseEnv } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { checkLogDelivery, validLogProbe } from './production-health/log-delivery.mjs';
 import { checkSourceDatabase } from './production-health/source-database.mjs';
@@ -34,9 +33,7 @@ let previousProbe, currentProbe;
 try { previousProbe = JSON.parse(await readFile(probeFile, 'utf8')); } catch {}
 let sourceDatabase;
 if (args.includes('--source-check')) {
-  let configuration;
-  try { configuration = parseEnv(await readFile(join(process.cwd(), '.env.local'), 'utf8')); } catch {}
-  sourceDatabase = await checkSourceDatabase(configuration);
+  sourceDatabase = await checkSourceDatabase(token);
 }
 // Short UUID groups avoid provider secret redaction; URLSearchParams matches provider encoding.
 const citiesPath = '/api/cities?' + new URLSearchParams({ noCache: 'true', includeHidden: 'true',
