@@ -6,8 +6,9 @@ const AUTOMATED_UA = /bot\b|bot\/|crawl|spider|slurp|lighthouse|headless|pagespe
 // and Firefox update themselves. 2026-11-21..28 Worker logs: a scraper on residential proxies (PK, ZA, AR, BD, IN) sent
 // ~1,000 photo requests a week as Chrome 118-120 / Firefox 120-121 plus Lightpanda, and used the daily cap; real
 // browsers in the same week were ~2 %. A false positive only gets the placeholder photo.
-const MIN_CHROME_MAJOR = 130;
-const MIN_FIREFOX_MAJOR = 128;
+// Raised 2026-12-20: Chrome 133/136 and Firefox 138 (over a year old, auto-update off) made most billed photo calls.
+const MIN_CHROME_MAJOR = 140;
+const MIN_FIREFOX_MAJOR = 140; // Firefox 140 is the current ESR line
 
 function staleBrowser(ua: string): boolean {
   const chrome = /(?:Chrome|CriOS)\/(\d+)\./.exec(ua);

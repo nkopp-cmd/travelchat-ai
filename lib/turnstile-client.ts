@@ -55,3 +55,51 @@ export function createTurnstileField(action: string) {
         reset() { if (api && widget) api.reset(widget); },
     };
 }
+
+let humanCheck: Promise<boolean> | null = null;
+
+/**
+ * Spot gallery human check (lib/human-pass): one Turnstile run per page session, shared by every photo request.
+ * Most visitors never see it (interaction-only); when Cloudflare is unsure, an "I am not a robot" box appears at the
+ * bottom of the screen. The token goes to POST /api/human, which sets the human-pass cookie. Resolves false when the
+ * check cannot run or fails; the next photo request may try again.
+ */
+export function passHumanCheck(): Promise<boolean> {
+    if (typeof window === "undefined" || !TURNSTILE_HOSTS.includes(window.location.hostname)) return Promise.resolve(false);
+    humanCheck ??= runHumanCheck().then((ok) => {
+        if (!ok) humanCheck = null;
+        return ok;
+    });
+    return humanCheck;
+}
+
+async function runHumanCheck(): Promise<boolean> {
+    const api = await loadApi();
+    if (!api) return false;
+    const box = document.createElement("div");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Quick check before photos load");
+    box.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;max-width:calc(100vw - 32px)";
+    document.body.append(box);
+    try {
+        const token = await new Promise<string>((resolve) => {
+            const timer = setTimeout(() => resolve(""), 120_000);
+            const done = (value: string) => { clearTimeout(timer); resolve(value); };
+            api.render(box, {
+                sitekey: TURNSTILE_SITE_KEY, action: "photos", appearance: "interaction-only",
+                callback: (value: string) => done(value),
+                "error-callback": () => done(""),
+                "timeout-callback": () => done(""),
+            });
+        });
+        if (!token) return false;
+        const response = await fetch("/api/human", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
+        });
+        return response.ok;
+    } catch {
+        return false;
+    } finally {
+        box.remove();
+    }
+}

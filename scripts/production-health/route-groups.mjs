@@ -53,6 +53,7 @@ const routes = [
   "/api/geocode/batch",
   "/api/help/menu",
   "/api/help/open",
+  "/api/human",
   "/api/images/story-background",
   "/api/images/story-background/media/[id]",
   "/api/itineraries/[id]",

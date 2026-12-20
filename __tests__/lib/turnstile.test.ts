@@ -49,3 +49,62 @@ describe("verifyTurnstile", () => {
         expect(TURNSTILE_LOADER).not.toMatch(/^<script/);
     });
 });
+
+describe("human pass (spot gallery)", async () => {
+    const { HUMAN_COOKIE, hasHumanPass, issueHumanPass, validHumanPass } = await import("@/lib/human-pass");
+    const ua = "Mozilla/5.0 Chrome/150.0.0.0 Safari/537.36";
+    const now = Date.UTC(2026, 11, 20);
+
+    it("is not required while Turnstile is off", async () => {
+        expect(await issueHumanPass(ua, { env: {} })).toBeNull();
+        expect(await hasHumanPass(new Headers({ "user-agent": ua }), undefined, {})).toBe(true);
+    });
+
+    it("accepts its own pass for the same browser until it expires", async () => {
+        const pass = (await issueHumanPass(ua, { now, env: ON }))!;
+        expect(pass).toMatch(/^\d{10}\.[0-9a-f]{64}$/);
+        expect(await validHumanPass(pass, ua, { now, env: ON })).toBe(true);
+        expect(await validHumanPass(pass, ua, { now: now + 6 * 86_400_000, env: ON })).toBe(true);
+        expect(await validHumanPass(pass, ua, { now: now + 8 * 86_400_000, env: ON })).toBe(false);
+    });
+
+    it("rejects a pass for another browser, another secret, a forged expiry or garbage", async () => {
+        const pass = (await issueHumanPass(ua, { now, env: ON }))!;
+        expect(await validHumanPass(pass, ua.replace("150", "156"), { now, env: ON })).toBe(false);
+        expect(await validHumanPass(pass, ua, { now, env: { TURNSTILE_SECRET_KEY: "other" } })).toBe(false);
+        const [expires, mac] = pass.split(".");
+        expect(await validHumanPass(`${Number(expires) + 60}.${mac}`, ua, { now, env: ON })).toBe(false);
+        expect(await validHumanPass("x", ua, { now, env: ON })).toBe(false);
+        expect(await validHumanPass(undefined, ua, { now, env: ON })).toBe(false);
+        expect(await hasHumanPass(new Headers({ "user-agent": ua }), undefined, ON)).toBe(false);
+        expect(HUMAN_COOKIE).toBe("ll_human");
+    });
+});
+
+describe("POST /api/human", async () => {
+    const { POST } = await import("@/app/api/human/route");
+    const { NextRequest } = await import("next/server");
+    const post = (body: unknown) => POST(new NextRequest("https://www.localley.io/api/human", {
+        method: "POST", body: JSON.stringify(body), headers: { "user-agent": "Mozilla/5.0 Chrome/150.0.0.0" },
+    }));
+
+    it("sets an HttpOnly pass cookie after a valid photos token", async () => {
+        vi.stubEnv("TURNSTILE_SECRET_KEY", "s3cret");
+        vi.stubGlobal("fetch", reply({ success: true, action: "photos", hostname: "www.localley.io" }));
+        const response = await post({ token: "tok" });
+        expect(response.status).toBe(200);
+        const cookie = response.headers.get("set-cookie") ?? "";
+        expect(cookie).toMatch(/^ll_human=\d{10}\.[0-9a-f]{64}/);
+        expect(cookie).toMatch(/HttpOnly/i);
+        expect(cookie).toMatch(/Secure/i);
+        vi.unstubAllEnvs(); vi.unstubAllGlobals();
+    });
+
+    it("refuses a token for another action and a missing token", async () => {
+        vi.stubEnv("TURNSTILE_SECRET_KEY", "s3cret");
+        vi.stubGlobal("fetch", reply(good));
+        expect((await post({ token: "tok" })).status).toBe(403);
+        expect((await post({})).status).toBe(403);
+        vi.unstubAllEnvs(); vi.unstubAllGlobals();
+    });
+});

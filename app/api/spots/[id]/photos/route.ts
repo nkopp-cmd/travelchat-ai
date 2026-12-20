@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { reservePlacesCall } from "@/lib/places-quota";
 import { isAutomatedPlacesRequest } from "@/lib/places-guard";
+import { HUMAN_COOKIE, hasHumanPass } from "@/lib/human-pass";
 import { z } from "zod";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { dataBackend } from "@/lib/app-data/backend";
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
     const { id } = await context.params;
     console.log("[spot-photos] outcome", JSON.stringify({
         status: response.status,
-        result: response.status === 200 && outcome.reason === "ok" ? "available" : "unavailable",
+        result: response.status === 200 && outcome.reason === "ok" ? "available" : outcome.reason === "human_check" ? "challenge" : "unavailable",
         reason: outcome.reason ?? "unknown",
         ms: Date.now() - started,
         ...(z.uuid().safeParse(id).success ? { spotId: id } : {}),
@@ -153,6 +154,12 @@ async function photoGallery(req: NextRequest, context: { params: Promise<{ id: s
         try {
             if (await verdictCache()?.match(conflictKey)) return unavailableForRequest(200, undefined, "cached_conflict");
         } catch { /* A cache fault only costs one Details call. */ }
+        // Nils 2026-12-20: the billed Details call needs a human pass (Turnstile). Without it the browser runs the check
+        // and asks again; scrapers that never pass cost nothing.
+        if (!(await hasHumanPass(req.headers, req.cookies.get(HUMAN_COOKIE)?.value))) {
+            outcome.reason = "human_check";
+            return withSource(NextResponse.json({ status: "challenge", photos: [] } satisfies PhotoGalleryResponse, { status: 200, headers }));
+        }
         const apiKey = getGooglePlacesApiKey();
         if (!apiKey) return failureForRequest(503, "provider_key_missing");
         const readDetails = async (mask: string) => {

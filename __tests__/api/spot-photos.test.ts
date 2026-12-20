@@ -40,6 +40,25 @@ describe("public spot photo gallery", () => {
     });
     afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
+    it("asks for the Turnstile human check before any billed call when the check is on", async () => {
+        vi.stubEnv("TURNSTILE_SECRET_KEY", "s3cret");
+        const response = await call();
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ status: "challenge", photos: [] });
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("spends the Details call when the request carries a valid human pass", async () => {
+        vi.stubEnv("TURNSTILE_SECRET_KEY", "s3cret");
+        const { issueHumanPass } = await import("@/lib/human-pass");
+        const pass = await issueHumanPass(browser.headers["user-agent"]);
+        const response = await GET(new NextRequest(`https://localley.io/api/spots/${id}/photos`, {
+            headers: { ...browser.headers, cookie: `ll_human=${pass}` },
+        }), { params: Promise.resolve({ id }) });
+        expect((await response.json()).status).toBe("available");
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
     it("gets fresh listing details once and returns four distinct names with attribution", async () => {
         const response = await call();
         const data = await response.json();

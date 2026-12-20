@@ -242,6 +242,8 @@ on:
       - 'components/spots/*spot-room.tsx'
       - 'components/spots/spot-room-sheet.tsx'
       - 'lib/turnstile*.ts'
+      - 'lib/human-pass.ts'
+      - 'app/api/human/**'
       - '__tests__/lib/turnstile.test.ts'
       - 'lib/spots/review-*.ts'
       - 'app/api/spots/*/reviews/**'
