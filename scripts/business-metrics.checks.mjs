@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bookMissesNote, conciergeStats, invoiceStats, INVOICES_SINCE, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
+import { bookMissesNote, conciergeStats, invoiceStats, INVOICES_SINCE, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, listingArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -213,6 +213,24 @@ test("external arrivals: referrer hosts outside localley.io, own hosts and direc
   const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], arrivals: rows }, now);
   assert.match(line.notes, /external arrivals 7d \(CF RUM, referrer not localley\.io\): 12 \(bing\.com 10, l\.facebook\.com 2\) of 76 page loads; /);
   assert.doesNotMatch(summarize({ users, sessions: [], subscriptions: [], funnel: [] }, now).notes, /external arrivals/);
+});
+
+test("listing arrivals: only directory-listing referrers, www and subdomains folded, bots excluded (Push QA2)", () => {
+  const rows = [
+    { count: 3, dimensions: { refererHost: "www.producthunt.com", userAgentBrowser: "Chrome" } },
+    { count: 2, dimensions: { refererHost: "alternativeto.net", userAgentBrowser: "Safari" } },
+    { count: 1, dimensions: { refererHost: "producthunt.com", userAgentBrowser: "Firefox" } },
+    { count: 4, dimensions: { refererHost: "www.bing.com", userAgentBrowser: "Chrome" } },
+    { count: 7, dimensions: { refererHost: "www.g2.com", userAgentBrowser: "Unknown" } },
+    { count: 5, dimensions: { refererHost: "notg2.com", userAgentBrowser: "Chrome" } },
+  ];
+  assert.equal(listingArrivalsNote(rows), "6 (producthunt.com 4, alternativeto.net 2)");
+  assert.equal(listingArrivalsNote([{ count: 4, dimensions: { refererHost: "www.bing.com" } }]), "0");
+  assert.equal(listingArrivalsNote([]), "unknown (RUM empty)");
+  assert.equal(listingArrivalsNote(undefined), "unknown");
+  const line = summarize({ users, sessions: [], subscriptions: [], funnel: [], arrivals: rows }, now);
+  assert.match(line.notes, /listing arrivals 7d \(CF RUM, referrer = a directory listing\): 6 \(producthunt\.com 4, alternativeto\.net 2\); /);
+  assert.doesNotMatch(summarize({ users, sessions: [], subscriptions: [], funnel: [] }, now).notes, /listing arrivals/);
 });
 
 test("external arrivals: outside loads with an Unknown browser are bots, counted apart (Push NY2)", () => {
