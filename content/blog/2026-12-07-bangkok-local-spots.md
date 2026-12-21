@@ -107,7 +107,7 @@ Yes. Open the [Bangkok trip planner](/itineraries/new?city=Bangkok), choose your
 
 Add these local spots to a day-by-day route in the [Bangkok trip planner](/itineraries/new?city=Bangkok). Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: all [Bangkok spots](/spots/city/bangkok), ready-made [trip templates](/templates) and the [Bangkok payment guide](/blog/paying-in-bangkok) for cash, cards and QR codes.
+More ideas: a ready [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary), all [Bangkok spots](/spots/city/bangkok), ready-made [trip templates](/templates) and the [Bangkok payment guide](/blog/paying-in-bangkok) for cash, cards and QR codes.
 
 ## Sources
 

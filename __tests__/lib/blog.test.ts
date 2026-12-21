@@ -310,6 +310,22 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(faq.length).toBeLessThanOrEqual(6);
   });
 
+  it("the Bangkok 3-day itinerary carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
+    const post = blogPost("bangkok-3-day-itinerary")!;
+    const intro = post.body.split("\n\n")[0];
+    expect(intro).toContain("Three days in Bangkok");
+    expect(intro).toContain("AI trip planner");
+    expect(postFaq(post.body)).toHaveLength(5);
+    expect(post.body).toContain("](/pricing)");
+    expect(post.body).toContain("checked on 21 December 2026");
+    expect(post.body).toContain("| 2 | Khlong Lat Mayom Floating Market | Taling Chan | Market | 5 | Sat–Sun, 8–11 AM |");
+    expect(post.plannerCity).toBe("Bangkok");
+    expect(post.title.length).toBeLessThanOrEqual(60);
+    expect(post.description.length).toBeGreaterThanOrEqual(140);
+    expect(post.description.length).toBeLessThanOrEqual(155);
+    expect(blogPost("bangkok-local-spots")!.body).toContain("](/blog/bangkok-3-day-itinerary)");
+  });
+
   it("the Tokyo hidden gems article carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
     const tokyo = blogPost("tokyo-hidden-gems")!;
     expect(postFaq(tokyo.body)).toHaveLength(5);
