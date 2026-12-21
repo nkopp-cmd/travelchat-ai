@@ -210,6 +210,26 @@ export function authAttemptsNote(events) {
 /** Push CM3: CF RUM page loads 7d grouped by referrer host -> "N (bing.com 9, facebook.com 2) of M page loads".
  * Own hosts (localley.io and subdomains) and empty referrers (direct, our own checks) are not arrivals. Push NY2: outside
  * loads whose browser RUM reports as "Unknown" are bots; they are counted apart ("unknown-browser N excluded"). */
+// Push QA2: the free directory listings (QA1 targets). Their arrivals get their own line, so after 4 weeks
+// the listing channel is proven (arrivals > 0) or dropped. Hosts match with or without "www.".
+export const LISTING_HOSTS = ["alternativeto.net", "saashub.com", "producthunt.com", "g2.com", "capterra.com", "slant.co", "betalist.com"];
+
+export function listingArrivalsNote(rows) {
+  if (!Array.isArray(rows)) return "unknown";
+  if (!rows.length) return "unknown (RUM empty)";
+  const counts = {};
+  for (const row of rows) {
+    const host = String(row?.dimensions?.refererHost ?? "").trim().toLowerCase().replace(/^www\./, "");
+    const listing = LISTING_HOSTS.find((h) => host === h || host.endsWith(`.${h}`));
+    if (!listing) continue;
+    if (String(row?.dimensions?.userAgentBrowser ?? "").trim().toLowerCase() === "unknown") continue;
+    counts[listing] = (counts[listing] ?? 0) + Number(row?.count || 0);
+  }
+  const hosts = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+  const total = hosts.reduce((sum, h) => sum + counts[h], 0);
+  return `${total}${total ? ` (${hosts.map((h) => `${h} ${counts[h]}`).join(", ")})` : ""}`;
+}
+
 export function externalArrivalsNote(rows) {
   if (!Array.isArray(rows)) return "unknown";
   // Push PU1: our own checks load pages every day, so an empty RUM answer is a bad read, never "0 of 0".
@@ -543,6 +563,7 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       + (generateLog === undefined ? "" : `real trip generate calls 7d (Worker log): ${generateCallsNote(generateLog)}; planner no-spots errors 7d by city: ${plannerErrorsNote(generateLog)}; `)
       // Push CM3: search arrivals next to sign-ups, so "no visitors" and "visitors who do not pay" look different.
       + (arrivals === undefined ? "" : `external arrivals 7d (CF RUM, referrer not localley.io): ${externalArrivalsNote(arrivals)}; `)
+      + (arrivals === undefined ? "" : `listing arrivals 7d (CF RUM, referrer = a directory listing): ${listingArrivalsNote(arrivals)}; `)
       // Push QK1: the paid path page by page, so a 0 checkout_start shows which step loses the visitors.
       + (arrivals === undefined ? "" : `money page loads 7d (CF RUM, by referrer; RUM is sampled and the localley.io site is "lite", so EU visitors are not counted): ${moneyPagesNote(arrivals)}; `)
       // Push CN1: the sign-up step: visitors who try the account form, next to the arrivals above.
