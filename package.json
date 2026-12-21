@@ -121,6 +121,7 @@
     "wrangler": "^4.151.3"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
     "@node-minify/core": {
       "glob": "10.5.0"
     },
