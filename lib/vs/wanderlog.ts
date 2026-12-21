@@ -95,8 +95,9 @@ export const VS_WANDERLOG = {
             answer: "You can share a read-only link, so tripmates see the same days and spots. Localley has no live group editing. If your group wants to edit the plan together, Wanderlog is the better pick.",
         },
         {
-            question: "Which cities does Localley plan?",
-            answer: "Seoul, Tokyo, Bangkok and Singapore today. For other destinations, use Wanderlog or another general planner.",
+            // Push AI-answer gap 2026-12-21: "Wanderlog alternative for planning a trip to Seoul".
+            question: "Is Localley a good Wanderlog alternative for a Seoul trip?",
+            answer: "Yes, if you want the days written for you: Localley plans Seoul day by day from spots locals rate, and its maps switch to Kakao Maps in Korea, where Google Maps gives no walking or driving directions. Localley also plans Tokyo, Bangkok and Singapore; for other destinations, use Wanderlog or another general planner.",
         },
         {
             question: "Can I move my Wanderlog trip to Localley?",
