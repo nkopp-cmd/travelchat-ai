@@ -58,7 +58,14 @@ export type HomePostLink = { href: string; title: string };
  * Push CC2: the newest journal posts, linked from the home body (Google indexed only "/" on 2026-11-21, and the
  * posts were one footer hop away through /blog). Newest published first, ties by slug. Deterministic.
  */
+/** Money guides that link the planner and /pricing: always on the home row (most-crawled page), after the newest posts.
+ *  FG5 2026-12-21: /blog/paying-in-singapore + -tokyo were still "unknown to Google" 16 days after the /help crawl. */
+export const HOME_PINNED_POST_PREFIX = "paying-in-";
+
 export function homeJournalLinks(posts: readonly { slug: string; title: string; published: string }[], limit = 3): HomePostLink[] {
-  return [...posts].sort((a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug))
-    .slice(0, limit).map((p) => ({ href: `/blog/${p.slug}`, title: p.title }));
+  const sorted = [...posts].sort((a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug));
+  const newest = sorted.slice(0, limit);
+  const pinned = sorted.filter((p) => p.slug.startsWith(HOME_PINNED_POST_PREFIX) && !newest.includes(p))
+    .sort((a, b) => a.slug.localeCompare(b.slug));
+  return [...newest, ...pinned].map((p) => ({ href: `/blog/${p.slug}`, title: p.title }));
 }
