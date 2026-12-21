@@ -101,9 +101,22 @@ describe("home journal and A-Z links (Push CC2)", () => {
     expect(homeJournalLinks([])).toEqual([]);
   });
 
-  it("the real journal gives the 3 newest existing posts (a new weekly post must not break this)", () => {
+  it("pins the paying-in money guides after the newest posts, without duplicates", () => {
+    const posts = [
+      { slug: "a", title: "A", published: "2026-12-10" }, { slug: "paying-in-x", title: "X", published: "2026-12-11" },
+      { slug: "b", title: "B", published: "2026-12-09" }, { slug: "c", title: "C", published: "2026-12-08" },
+      { slug: "paying-in-b", title: "PB", published: "2026-11-01" }, { slug: "paying-in-a", title: "PA", published: "2026-11-02" },
+    ];
+    expect(homeJournalLinks(posts).map((p) => p.href)).toEqual(
+      ["/blog/paying-in-x", "/blog/a", "/blog/b", "/blog/paying-in-a", "/blog/paying-in-b"]);
+  });
+
+  it("the real journal gives the 3 newest existing posts plus every paying-in guide (a new weekly post must not break this)", () => {
     const links = homeJournalLinks(BLOG_POSTS);
-    expect(links).toHaveLength(Math.min(3, BLOG_POSTS.length));
+    const paying = BLOG_POSTS.filter((p) => p.slug.startsWith("paying-in-"));
+    expect(paying.length).toBeGreaterThanOrEqual(4);
+    for (const p of paying) expect(links.filter((l) => l.href === `/blog/${p.slug}`)).toHaveLength(1);
+    expect(links.length).toBeLessThanOrEqual(3 + paying.length);
     for (const l of links) expect(BLOG_POSTS.some((p) => `/blog/${p.slug}` === l.href && p.title === l.title)).toBe(true);
     const newest = [...BLOG_POSTS].sort((a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug))[0];
     expect(links[0].href).toBe(`/blog/${newest.slug}`);
