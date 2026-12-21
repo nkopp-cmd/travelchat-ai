@@ -122,8 +122,14 @@ if (stage === "build") {
     XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid()}`,
     DBUS_SESSION_BUS_ADDRESS: process.env.DBUS_SESSION_BUS_ADDRESS ?? `unix:path=/run/user/${process.getuid()}/bus`,
     ...Object.fromEntries(PUBLIC_BUILD_ENV.map((name) => [name, process.env[name]])), BUILD_SHA: sha, NEXT_TELEMETRY_DISABLED: "1" };
-  const maxAttempts = 30;
+  // The lane kills a step after timeoutSeconds (1800 s, .gravity/release.json). run-heavy queues up to
+  // HEAVY_LOCK_WAIT_SECONDS per attempt, so without a total cap the slot wait ate 20 min and the build was killed
+  // mid-way (0a9eb68, 2026-12-21). Cap the total wait so the build itself always keeps >= 16 min.
+  const slotWaitMs = Number(process.env.RELEASE_SLOT_WAIT_SECONDS ?? 840) * 1000;
+  const waitStart = Date.now();
   for (let attempt = 1; ; attempt++) {
+    const leftSeconds = Math.floor((slotWaitMs - (Date.now() - waitStart)) / 1000);
+    env.HEAVY_LOCK_WAIT_SECONDS = String(Math.max(0, leftSeconds));
     const result = run(existsSync(RUN_HEAVY) ? [RUN_HEAVY, "npm", "run", "cf:build"] : ["npm", "run", "cf:build"], { env });
     if (result.status === 0) {
       // The public probe travels with the Worker version and does not have to start an isolate.
@@ -145,8 +151,9 @@ if (stage === "build") {
       process.exit(0);
     }
     if (result.status !== 75) fail(`build failed (exit ${result.status})`);
-    if (attempt === maxAttempts) fail(`host capacity unavailable after ${maxAttempts} build attempts (run-heavy 75)`, 75);
-    console.log(`[release] host busy (run-heavy 75), retry ${attempt}/${maxAttempts - 1} in 30 s`);
+    const waited = Math.round((Date.now() - waitStart) / 1000);
+    if (Date.now() - waitStart + 30_000 >= slotWaitMs) fail(`host capacity unavailable: no build slot after ${waited} s, ${attempt} attempts (run-heavy 75)`, 75);
+    console.log(`[release] host busy (run-heavy 75) after ${waited} s, retry ${attempt} in 30 s`);
     await new Promise((resolve) => setTimeout(resolve, 30_000));
   }
 }
