@@ -93,10 +93,11 @@ describe("weekly-post-draft", () => {
     expect(pickPhoto("korea", photos, [first.photo, second.photo])).toBe(first);
     expect(pickPhoto("vietnam", photos, [])).toBeUndefined();
 
-    // The live Seoul post already uses the first Korea photo, so the next Korea post gets another one.
+    // Against the live posts: the pick is never used more often than another photo of the list.
     const used = usedPhotos(blogFiles(BLOG_DIR).map((f: string) => readFileSync(`${BLOG_DIR}/${f}`, "utf8")));
     expect(used).toContain(first.photo);
-    expect(pickPhoto("korea", photos, used)).not.toBe(first);
+    const uses = (photo: string) => used.filter((src: string) => src === photo).length;
+    expect(uses(pickPhoto("korea", photos, used).photo)).toBe(Math.min(...photos.korea.map((k: { photo: string }) => uses(k.photo))));
 
     const ok = draftPost({ date: "2026-11-09", data, files: [], slug: "paying-in-bangkok", photos, used, generate: () => ({ description, body: goodBody() }) });
     const post = parsePost(ok.file, ok.source);

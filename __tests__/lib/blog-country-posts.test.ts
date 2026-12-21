@@ -26,6 +26,12 @@ describe("countryPosts (push EF2)", () => {
     expect(countryPosts("TH", posts).map((x) => x.slug)).toEqual(["paying-in-bangkok", "three-easy-days-in-chiang-mai-for-first-time-visitors"]);
   });
 
+  it("shows one post per city before a second post of the same city", () => {
+    const more = [p("bangkok-3-day-itinerary", "2026-12-21", "Bangkok"), p("bangkok-local-spots", "2026-12-07", "Bangkok"), ...posts];
+    expect(countryPosts("TH", more).map((x) => x.slug)).toEqual(["paying-in-bangkok", "bangkok-3-day-itinerary", "three-easy-days-in-chiang-mai-for-first-time-visitors"]);
+    expect(countryPosts("TH", more, 9)).toHaveLength(4);
+  });
+
   it("returns nothing for a country without posts, and respects the limit", () => {
     expect(countryPosts("VN", posts)).toEqual([]);
     expect(countryPosts("", posts)).toEqual([]);

@@ -326,6 +326,15 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(blogPost("bangkok-local-spots")!.body).toContain("](/blog/bangkok-3-day-itinerary)");
   });
 
+  it("the best Korea itinerary compares 3 route lengths in a dated table with 6 FAQ items, the pricing CTA and an inbound link", () => {
+    const post = blogPost("best-korea-itinerary")!;
+    expect(post.body).toContain("| 7 days: Seoul + Busan | Seoul 4, Busan 2 | 1 | KTX Seoul → Busan | About 2 h 20 min–2 h 50 min | KRW 54,400 | First trip with the sea |");
+    expect(post.body).toContain("counted in our database on 21 December 2026");
+    expect(post.body).toContain("](/pricing)");
+    expect(postFaq(post.body)).toHaveLength(6);
+    expect(blogPost("how-to-plan-a-trip-to-korea")!.body).toContain("](/blog/best-korea-itinerary)");
+  });
+
   it("the Tokyo hidden gems article carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
     const tokyo = blogPost("tokyo-hidden-gems")!;
     expect(postFaq(tokyo.body)).toHaveLength(5);
