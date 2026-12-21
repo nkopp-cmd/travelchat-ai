@@ -2,13 +2,27 @@
 title: Bangkok payment methods: cards, cash, QR and ATMs
 description: Bangkok payment methods: cards and Apple Pay at hotels and malls, baht for stalls and taxis, contactless MRT, THB250-350 ATM fees and tourist QR.
 published: 2026-11-09
-updated: 2026-12-07
+updated: 2026-12-21
 photo: /media/spot/c9f18f80-3b4d-4bb7-84b6-6972508be155/967676813ca12b0e4995808cdf605cbe9c164356ab8da0a854bbde9c33041401.webp
 photoAlt: Flower and vegetable stalls along the street at Pak Khlong Talat, Bangkok
 photoSize: 1600x1200
 photoCredit: Sry85 · CC BY-SA 4.0 · Wikimedia Commons
 ---
 The main Bangkok payment methods are a foreign card (or Apple Pay and Google Pay on it) at hotels, malls and larger restaurants, and baht cash for street stalls, markets and local transport. For transit, use Rabbit on the BTS, contactless bank cards on the MRT Blue and Purple lines, and a bank card on the Airport Rail Link; keep cash for the places and journeys where cards may not work.
+
+## Bangkok payment methods at a glance
+
+| Where you pay | Card or phone wallet | Baht cash | Notes |
+| --- | --- | --- | --- |
+| Hotels, malls, larger restaurants | Yes | Backup | Choose THB if the terminal offers conversion |
+| Street food, markets, small shops | Rarely | Yes | Carry THB20–100 notes |
+| BTS Skytrain | Rabbit card only | Yes, for Rabbit top-ups | Rabbit needs a passport to buy |
+| MRT Blue and Purple lines | Contactless Visa, Mastercard, UnionPay | Yes | Tap the card at the gate |
+| Airport Rail Link | Bank card | Yes | Bank cards since November 2025 |
+| Tuk-tuks and most meter taxis | No | Yes | Ride-hailing apps take a registered card |
+| ATMs (Krungsri) | THB250 Visa/UnionPay, THB350 Mastercard | — | Your issuer may add a fee |
+
+Checked on 21 December 2026 against the sources at the end of this page.
 
 Markets are where baht matters most: before you go, browse [Localley's Bangkok spot guide](/spots/city/bangkok) or open a market page such as [Chatuchak Weekend Market](/spots/a4f571b1-dafa-464e-8a20-927e2943eb9a), [Khlong Toei Fresh Market](/spots/a1197aa1-3563-45b9-8673-55ed1047d613), [Pratunam Market](/spots/e209dcec-c9cf-4bbc-a7bf-8470044279c3) or [Asiatique Night Market](/spots/93082bd7-4148-40a7-9b41-0047b520de38).
 
@@ -64,6 +78,10 @@ Tipping is optional. Rounding a taxi fare is common, and at restaurants you can 
 
 ## FAQ
 
+### Which payment method is best for a Bangkok market?
+
+Baht cash. Most market and street food stalls take only cash or Thai PromptPay QR, which a foreign card cannot pay. Bring THB500–1,000 in small notes.
+
 ### Can I use a foreign card for every purchase?
 
 No. Cards work at hotels, malls and larger restaurants, but street stalls, markets, tuk-tuks and most meter taxis need cash. Ride-hailing apps can charge a registered foreign card.
@@ -76,17 +94,13 @@ Use two methods together: a foreign card or phone wallet for hotels, malls, larg
 
 No. Rabbit is for the BTS and excludes the MRT Blue and Purple lines. Those MRT lines accept contactless Visa, Mastercard and UnionPay.
 
-### Should I accept an ATM’s conversion to my home currency?
-
-No. Decline that conversion and use THB. Your issuer may still charge an additional fee.
-
 ### Can I add money to PAY&TOUR with my foreign card?
 
 Do not assume so. Fund PAY&TOUR with cash exchanged at KBank, then link it in TAGTHAi.
 
 ### How can I plan payments around my itinerary?
 
-Match your payment options to the places and transit you expect to use, and keep a cash reserve for street spending. You can [start a Bangkok itinerary](/itineraries/new?city=Bangkok) and plan where to carry cash or use a card.
+Match your payment options to the places and transit you expect to use, and keep a cash reserve for street spending. You can [start a Bangkok itinerary](/itineraries/new?city=Bangkok) and plan where to carry cash or use a card. Free plans include one AI trip a month; [Pro](/pricing) removes that limit and saves up to 100 spots.
 
 ## Sources
 
