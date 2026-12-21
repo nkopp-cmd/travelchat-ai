@@ -92,7 +92,7 @@ Stay near Jongno or Myeongdong. Both are within walking distance of the Day 1 an
 
 ### How much does 3 days cost without the hotel?
 
-About 165,000 to 255,000 won per person: about 19,000 won for the subway, 25,000 won for entry fees, and 40,000 to 70,000 won a day for food.
+About 165,000 to 255,000 won per person: about 19,000 won for the subway, 25,000 won for entry fees, and 40,000 to 70,000 won a day for food. With the hotel and a longer stay, see the [Seoul trip cost guide](/blog/seoul-trip-cost).
 
 ### Can I change it for kids or a slow pace?
 

@@ -47,7 +47,7 @@ describe("Seoul internal links", () => {
 
   it("the Seoul hub block links the Seoul guides and the planner", () => {
     const html = renderToStaticMarkup(<CityJournalLinks city={{ name: "Seoul", slug: "seoul" }} planCity="Seoul" />);
-    for (const slug of ["seoul-itinerary-first-timers", "seoul-hidden-gems", "seoul-in-winter", "paying-in-seoul"]) {
+    for (const slug of ["seoul-itinerary-first-timers", "seoul-hidden-gems", "seoul-in-winter", "paying-in-seoul", "seoul-trip-cost"]) {
       expect(html).toContain(`href="/blog/${slug}"`);
     }
     expect(html).toContain('href="/itineraries/new?city=Seoul"');

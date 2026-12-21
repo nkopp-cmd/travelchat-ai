@@ -339,6 +339,27 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(firstTimers?.body).toContain("](/blog/things-to-do-in-busan)");
   });
 
+  it("the Seoul trip cost article carries 6 FAQ items, dated price tables that add up, the pricing CTA and an inbound link", () => {
+    const post = blogPost("seoul-trip-cost")!;
+    expect(post.body.startsWith("Five days in Seoul cost about 395,000 won per person on a budget")).toBe(true);
+    expect(postFaq(post.body)).toHaveLength(6);
+    expect(post.body).toContain("](/pricing)");
+    expect(post.body).toContain("](/itineraries/new?city=Seoul)");
+    expect(post.body).toContain("checked on 21 December 2026");
+    expect(post.body).toContain("| Subway ride, first 10 km, with a transit card | 1,550 won |");
+    // budget / mid-range / comfort columns sum to the stated totals (rounded to 5,000 won)
+    const rows = [...post.body.matchAll(/^\| (Hotel|Food|Transport in Seoul|Airport|Entry fees)[^|]*\| ([\d,]+) won \| ([\d,]+) won \| ([\d,]+) won \|$/gm)];
+    expect(rows).toHaveLength(5);
+    const sum = (i: number) => rows.reduce((a, r) => a + Number(r[i].replace(/,/g, "")), 0);
+    expect([2, 3, 4].map((i) => Math.round(sum(i) / 5000) * 5000)).toEqual([395000, 990000, 1875000]);
+    expect(post.body).not.toMatch(/hidden gem/i);
+    expect(post.plannerCity).toBe("Seoul");
+    expect(post.title.length).toBeLessThanOrEqual(60);
+    expect(post.description.length).toBeGreaterThanOrEqual(140);
+    expect(post.description.length).toBeLessThanOrEqual(155);
+    expect(blogPost("best-3-day-seoul-itinerary")!.body).toContain("](/blog/seoul-trip-cost)");
+  });
+
   it("the best 3-day Seoul itinerary carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
     const post = blogPost("best-3-day-seoul-itinerary")!;
     expect(post.body.startsWith("The best 3-day Seoul itinerary gives each day one part of the city")).toBe(true);

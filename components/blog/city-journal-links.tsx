@@ -6,7 +6,7 @@ import { cityJournalPosts, plannerHref } from "@/lib/blog/posts";
  * "Plan it" link to the planner. Built from the post bundle at build time: no DB call, no extra request.
  */
 export function CityJournalLinks({ city, planCity }: { city: { name: string; slug: string }; planCity?: string }) {
-  const posts = cityJournalPosts(city, undefined, 6);
+  const posts = cityJournalPosts(city, undefined, 8);
   if (posts.length === 0) return null;
   return (
     <section aria-labelledby="hub-journal" className="mt-10" data-testid="hub-journal">
