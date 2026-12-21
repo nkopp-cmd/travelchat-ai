@@ -300,6 +300,16 @@ describe("blog SEO extras (FAQ, breadcrumb, ToC)", () => {
     expect(blogPost("paying-in-bangkok")!.body).toContain("](/blog/bangkok-local-spots)");
   });
 
+  it("paying in Bangkok carries a dated payment table, the pricing CTA and 4-6 FAQ items", () => {
+    const post = blogPost("paying-in-bangkok")!;
+    expect(post.body).toContain("| MRT Blue and Purple lines | Contactless Visa, Mastercard, UnionPay | Yes | Tap the card at the gate |");
+    expect(post.body).toContain("Checked on 21 December 2026");
+    expect(post.body).toContain("](/pricing)");
+    const faq = postFaq(post.body);
+    expect(faq.length).toBeGreaterThanOrEqual(4);
+    expect(faq.length).toBeLessThanOrEqual(6);
+  });
+
   it("the Tokyo hidden gems article carries 5 FAQ items, a dated table, the pricing CTA and an inbound link", () => {
     const tokyo = blogPost("tokyo-hidden-gems")!;
     expect(postFaq(tokyo.body)).toHaveLength(5);
