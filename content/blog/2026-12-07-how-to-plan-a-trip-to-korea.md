@@ -2,7 +2,7 @@
 title: How to Plan a Trip to Korea: First-Timer Step-by-Step
 description: How to plan a trip to Korea in 7 steps: entry rules and K-ETA, season, route (Seoul, Busan or Jeju), where to stay, airport train, KTX, apps and bookings.
 published: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-21
 photo: /media/spot/464cc257-e97b-4fbf-b2ff-ee4d0b1c081f/27e175c2854285661089be5b7508001b5c12bae9578903cfb4695cf3fd1fffb3.webp
 photoAlt: Haedong Yonggungsa, a Buddhist temple on the rocks above the sea in Busan, with a white stone bridge
 photoSize: 1600x900
@@ -37,11 +37,11 @@ Choose Seoul and Busan for a first trip: the KTX connects the two cities in abou
 | Route | Getting between cities | Time | Days per city | Best season |
 | --- | --- | --- | --- | --- |
 | Seoul only | Subway and day trips by train | Day trips 1 to 2 hours each way | 4 to 6 days | Spring, autumn |
-| Seoul + Busan | KTX, Seoul Station to Busan Station | About 2 h 20 min to 2 h 50 min; standard fare 59,800 won | Seoul 4 to 5, Busan 2 to 3 | Spring to autumn |
+| Seoul + Busan | KTX, Seoul Station to Busan Station | About 2 h 20 min to 2 h 50 min; standard fare 54,400 won | Seoul 4 to 5, Busan 2 to 3 | Spring to autumn |
 | Seoul + Jeju | Domestic flight, Gimpo Airport to Jeju | About 1 hour in the air, plus the airport transfers | Seoul 4 to 5, Jeju 3 | Spring, autumn |
 | Seoul + Busan + Jeju | KTX to Busan, then a flight Busan (Gimhae) to Jeju | About 1 hour in the air from Busan | Seoul 4, Busan 2 to 3, Jeju 3 | Spring, autumn |
 
-KTX times and the fare are for a standard adult seat; the fare was reported by Korea's National Assembly audit in October 2025. Checked on 7 December 2026.
+KTX times and the fare are for a standard adult seat; the fare fell from 59,800 won to 54,400 won when KTX and SRT merged on 1 September 2026. Checked on 21 December 2026.
 
 Busan has beaches, seafood markets and temples on the sea; see [things to do in Busan](/blog/things-to-do-in-busan). Jeju has volcanic coast and hiking, but you need a car or many buses to see it.
 
@@ -84,7 +84,7 @@ Book your flights, your hotels and any KTX on a weekend or holiday ahead. Leave 
 
 ## Sample first-timer routes for 5, 7 and 10 days
 
-These routes keep travel short and put the same area on the same day.
+These routes keep travel short and put the same area on the same day. To compare the routes side by side, with nights per city and transfer fares, see the [best Korea itinerary for 5, 7 and 10 days](/blog/best-korea-itinerary).
 
 - **5 days: Seoul only.** Days 1 to 3 follow the [best 3-day Seoul itinerary](/blog/best-3-day-seoul-itinerary): palaces and Bukchon, markets and N Seoul Tower, Seongsu and the Han River. Day 4 is Hongdae and Mangwon. Day 5 is a day trip to Suwon or the DMZ.
 - **7 days: Seoul and Busan.** Days 1 to 4 in Seoul as above. On Day 5, take the morning KTX to Busan and visit Gamcheon Culture Village and Jagalchi Market. Day 6 is the coast: Haedong Yonggungsa, Haeundae and Gwangalli Bridge at night. On Day 7, take the KTX back, or fly home from Busan if your flight allows it.
@@ -122,5 +122,5 @@ Open the [Korea trip planner](/itineraries/new), enter your route and dates, and
 
 - K-ETA exemption until 31 December 2027: [K-ETA notice, Korea Ministry of Justice, 23 November 2026](https://www.k-eta.go.kr/portal/board/viewboarddetail.do?bbsSn=332883); exempt age groups: [K-ETA FAQ](https://www.k-eta.go.kr/portal/board/viewboardlist.do?tmpltNm=faq2).
 - AREX express train times and fare: [AREX express train](https://www.airportrailroad.com/train/express/introduce); all-stop fare: [AREX all-stop train fares](https://www.airportrailroad.com/train/normal/fare). Checked on 7 December 2026.
-- KTX Seoul–Busan fare: [National Assembly audit report, Asia Economy, October 2025](https://www.asiae.co.kr/en/article/2025102112570543076); tickets and timetables: [Korail](https://www.korail.com/).
+- KTX Seoul–Busan fare after the KTX–SRT merger: [Seoul Economic Daily, 5 August 2026](https://en.sedaily.com/finance/2026/08/05/korail-to-merge-ktx-and-srt-on-sept-1-cutting-fares-10); tickets and timetables: [Korail](https://www.korail.com/).
 - Palace closing days: [Royal Palaces and Tombs Center, Korea Heritage Service](https://royal.khs.go.kr/ROYAL/contents/R702000000.do).

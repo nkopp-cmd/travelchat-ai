@@ -20,7 +20,7 @@ describe("Seoul internal links", () => {
   it("every Seoul post links every other Seoul guide under 'More from the Journal'", () => {
     // Guides = posts without a trip-story illustration; daily trip stories must not push a guide out.
     for (const post of seoul) {
-      const linked = relatedPosts(post, undefined, 8).map((x) => x.slug);
+      const linked = relatedPosts(post, undefined, 10).map((x) => x.slug);
       for (const other of seoul) if (other.slug !== post.slug && !other.illustration) expect(linked, post.slug).toContain(other.slug);
     }
   });
@@ -47,7 +47,7 @@ describe("Seoul internal links", () => {
 
   it("the Seoul hub block links the Seoul guides and the planner", () => {
     const html = renderToStaticMarkup(<CityJournalLinks city={{ name: "Seoul", slug: "seoul" }} planCity="Seoul" />);
-    for (const slug of ["seoul-itinerary-first-timers", "seoul-hidden-gems", "seoul-in-winter", "paying-in-seoul"]) {
+    for (const slug of ["seoul-itinerary-first-timers", "seoul-hidden-gems", "seoul-in-winter", "paying-in-seoul", "seoul-trip-cost"]) {
       expect(html).toContain(`href="/blog/${slug}"`);
     }
     expect(html).toContain('href="/itineraries/new?city=Seoul"');
@@ -62,7 +62,7 @@ describe("Seoul internal links", () => {
   it("the hub page and the post page render the blocks", () => {
     expect(readFileSync("app/spots/page.tsx", "utf8")).toContain("<CityJournalLinks city={hub.city} planCity={hubPlanCity?.name} />");
     const post = readFileSync("app/blog/[slug]/page.tsx", "utf8");
-    expect(post).toContain("relatedPosts(post, undefined, 8)");
+    expect(post).toContain("relatedPosts(post, undefined, 10)");
     expect(post).toContain('data-testid="related-plan"');
   });
 });

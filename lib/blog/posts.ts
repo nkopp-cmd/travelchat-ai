@@ -235,11 +235,15 @@ export function postBookingCity(post: Pick<BlogPost, "slug" | "plannerCity">): s
   return code ? ENABLED_CITIES.find((c) => c.countryCode === code)?.name : undefined;
 }
 
-/** Push EF2: Journal posts for one country (help pages link them); "paying-in" posts first, then newest. */
+/** Push EF2: Journal posts for one country (help pages link them); "paying-in" posts first, then the newest post of each city, then the rest. */
 export function countryPosts(countryCode: string, posts: readonly BlogPost[] = BLOG_POSTS, limit = 3): BlogPost[] {
   const mine = posts.filter((p) => postCountryCode(p) === countryCode).sort((a, b) => b.published.localeCompare(a.published));
   const paying = mine.filter((p) => postSeries(p.slug) === "paying-in");
-  return [...paying, ...mine.filter((p) => !paying.includes(p))].slice(0, Math.max(0, limit));
+  // One post per city before a second post of the same city: several Bangkok posts must not push the only Chiang Mai
+  // post out of the short list (2026-12-22).
+  const rest = mine.filter((p) => !paying.includes(p));
+  const newestOfCity = rest.filter((p, i) => rest.findIndex((o) => o.plannerCity === p.plannerCity) === i);
+  return [...paying, ...newestOfCity, ...rest.filter((p) => !newestOfCity.includes(p))].slice(0, Math.max(0, limit));
 }
 
 /** Help country slug -> ISO code of lib/cities (push EF2 on /pay, EI2 on the indexed country guides). */
