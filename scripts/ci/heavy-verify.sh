@@ -971,7 +971,6 @@ ESLINT_FILES=(
   app/terms/page.tsx
   lib/spots/public-quality.ts
   lib/spots/closed-spots.ts
-  lib/spots/dead-sources.ts
   __tests__/lib/closed-spots.test.ts
   lib/viral/feed.ts
   lib/viral/events.ts

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLOSED_SPOT_NAME_PATTERNS, isClosedSpotName } from "@/lib/spots/closed-spots";
-import { isDeadSource } from "@/lib/spots/dead-sources";
-import { mergeSpotSources } from "@/lib/spots/guide";
+import { isDeadSource, mergeSpotSources } from "@/lib/spots/guide";
 import { canOpenPublicSpotPage, PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS, shouldShowPublicSpot } from "@/lib/spots/public-quality";
 
 describe("closed spots", () => {
