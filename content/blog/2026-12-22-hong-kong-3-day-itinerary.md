@@ -117,7 +117,7 @@ Move Tai Kwun, the Film Archive and Cityplaza to the wet hours, because all thre
 
 Open the [Hong Kong trip planner](/itineraries/new?city=Hong%20Kong), choose your dates and tell it what you like, for example "more food stalls, one beach day". Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: all [Hong Kong spots](/spots/city/hong-kong), the [Hong Kong A to Z list](/spots/a-z/hong-kong), a [Taipei 3 day itinerary](/blog/taipei-3-day-itinerary), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary) and ready-made [trip templates](/templates).
+More ideas: all [Hong Kong spots](/spots/city/hong-kong), the [Hong Kong A to Z list](/spots/a-z/hong-kong), a [Taipei 3 day itinerary](/blog/taipei-3-day-itinerary), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary), a [Hanoi 3 day itinerary](/blog/hanoi-3-day-itinerary) and ready-made [trip templates](/templates).
 
 ## Sources
 
