@@ -111,7 +111,7 @@ Move the National Palace Museum to the wet day if it is not a Monday, and use co
 
 Open the [Taipei trip planner](/itineraries/new?city=Taipei), choose your dates and tell it what you like, for example "more food, fewer museums". Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: all [Taipei spots](/spots/city/taipei), the [Taiwan travel basics](/help/taiwan), a [Kuala Lumpur 3 day itinerary](/blog/kuala-lumpur-3-day-itinerary), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary) and ready-made [trip templates](/templates).
+More ideas: all [Taipei spots](/spots/city/taipei), the [Taiwan travel basics](/help/taiwan), a [Hong Kong 3 day itinerary](/blog/hong-kong-3-day-itinerary), a [Kuala Lumpur 3 day itinerary](/blog/kuala-lumpur-3-day-itinerary), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary) and ready-made [trip templates](/templates).
 
 ## Sources
 
