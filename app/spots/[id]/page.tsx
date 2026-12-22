@@ -46,6 +46,7 @@ import {
 } from "@/lib/spots/proximity";
 import {
   applyPublicSpotVisibilityFilters,
+  canOpenPublicSpotPage,
   shouldShowPublicSpot,
 } from "@/lib/spots/public-quality";
 import {
@@ -325,7 +326,7 @@ async function readSpotSource(id: string, candidate = false) {
   const address = getName(spot.address);
 
   if (
-    !shouldShowPublicSpot({
+    !canOpenPublicSpotPage({
       name: spot.name,
       address: spot.address,
       location: spot.location,
