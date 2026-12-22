@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { SpotJournalLinks } from "../../components/blog/spot-journal-links";
-import { BLOG_POSTS, spotJournalMap, spotJournalPosts, type BlogPost } from "../../lib/blog/posts";
+import { BLOG_POSTS, spotJournalMap, spotJournalPosts, spotPagePosts, type BlogPost } from "../../lib/blog/posts";
 
 const GWANGJANG = "7f258ce1-b46c-4ab7-96ce-02a5fe5d6b67";
 const OTHER = "aee0ec5d-577b-4e3a-ab5e-d92c4b743202";
@@ -49,26 +50,44 @@ describe("spot -> Journal posts map (push FD3)", () => {
     expect(src).toContain("offeredPlannerCities?.has(knownCity)");
   });
 
-  it("push FG1: a spot without posts shows its city's guides, paying-in first, max 3, plus Plan it", () => {
+  it("push FG1: a spot without posts shows its city's guides, max 4, plus Plan it", () => {
     const NONE = "00000000-0000-0000-0000-000000000000";
     const bangkok = { name: "Bangkok", slug: "bangkok" };
     const html = renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={bangkok} planCity="Bangkok" />);
-    expect(html).toContain("Bangkok guides from the Journal");
+    expect(html).toContain("Travel guides from the Journal");
     const hrefs = [...html.matchAll(/href="(\/blog\/[^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs[0]).toBe("/blog/paying-in-bangkok");
-    expect(hrefs.length).toBeLessThanOrEqual(3);
+    expect(hrefs.length).toBe(4);
+    expect(html).toContain("/blog/paying-in-bangkok");
     expect(html).toContain('href="/itineraries/new?city=Bangkok"');
     // no planner city -> no Plan it link; no city -> nothing
     expect(renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={bangkok} />)).not.toContain("/itineraries/new");
     expect(renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={null} />)).toBe("");
   });
 
-  it("push FG1: a spot with its own posts keeps 'In the Journal' and no city fallback or Plan it", () => {
+  it("push FG1: a spot with its own posts keeps 'In the Journal' and gets no Plan it", () => {
     const html = renderToStaticMarkup(<SpotJournalLinks spotId={GWANGJANG} city={{ name: "Seoul", slug: "seoul" }} planCity="Seoul" />);
     expect(html).toContain("In the Journal");
     expect(html).not.toContain("guides from the Journal");
     expect(html).not.toContain("/itineraries/new");
   });
+
+  it("R2: own posts first, then rotated city guides, so spot pages together link every guide of the city", () => {
+    const seoul = { name: "Seoul", slug: "seoul" };
+    const own = spotJournalPosts(GWANGJANG);
+    expect(spotPagePosts(GWANGJANG, seoul).slice(0, own.length)).toEqual(own);
+    expect(spotPagePosts(GWANGJANG, null)).toEqual(own);
+    const seen = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const list = spotPagePosts(randomUUID(), seoul);
+      expect(list).toHaveLength(4);
+      expect(new Set(list).size).toBe(4);
+      for (const post of list) seen.add(post.slug);
+    }
+    for (const post of BLOG_POSTS.filter((x) => x.plannerCity === "Seoul")) expect(seen).toContain(post.slug);
+    const id = randomUUID();
+    expect(spotPagePosts(id, seoul)).toEqual(spotPagePosts(id, seoul));
+  });
+
   it("push HN2: the Nearby block lists the close spots first and labels the city-wide photo cards as similar", () => {
     const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
     const close = src.indexOf(">Close by</h3>"), similar = src.indexOf("`Similar in ${knownCity}`");

@@ -69,7 +69,7 @@ export default async function CitySpotsAzPage({ params }: Props) {
   const guides = cityGuideSpots(rows, city.name);
   const planCity = !offered || offered.has(city.name) ? city.name : null;
   const hubPath = `/spots/city/${encodeURIComponent(city.slug)}`;
-  const journal = cityJournalPosts(city);
+  const journal = cityJournalPosts(city, undefined, 14);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:px-6">
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Spots", url: "/spots" }, { name: city.name, url: hubPath }, { name: "A–Z", url: cityAzPath(city.slug) }]} />
