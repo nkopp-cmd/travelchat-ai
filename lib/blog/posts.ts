@@ -274,6 +274,24 @@ export function cityJournalPosts(city: { name: string; slug: string }, posts: re
     .slice(0, Math.max(0, limit));
 }
 
+/**
+ * R2 2026-12-22: the Journal links of one spot page. Posts that link the spot come first, then guides for its city, then
+ * guides for its country. The city and country guides rotate by spot id: before, every spot page linked the same three
+ * newest posts (or only the posts that name the spot), and Google did not know 13 of 22 posts.
+ */
+export function spotPagePosts(spotId: string, city?: { name: string; slug: string } | null, limit = 4, posts?: readonly BlogPost[]): BlogPost[] {
+  const max = Math.max(0, limit);
+  const own = spotJournalPosts(spotId, max, posts);
+  if (!city) return own;
+  const all = [...(posts ?? BLOG_POSTS)].sort((a, b) => b.published.localeCompare(a.published));
+  const seed = Array.from(spotId.toLowerCase()).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rotate = (list: BlogPost[]) => (list.length ? [...list.slice(seed % list.length), ...list.slice(0, seed % list.length)] : list);
+  const inCity = all.filter((p) => p.plannerCity === city.name || p.slug === `paying-in-${city.slug}`);
+  const code = getCityBySlug(city.slug)?.countryCode;
+  const inCountry = code ? all.filter((p) => !inCity.includes(p) && postCountryCode(p) === code) : [];
+  return [...new Set([...own, ...rotate(inCity), ...rotate(inCountry)])].slice(0, max);
+}
+
 /** ARTICLE.md: the FAQ section of a post ("## Questions travellers ask", "## FAQ", "## ... questions"). */
 const FAQ_HEADING = /^## (?:FAQ|.*\bquestions\b.*)$/im;
 const stripInline = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
