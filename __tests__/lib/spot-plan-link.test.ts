@@ -60,7 +60,8 @@ describe("spotPlanLink (Push CK1)", () => {
     const blogCities = BLOG_POSTS.flatMap((post) => [...post.body.matchAll(/\(\/itineraries\/new\?city=([^)&]+)/g)].map((m) => decodeURIComponent(m[1])));
     expect(blogCities.length).toBeGreaterThan(0);
     // Push EG1: blog trip posts may also name the cities with 43+ spots that planner-city-check builds daily.
-    const checked = new Set([...core, "Kuala Lumpur", "Busan", "Hanoi", "Ho Chi Minh City", "Chiang Mai"]);
+    // R2b-3: Ubud, Bali (34 spots) is above PLANNER_MIN_SPOTS too, and the same daily check builds its plan.
+    const checked = new Set([...core, "Kuala Lumpur", "Busan", "Hanoi", "Ho Chi Minh City", "Chiang Mai", "Ubud, Bali"]);
     expect(blogCities.filter((name) => !checked.has(name))).toEqual([]);
   });
 

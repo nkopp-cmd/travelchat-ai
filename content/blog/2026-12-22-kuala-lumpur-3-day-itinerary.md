@@ -118,7 +118,7 @@ Rain often comes as a short, heavy afternoon storm. Move the Islamic Arts Museum
 
 Open the [Kuala Lumpur trip planner](/itineraries/new?city=Kuala%20Lumpur), choose your dates and tell it what you like, for example "more street food, no museums". Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: all [Kuala Lumpur spots](/spots/city/kuala-lumpur), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary), a [Taipei 3 day itinerary](/blog/taipei-3-day-itinerary) and ready-made [trip templates](/templates).
+More ideas: all [Kuala Lumpur spots](/spots/city/kuala-lumpur), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary), a [Bali 3 day itinerary](/blog/bali-3-day-itinerary), a [Taipei 3 day itinerary](/blog/taipei-3-day-itinerary) and ready-made [trip templates](/templates).
 
 ## Sources
 

@@ -21,7 +21,8 @@ export type BlogPost = {
   plannerCity?: string;
 };
 
-const PLANNER_CITY = /\(\/itineraries\/new\?city=([A-Z][A-Za-z]*(?:%20[A-Z][A-Za-z]*)*)\)/;
+// "%2C" covers names with a region, e.g. "Ubud, Bali".
+const PLANNER_CITY = /\(\/itineraries\/new\?city=([A-Z][A-Za-z]*(?:(?:%2C)?%20[A-Z][A-Za-z]*)*)\)/;
 
 /**
  * Push CA4: the lead paragraphs (the answer) come before the photo, the rest after it (content first). On a phone the
