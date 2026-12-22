@@ -15,7 +15,7 @@ const spot = {
 vi.mock("@/lib/app-data/backend", () => ({ dataBackend: () => "d1" }));
 vi.mock("@/lib/spots/d1-queries", () => ({ d1SpotSource: vi.fn(async (id: string) => (id === spot.id ? spot : null)) }));
 vi.mock("@/lib/supabase", () => ({ createSupabaseAdmin: vi.fn() }));
-vi.mock("@/lib/spots/public-quality", () => ({ shouldShowPublicSpot: () => true }));
+vi.mock("@/lib/spots/public-quality", () => ({ canOpenPublicSpotPage: () => true }));
 
 const { GET } = await import("@/app/spots/[id]/og/route");
 const call = (id: string) => GET(new Request(`https://www.localley.io/spots/${id}/og`), { params: Promise.resolve({ id }) });

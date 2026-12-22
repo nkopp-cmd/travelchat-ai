@@ -6,6 +6,7 @@ import {
 } from "@/lib/place-images";
 import { getSpotCoordinateValues } from "@/lib/spots/coordinates";
 import { getSpotLocationConfidence } from "@/lib/spots/location-confidence";
+import { CLOSED_SPOT_NAME_PATTERNS, isClosedSpotName } from "@/lib/spots/closed-spots";
 import { clinicRegisterEntry, isClinicRow } from "@/lib/spots/clinic-register.mjs";
 
 type PublicSpotTextField = MultiLanguageField | string | null | undefined;
@@ -47,6 +48,7 @@ export const PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS = [
     "%Market Crawl%",
     "%Various%",
     "%Multiple%",
+    ...CLOSED_SPOT_NAME_PATTERNS,
 ] as const;
 
 export const PUBLIC_SPOT_VISIBILITY_CACHE_VERSION = "public-spot-visibility-v9";
@@ -142,8 +144,14 @@ export function getPublicSpotQualityIssue(
     return null;
 }
 
-export function shouldShowPublicSpot(spot: PublicSpotQualityInput): boolean {
+/** The spot page, its share image and photos: a closed place keeps its page, because saved trips link to it. */
+export function canOpenPublicSpotPage(spot: PublicSpotQualityInput): boolean {
     return getPublicSpotQualityIssue(spot) === null;
+}
+
+/** Lists, planner, chat and recommendations: public quality, and the place is open. */
+export function shouldShowPublicSpot(spot: PublicSpotQualityInput): boolean {
+    return canOpenPublicSpotPage(spot) && !isClosedSpotName(getPublicSpotText(spot.name));
 }
 
 export function applyPublicSpotVisibilityFilters<

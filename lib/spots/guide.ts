@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDeadSource } from "./dead-sources";
 
 /**
  * Spot guidance written from verified facts (scripts/spot-guides.mjs, subscription only) and kept in R2
@@ -85,7 +86,7 @@ export function mergeSpotSources(...groups: { title: string; url: string }[][]):
   const perHost = new Map<string, number>();
   const out: { title: string; url: string }[] = [];
   for (const item of groups.flat()) {
-    if (!/^https?:\/\//.test(item.url) || seen.has(item.url)) continue;
+    if (!/^https?:\/\//.test(item.url) || seen.has(item.url) || isDeadSource(item.url)) continue;
     const host = sourceTitleFromUrl(item.url);
     if ((perHost.get(host) ?? 0) >= 2) continue;
     perHost.set(host, (perHost.get(host) ?? 0) + 1);

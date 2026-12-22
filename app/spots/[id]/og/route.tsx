@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { dataBackend } from "@/lib/app-data/backend";
 import { d1SpotSource } from "@/lib/spots/d1-queries";
 import { createSupabaseAdmin } from "@/lib/supabase";
-import { shouldShowPublicSpot } from "@/lib/spots/public-quality";
+import { canOpenPublicSpotPage } from "@/lib/spots/public-quality";
 import { normalizeLocalleyScore } from "@/lib/spots/detail-normalization";
 import { inferSpotContextCity } from "@/lib/spots/city-context";
 import { getSpotCoordinateValues } from "@/lib/spots/coordinates";
@@ -35,7 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!UUID.test(id)) return notFound();
   const spot = await readSpot(id);
-  if (!spot || !shouldShowPublicSpot({
+  if (!spot || !canOpenPublicSpotPage({
     name: spot.name as never, address: spot.address as never, location: spot.location as never,
     photos: spot.photos as never, google_place_id: spot.google_place_id as never,
   })) return notFound();

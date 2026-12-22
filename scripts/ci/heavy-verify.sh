@@ -75,6 +75,7 @@ VITEST_FILES=(
   __tests__/lib/places-readiness.test.ts
   __tests__/lib/spot-display-geography.test.ts
   __tests__/lib/weekly-trending-spots.test.ts
+  __tests__/lib/closed-spots.test.ts
   __tests__/lib/spots-public-quality.test.ts
   __tests__/lib/clinic-register.test.ts
   __tests__/lib/spot-plan-link.test.ts
@@ -969,6 +970,9 @@ ESLINT_FILES=(
   app/privacy/page.tsx
   app/terms/page.tsx
   lib/spots/public-quality.ts
+  lib/spots/closed-spots.ts
+  lib/spots/dead-sources.ts
+  __tests__/lib/closed-spots.test.ts
   lib/viral/feed.ts
   lib/viral/events.ts
   components/spots/spot-rail.tsx

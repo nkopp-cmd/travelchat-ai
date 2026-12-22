@@ -10,7 +10,7 @@ import { rateLimit, strictPlatformLimit } from "@/lib/rate-limit";
 import { spotCityCandidates } from "@/lib/cities";
 import { distanceKm } from "@/lib/geocoding";
 import { getGooglePlaceIdsFromSpotPhotos, getGooglePlacesApiKey, getPlacePhotoMatchQuality } from "@/lib/place-images";
-import { shouldShowPublicSpot } from "@/lib/spots/public-quality";
+import { canOpenPublicSpotPage } from "@/lib/spots/public-quality";
 import { getLocalizedText, normalizeSpotPhotos } from "@/lib/spots/transform";
 import { getTrustedSpotGooglePlaceId } from "@/lib/spots/detail-normalization";
 import { parseSpotCoordinates } from "@/lib/spots/coordinates";
@@ -141,7 +141,7 @@ async function photoGallery(req: NextRequest, context: { params: Promise<{ id: s
             spot = result.data as RawSpot | null;
         }
         exceptionReason = "request_exception";
-        if (!spot || !shouldShowPublicSpot({
+        if (!spot || !canOpenPublicSpotPage({
             name: spot.name, address: spot.address, location: spot.location,
             photos: spot.photos, google_place_id: spot.google_place_id,
         })) return unavailableForRequest(404, undefined, "not_public");
