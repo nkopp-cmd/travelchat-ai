@@ -14,7 +14,7 @@ Stay near a subway line in Jongno or Myeongdong, and check one rule before you f
 
 ## How to plan a first Seoul trip in 4 steps
 
-Group the days by area, so you walk more and ride less. Seoul is large, but the first-timer sights sit in a few clusters close to the subway.
+Group the days by area, so you walk more and ride less. For the full method, with hours and rides between areas, see [how to plan a Seoul itinerary](/blog/how-to-plan-seoul-itinerary). Seoul is large, but the first-timer sights sit in a few clusters close to the subway.
 
 1. Choose your number of days: 3 for the classics, 4 to add the young east and west sides, 5 for a slower pace.
 2. Put each palace on a day it is open. Gyeongbokgung closes on Tuesdays; Changdeokgung, Changgyeonggung and Deoksugung close on Mondays.

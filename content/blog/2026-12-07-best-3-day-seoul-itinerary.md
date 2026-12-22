@@ -58,7 +58,7 @@ Add one day at a time, in this order:
 - **Day 5: Suwon.** Take Line 1 to Suwon Station, then a city bus from Exit 9 to Paldalmun Gate. Walk one stretch of the [Hwaseong Fortress](/spots/856b0514-2cce-42eb-826f-b65afa727ff1) wall and come back to Seoul for dinner.
 - **Day 6: DMZ or Nami Island.** Visit the [DMZ border area](/spots/dd8abefd-0ca4-4dd8-a963-94a929c79e63) only with a licensed tour operator, and bring your passport. If you prefer nature, take the ITX-Cheongchun train to Gapyeong and the ferry to Nami Island.
 
-For a full week, the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) adds a slow day in Seochon and a trip to Busan.
+For a quieter extra day, pick one of these [non-touristy things to do in Seoul](/blog/non-touristy-things-to-do-in-seoul). To build your own days from zero, follow [how to plan a Seoul itinerary](/blog/how-to-plan-seoul-itinerary). For a full week, the [Seoul itinerary for first timers](/blog/seoul-itinerary-first-timers) adds a slow day in Seochon and a trip to Busan.
 
 ## What 3 days in Seoul costs
 

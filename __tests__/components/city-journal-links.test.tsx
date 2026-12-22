@@ -20,7 +20,7 @@ describe("Seoul internal links", () => {
   it("every Seoul post links every other Seoul guide under 'More from the Journal'", () => {
     // Guides = posts without a trip-story illustration; daily trip stories must not push a guide out.
     for (const post of seoul) {
-      const linked = relatedPosts(post, undefined, 10).map((x) => x.slug);
+      const linked = relatedPosts(post, undefined, 14).map((x) => x.slug);
       for (const other of seoul) if (other.slug !== post.slug && !other.illustration) expect(linked, post.slug).toContain(other.slug);
     }
   });
@@ -62,7 +62,7 @@ describe("Seoul internal links", () => {
   it("the hub page and the post page render the blocks", () => {
     expect(readFileSync("app/spots/page.tsx", "utf8")).toContain("<CityJournalLinks city={hub.city} planCity={hubPlanCity?.name} />");
     const post = readFileSync("app/blog/[slug]/page.tsx", "utf8");
-    expect(post).toContain("relatedPosts(post, undefined, 10)");
+    expect(post).toContain("relatedPosts(post, undefined, 14)");
     expect(post).toContain('data-testid="related-plan"');
   });
 });
