@@ -49,6 +49,7 @@ describe("blog planner city (Push BL2)", () => {
   it("reads the city from the first planner link in the body", () => {
     expect(postPlannerCity("Go [plan](/itineraries/new?city=Seoul) and [Bangkok](/itineraries/new?city=Bangkok).")).toBe("Seoul");
     expect(postPlannerCity("[Kuala Lumpur](/itineraries/new?city=Kuala%20Lumpur)")).toBe("Kuala Lumpur");
+    expect(postPlannerCity("[Bali](/itineraries/new?city=Ubud%2C%20Bali)")).toBe("Ubud, Bali");
     expect(postPlannerCity("[plan](/itineraries/new) only")).toBeUndefined();
     expect(plannerHref("Kuala Lumpur")).toBe("/itineraries/new?city=Kuala%20Lumpur");
   });
