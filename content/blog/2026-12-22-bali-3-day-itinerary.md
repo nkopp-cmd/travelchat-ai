@@ -116,7 +116,7 @@ Day 1 needs no vehicle. For Days 2 and 3 a driver is safer and lets you keep you
 
 Open the [Bali trip planner](/itineraries/new?city=Ubud%2C%20Bali), choose your dates and tell it what you like, for example "more waterfalls, no beach clubs". Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: all [Ubud spots](/spots/city/bali-ubud) and [Canggu spots](/spots/city/bali-canggu), a [Kuala Lumpur 3 day itinerary](/blog/kuala-lumpur-3-day-itinerary), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary) and ready-made [trip templates](/templates).
+More ideas: all [Ubud spots](/spots/city/bali-ubud) and [Canggu spots](/spots/city/bali-canggu), a [Hong Kong 3 day itinerary](/blog/hong-kong-3-day-itinerary), a [Kuala Lumpur 3 day itinerary](/blog/kuala-lumpur-3-day-itinerary), a [3-day Bangkok itinerary](/blog/bangkok-3-day-itinerary) and ready-made [trip templates](/templates).
 
 ## Sources
 
