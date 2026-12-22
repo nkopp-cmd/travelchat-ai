@@ -41,6 +41,14 @@ describe("spot guide", () => {
   });
 });
 
+describe("splitDescriptionLinks", () => {
+  it("drops links to hijacked venue domains and keeps the text", () => {
+    expect(splitDescriptionLinks("Old phones. [Museum guide](https://muziumtelekom.com.my/experience/) [KL](https://notmuziumtelekom.com.my/a)"))
+      .toEqual({ text: "Old phones.", links: [{ title: "KL", url: "https://notmuziumtelekom.com.my/a" }] });
+    expect(splitDescriptionLinks("[a](https://www.muziumtelekom.com.my)").links).toEqual([]);
+  });
+});
+
 describe("public UI wording guard (content-first item 5)", () => {
   it("app/ and components/ hold no internal pipeline wording", async () => {
     const { readdirSync, readFileSync, statSync } = await import("node:fs");
