@@ -98,7 +98,7 @@ Yes, for the markets and street food. Most stalls take baht or a Thai QR code, n
 
 Open the [Bangkok trip planner](/itineraries/new?city=Bangkok), choose your dates and tell it what you like; it builds the days from the same spot data and keeps the weekend market on a weekend. Your first trip each month is free. To plan more trips and change your route by chat, choose Pro on the [pricing page](/pricing): $9 a month or $79 a year.
 
-More ideas: all [Bangkok spots](/spots/city/bangkok), the [local spots in Bangkok guide](/blog/bangkok-local-spots), a [Taipei 3 day itinerary](/blog/taipei-3-day-itinerary) and ready-made [trip templates](/templates).
+More ideas: all [Bangkok spots](/spots/city/bangkok), the [local spots in Bangkok guide](/blog/bangkok-local-spots), a [Taipei 3 day itinerary](/blog/taipei-3-day-itinerary), a [Hanoi 3 day itinerary](/blog/hanoi-3-day-itinerary), a [Ho Chi Minh City 3 day itinerary](/blog/ho-chi-minh-city-3-day-itinerary) and ready-made [trip templates](/templates).
 
 ## Sources
 
