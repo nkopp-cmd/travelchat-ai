@@ -42,7 +42,7 @@ export function BookFilter({ items, priceUsd }: { items: BookFilterItem[]; price
         onChange={(event) => setQuery(event.target.value)} placeholder="e.g. Mingles, 진옥화, London Bagel"
         className="mt-2 min-h-12 w-full rounded-md bg-field px-3 text-base text-field-foreground outline-none placeholder:text-field-foreground/80 focus-visible:ring-[3px] focus-visible:ring-ring/50" />
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite" data-testid="book-count">
-        {`${shown.length} of ${items.length} restaurants checked by hand`}
+        {`${shown.length} of ${items.length} restaurants`}
       </p>
 
       {shown.length === 0 && (

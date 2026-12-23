@@ -92,7 +92,7 @@ export default function LandingPage() {
           <div data-hero-copy className="max-w-xl">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-raised/85 px-3 py-1.5 text-sm font-semibold text-foreground backdrop-blur-sm">
               <MapPin className="h-4 w-4 text-primary" />
-              Seoul restaurants, checked by hand
+              Seoul restaurants, checked and dated
             </p>
             <h1 className="text-[2.5rem] font-black leading-[0.98] tracking-normal text-foreground min-[380px]:text-5xl min-[380px]:leading-[0.96] sm:text-6xl lg:text-7xl">
               Get a table at the Seoul restaurant you saved.

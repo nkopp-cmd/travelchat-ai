@@ -3,7 +3,7 @@ import data from "./venues.json";
 /**
  * Seoul booking checker (shared/plans/localley-seoul-book.md B1-B3): verified, dated answers to "how do I get a
  * table at <restaurant>?". Records come from public sources (official site, Catchtable, Michelin, VisitKorea) and are
- * checked by hand; a fact we could not confirm stays null/"unknown" and the page says "not confirmed".
+ * rechecked weekly by scripts/seoul-book/recheck.mjs; a fact we could not confirm stays null/"unknown" and the page says "not confirmed".
  */
 import type { BookingMethod } from "./methods";
 export { METHOD_LABEL, methodTone, type BookingMethod } from "./methods";
@@ -28,11 +28,13 @@ export type SeoulBookVenue = {
   checkedAt: string;
   /** Localley spot id when the venue is also a spot page (B8). */
   spotId?: string | null;
+  /** Set by the weekly recheck: closed, or not confirmed for 42 days. A hidden record has no page and no list entry. */
+  hidden?: "stale" | "closed";
 };
 
 export const SEOUL_BOOK_PATH = "/seoul/book";
 export const SEOUL_BOOK_VENUES: readonly SeoulBookVenue[] = (data.venues as SeoulBookVenue[])
-  .slice().sort((a, b) => a.nameEn.localeCompare(b.nameEn));
+  .filter((v) => !v.hidden).sort((a, b) => a.nameEn.localeCompare(b.nameEn));
 export const SEOUL_BOOK_CHECKED = SEOUL_BOOK_VENUES.reduce((max, v) => (v.checkedAt > max ? v.checkedAt : max), "");
 
 const CATEGORY_LABEL: Record<string, string> = {

@@ -15,9 +15,9 @@ afterEach(() => { window.history.replaceState(null, "", "/"); vi.restoreAllMocks
 describe("Seoul booking checker filter (B1, live fix after 37ff2add)", () => {
   it("filters by English or Korean name and offers the concierge for an unknown name", () => {
     render(<BookFilter items={items} priceUsd={15} />);
-    expect(screen.getByTestId("book-count").textContent).toBe("2 of 2 restaurants checked by hand");
+    expect(screen.getByTestId("book-count").textContent).toBe("2 of 2 restaurants");
     fireEvent.change(screen.getByLabelText(/Restaurant name/), { target: { value: "진옥화" } });
-    expect(screen.getByTestId("book-count").textContent).toBe("1 of 2 restaurants checked by hand");
+    expect(screen.getByTestId("book-count").textContent).toBe("1 of 2 restaurants");
     expect(screen.getByRole("link", { name: /Jinokhwa/ }).getAttribute("href")).toBe("/seoul/book/jinokhwa");
     fireEvent.change(screen.getByLabelText(/Restaurant name/), { target: { value: "Some Bistro" } });
     expect(screen.getByTestId("book-none-ask").getAttribute("href")).toBe("/seoul/reservations?venue=Some%20Bistro");
@@ -58,7 +58,7 @@ describe("Seoul booking checker filter (B1, live fix after 37ff2add)", () => {
     await act(async () => { hydrateRoot(container, <BookFilter items={items} priceUsd={15} />, { onRecoverableError: (e) => errors.push(e) }); });
     expect(errors).toEqual([]);
     expect(container.querySelector("input")?.value).toBe("mingles");
-    expect(container.querySelector('[data-testid="book-count"]')?.textContent).toBe("1 of 2 restaurants checked by hand");
+    expect(container.querySelector('[data-testid="book-count"]')?.textContent).toBe("1 of 2 restaurants");
     container.remove();
   });
 });

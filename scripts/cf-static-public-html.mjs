@@ -30,9 +30,9 @@ export const HELP_COUNTRY_SLUGS = ["korea", "japan", "thailand", "vietnam", "tai
 const HELP_MENU_ROUTES = HELP_COUNTRY_SLUGS.map((slug) => `/help/${slug}/menu`);
 // app/newsletter/[state] (generateStaticParams over lib/newsletter/states.ts; the test keeps both lists equal).
 export const NEWSLETTER_STATE_SLUGS = ["thanks", "confirmed", "unsubscribed", "invalid", "check-email", "retry"];
-// localley-seoul-book: venue slugs from lib/seoul-book/venues.json (same list as generateStaticParams).
+// localley-seoul-book: venue slugs from lib/seoul-book/venues.json (same list as generateStaticParams: hidden records have no page).
 export function seoulBookSlugs(file = fileURLToPath(new URL("../lib/seoul-book/venues.json", import.meta.url))) {
-  return JSON.parse(readFileSync(file, "utf8")).venues.map((v) => v.slug);
+  return JSON.parse(readFileSync(file, "utf8")).venues.filter((v) => !v.hidden).map((v) => v.slug);
 }
 export const STATIC_PUBLIC_PAGES = {
   "/": "index.html",
