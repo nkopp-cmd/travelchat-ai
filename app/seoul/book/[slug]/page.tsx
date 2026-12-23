@@ -5,6 +5,7 @@ import { BreadcrumbJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
 import { MethodBadge } from "@/components/seoul-book/method-badge";
 import { CONCIERGE_PRICE_CENTS } from "@/lib/concierge/request";
 import { pageMeta } from "@/lib/seo/meta";
+import { shareLinks } from "@/lib/seoul-book/share";
 import {
   SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, sourceHost, venueBySlug, venueFaq, venuePath, verdict,
 } from "@/lib/seoul-book/venues";
@@ -61,6 +62,14 @@ export default async function SeoulBookVenuePage({ params }: Props) {
         </div>
         {concierge && <p className="mt-2 text-xs text-muted-foreground">We book in Korean and confirm within 24 hours. Full refund if we cannot.</p>}
       </div>
+
+      <p className="mt-3 flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground" data-testid="venue-share">
+        <span className="mr-1">Share this:</span>
+        {shareLinks(v).map((s) => (
+          <a key={s.channel} href={s.href} rel="nofollow noopener" target={s.channel === "email" ? undefined : "_blank"}
+            className="inline-flex min-h-11 items-center px-2 font-medium text-foreground underline underline-offset-4">{s.label}</a>
+        ))}
+      </p>
 
       <p className="mt-6 text-base leading-7 text-muted-foreground">{v.why}</p>
 

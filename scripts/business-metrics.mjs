@@ -11,9 +11,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { indexNote } from "./seo/index-status-lib.mjs";
 
-const ACCOUNT = "664f242340bcec2f32daaeee15f58bde";
-const APP_DB = "f1cc916b-5606-443f-9c4f-695c4ccc4a63"; // localley-app (production)
-const AUTH_DB = "73378d0e-7f2a-465a-8188-a67cb6d2a5c2"; // localley-auth (production)
+export const ACCOUNT = "664f242340bcec2f32daaeee15f58bde";
+export const APP_DB = "f1cc916b-5606-443f-9c4f-695c4ccc4a63"; // localley-app (production)
+export const AUTH_DB = "73378d0e-7f2a-465a-8188-a67cb6d2a5c2"; // localley-auth (production)
 const DAY = 86_400_000;
 // First live Stripe checkout session on the Worker (localley-full-cutover.md, Attempt566/574, 2026-10-15).
 export const PAID_PATH_LIVE_SINCE = "2026-10-15";
@@ -595,14 +595,14 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
   };
 }
 
-function token() {
+export function token() {
   if (process.env.CLOUDFLARE_API_TOKEN) return process.env.CLOUDFLARE_API_TOKEN;
   const line = readFileSync(join(homedir(), "secrets/keys.env"), "utf8").split("\n").find((l) => l.startsWith("CLOUDFLARE_API_TOKEN="));
   if (!line) throw new Error("CLOUDFLARE_API_TOKEN missing");
   return line.slice("CLOUDFLARE_API_TOKEN=".length).trim().replace(/^["']|["']$/g, "");
 }
 
-async function select(database, sql, auth) {
+export async function select(database, sql, auth) {
   if (!/^\s*select\b/i.test(sql)) throw new Error("read-only probe: SELECT only");
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/d1/database/${database}/query`, {
     method: "POST", headers: { authorization: `Bearer ${auth}`, "content-type": "application/json" }, body: JSON.stringify({ sql }),
@@ -639,7 +639,7 @@ export async function sliceEvents(readWindow, now, days = 7) {
   return events;
 }
 
-async function logEvents(auth, path, now) {
+export async function logEvents(auth, path, now) {
   return sliceEvents((from, to) => logWindow(auth, path, from, to), now);
 }
 
