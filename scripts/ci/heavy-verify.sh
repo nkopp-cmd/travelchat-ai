@@ -1247,6 +1247,7 @@ ESLINT_FILES=(
   components/seoul-book/method-badge.tsx
   components/seoul-book/book-filter.tsx
   lib/seoul-book/methods.ts
+  lib/seoul-book/share.ts
   __tests__/lib/billing-invoices.test.ts
   __tests__/lib/billing-reconcile.test.ts
   app/api/cron/billing-reconcile/route.ts
@@ -1376,6 +1377,8 @@ lane_node() {
   set -e
   node --test scripts/check-embedded-borders.checks.mjs
   node --test scripts/business-metrics.checks.mjs
+  node --test scripts/seoul-book/daily-report-lib.test.mjs
+  node --check scripts/seoul-book/daily-report.mjs
   # Needs node_modules (zod via lib/spots/guide.ts), so it runs here after the install.
   NODE_NO_WARNINGS=1 node --test scripts/spot-guides.checks.mjs
   node scripts/check-borderless.mjs
