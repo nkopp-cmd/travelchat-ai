@@ -11,7 +11,7 @@ import { SEOUL_BOOK_CHECKED, categoryLabel, SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, 
 export const metadata: Metadata = pageMeta({
   title: "Can I book this Seoul restaurant? Free booking checker",
   absoluteTitle: true,
-  description: "Type a Seoul restaurant and see how foreigners get a table: online without a Korean number, Korean phone only, waitlist or walk-in. Checked by hand, with sources.",
+  description: "Type a Seoul restaurant and see how foreigners get a table: online without a Korean number, Korean phone only, waitlist or walk-in. Checked against sources, with dates.",
   path: SEOUL_BOOK_PATH,
 });
 

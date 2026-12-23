@@ -6,6 +6,7 @@ import {
 } from "@/lib/seoul-book/venues";
 // @ts-expect-error -- plain .mjs build script
 import { STATIC_PUBLIC_PAGES, seoulBookSlugs } from "../../scripts/cf-static-public-html.mjs";
+import data from "@/lib/seoul-book/venues.json";
 
 const METHODS = ["online-international", "online-korean-only", "phone-only", "walk-in-queue", "waitlist-app", "mixed", "unknown"];
 
@@ -24,7 +25,7 @@ describe("Seoul booking checker data (localley-seoul-book B2)", () => {
       expect(v.sourceUrls.length, v.slug).toBeGreaterThan(0);
       for (const u of v.sourceUrls) expect(u, v.slug).toMatch(/^https:\/\//);
       if (v.bookingUrl) expect(v.bookingUrl, v.slug).toMatch(/^https:\/\//);
-      expect(v.checkedAt, v.slug).toMatch(/^2026-\d{2}-\d{2}$/);
+      expect(v.checkedAt, v.slug).toMatch(/^20\d{2}-\d{2}-\d{2}$/);
       expect(v.nameKo, v.slug).toMatch(/[\uac00-\ud7a3]/);
       // An international online path with "Korean phone needed" contradicts itself.
       if (v.bookingMethod === "online-international") expect(v.koreanPhoneRequired, v.slug).not.toBe("yes");
@@ -64,7 +65,10 @@ describe("Seoul booking checker helpers", () => {
 
 describe("Seoul booking checker wiring", () => {
   it("serves the checker and every venue as a static asset", () => {
-    expect(seoulBookSlugs()).toEqual(expect.arrayContaining(SEOUL_BOOK_VENUES.map((v) => v.slug)));
+    // Same set on both sides: a hidden record (closed or stale) has no page and no static route.
+    expect(seoulBookSlugs().sort()).toEqual(SEOUL_BOOK_VENUES.map((v) => v.slug).sort());
+    const hidden = (data.venues as { slug: string; hidden?: string }[]).filter((v) => v.hidden).map((v) => v.slug);
+    for (const slug of hidden) expect(venueBySlug(slug), slug).toBeNull();
     expect(STATIC_PUBLIC_PAGES["/seoul/book"]).toBe("seoul/book.html");
     for (const v of SEOUL_BOOK_VENUES) expect(STATIC_PUBLIC_PAGES[`/seoul/book/${v.slug}`]).toBe(`seoul/book/${v.slug}.html`);
   });

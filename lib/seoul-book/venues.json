@@ -1530,6 +1530,95 @@
     "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
    ],
    "checkedAt": "2026-12-17"
+  },
+  {
+   "slug": "evett",
+   "nameEn": "Evett",
+   "nameKo": "에빗",
+   "aliases": [
+    "Restaurant EVETT"
+   ],
+   "district": "Sinsa-dong, Gangnam-gu",
+   "category": "fine-dining",
+   "why": "Chef Joseph Lidgerwood serves tasting menus that reinterpret seasonal Korean ingredients.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/evett",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "New dates open daily at midnight KST, 60 days ahead.",
+   "deposit": "Any deposit is refundable when cancelled at least 48 hours before the booking. Check the amount at checkout.",
+   "walkIn": null,
+   "tips": [
+    "Use Catchtable Global with an email address and an international credit card.",
+    "Lunch is available on Fridays and Saturdays.",
+    "Email reservation@restaurantevett.com for large group bookings."
+   ],
+   "priceLevel": "Lunch ₩190,000, dinner ₩330,000. From 1 January 2027, lunch ₩220,000, dinner ₩350,000.",
+   "sourceUrls": [
+    "https://www.restaurantevett.com/reservation",
+    "https://app.catchtable.co.kr/ct/shop/evett",
+    "https://www.restaurantevett.com/menu",
+    "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=193103",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+   ],
+   "checkedAt": "2026-12-23"
+  },
+  {
+   "slug": "eatanic-garden",
+   "nameEn": "Eatanic Garden",
+   "nameKo": "이타닉 가든",
+   "aliases": [],
+   "district": "Yeoksam-dong, Gangnam-gu",
+   "category": "fine-dining",
+   "why": "Contemporary Korean tasting menus feature seasonal ingredients at Josun Palace.",
+   "bookingMethod": "online-international",
+   "bookingUrl": "https://www.catchtable.net/shop/eatanicgarden",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "February 2027 reservations open on 1 January at 9:00 AM KST. Holiday dates have separate release schedules.",
+   "deposit": "Refunded in full when seated. Cancellation two days before the booking receives a full refund. One day before receives 50%.",
+   "walkIn": null,
+   "tips": [
+    "Book through Catchtable Global as soon as reservations open.",
+    "Arrive on time. Arriving 15 minutes late without notice can forfeit your table and deposit.",
+    "Wear business casual clothing."
+   ],
+   "priceLevel": "Lunch ₩250,000, dinner ₩370,000.",
+   "sourceUrls": [
+    "https://www.catchtable.net/shop/eatanicgarden?date=2026-03-03&partySize=2",
+    "https://app.catchtable.co.kr/ct/shop/eatanicgarden?type=DINING",
+    "https://jpg.josunhotel.com/dining/EatanicGarden.do",
+    "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/eatanic-garden",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1590988"
+   ],
+   "checkedAt": "2026-12-23"
+  },
+  {
+   "slug": "bicena",
+   "nameEn": "Bicena",
+   "nameKo": "비채나",
+   "aliases": [
+    "Restaurant BICENA"
+   ],
+   "district": "Jamsil, Songpa-gu",
+   "category": "fine-dining",
+   "why": "Bicena serves seasonal Korean courses on the 81st floor of Lotte World Tower.",
+   "bookingMethod": "mixed",
+   "bookingUrl": "https://app.catchtable.co.kr/ct/shop/bicena",
+   "koreanPhoneRequired": "no",
+   "releaseRule": "Next month's reservations open on the first of each month. The January dates opened at 10:00 AM KST.",
+   "deposit": null,
+   "walkIn": null,
+   "tips": [
+    "Email bicena@hwayogroup.com or call +82-2-3213-1261 to reserve directly.",
+    "The main dining hall does not admit young children. Book a private room if visiting with infants or toddlers."
+   ],
+   "priceLevel": "Weekend and public holiday lunch ₩170,000, dinner ₩280,000.",
+   "sourceUrls": [
+    "https://www.bicena.com/en/",
+    "https://app.lottehotel.com/seoul-signiel/en/dining/restaurant-bicena",
+    "https://app.catchtable.co.kr/ct/shop/bicena",
+    "https://guide.michelin.com/kr/ko/seoul-capital-area/kr-seoul/restaurant/bicena"
+   ],
+   "checkedAt": "2026-12-23"
   }
  ]
 }
