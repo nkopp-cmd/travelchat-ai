@@ -37,10 +37,15 @@ describe("Seoul booking checker data (localley-seoul-book B2)", () => {
     for (const [i, title] of titles.entries()) {
       expect(`${title} | Localley`.length, title).toBeLessThanOrEqual(65);
       expect(title).toContain(SEOUL_BOOK_VENUES[i].nameEn);
-      expect(title).not.toMatch(/Seoul in Seoul$/i);
+      expect(title).not.toMatch(/Seoul Seoul|Seoul in Seoul/i);
+      const method = SEOUL_BOOK_VENUES[i].bookingMethod;
+      if (method === "walk-in-queue") expect(title).toContain("No Reservations");
+      else if (method === "waitlist-app") expect(title).toContain("Waitlist");
+      else if (method !== "unknown") expect(title).toMatch(/ Reservation\b/);
     }
     expect(new Set(titles).size).toBe(titles.length);
-    expect(venueTitle({ nameEn: "Mingles", nameKo: "밍글스" })).toBe("How to Book Mingles (밍글스) in Seoul");
+    expect(venueTitle({ nameEn: "Mingles", bookingMethod: "online-international", walkIn: null })).toBe("Mingles Seoul Reservation: How to Book");
+    expect(venueTitle({ nameEn: "Artist Bakery Anguk", bookingMethod: "mixed", walkIn: "Queue" })).toBe("Artist Bakery Anguk: Reservation and Walk-In Guide");
   });
 
   it("every record is sourced, dated and never guesses", () => {
