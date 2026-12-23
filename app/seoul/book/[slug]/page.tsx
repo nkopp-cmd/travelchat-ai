@@ -6,7 +6,7 @@ import { MethodBadge } from "@/components/seoul-book/method-badge";
 import { CONCIERGE_PRICE_CENTS } from "@/lib/concierge/request";
 import { pageMeta } from "@/lib/seo/meta";
 import {
-  SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, sourceHost, venueBySlug, venueFaq, venuePath, verdict,
+  SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, sourceHost, venueBySlug, venueFaq, venuePath, venueTitle, verdict,
 } from "@/lib/seoul-book/venues";
 
 // One static page per checked venue (B3), served as an asset (scripts/cf-static-public-html.mjs). No client JS.
@@ -22,8 +22,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const v = venueBySlug((await params).slug);
   if (!v) return {};
-  const title = `How to Book ${v.nameEn} (${v.nameKo}) in Seoul`;
-  return pageMeta({ title, description: `${verdict(v)} Checked ${v.checkedAt}, with sources.`.slice(0, 158), path: venuePath(v.slug) });
+  return pageMeta({ title: venueTitle(v), description: `${verdict(v)} Checked ${v.checkedAt}, with sources.`.slice(0, 158), path: venuePath(v.slug) });
 }
 
 const ROW = "grid gap-1 rounded-lg bg-surface/60 px-3 py-2 sm:grid-cols-[11rem_1fr]";
