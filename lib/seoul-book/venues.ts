@@ -97,3 +97,13 @@ export function venueFaq(v: SeoulBookVenue): { question: string; answer: string 
   if (v.walkIn) faq.push({ question: `Can I walk in at ${v.nameEn}?`, answer: v.walkIn });
   return faq;
 }
+
+/** Longest page title before " | Localley" that still fits the 65-character limit. */
+export const VENUE_TITLE_MAX = 54;
+
+/** Search title: keeps the Korean name when it fits, then drops it (the H1 always shows it). */
+export function venueTitle(v: Pick<SeoulBookVenue, "nameEn" | "nameKo">): string {
+  const city = /seoul$/i.test(v.nameEn) ? "" : " in Seoul";
+  const candidates = [`How to Book ${v.nameEn} (${v.nameKo})${city}`, `How to Book ${v.nameEn}${city}`, `How to Book ${v.nameEn}`];
+  return candidates.find((title) => title.length <= VENUE_TITLE_MAX) ?? `Book ${v.nameEn}`;
+}

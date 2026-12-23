@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bannedPhrases } from "@/lib/spots/guide";
 import { pageEntries, guideEntries } from "@/lib/seo/sitemap";
 import {
-  SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, methodTone, searchText, venueBySlug, venueFaq, verdict,
+  SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, methodTone, searchText, venueBySlug, venueFaq, venueTitle, verdict,
 } from "@/lib/seoul-book/venues";
 // @ts-expect-error -- plain .mjs build script
 import { STATIC_PUBLIC_PAGES, seoulBookSlugs } from "../../scripts/cf-static-public-html.mjs";
@@ -17,6 +17,17 @@ describe("Seoul booking checker data (localley-seoul-book B2)", () => {
     const slugs = SEOUL_BOOK_VENUES.map((v) => v.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+
+  it("every search title fits 65 characters with the site name and is unique", () => {
+    const titles = SEOUL_BOOK_VENUES.map(venueTitle);
+    for (const [i, title] of titles.entries()) {
+      expect(`${title} | Localley`.length, title).toBeLessThanOrEqual(65);
+      expect(title).toContain(SEOUL_BOOK_VENUES[i].nameEn);
+      expect(title).not.toMatch(/Seoul in Seoul$/i);
+    }
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(venueTitle({ nameEn: "Mingles", nameKo: "밍글스" })).toBe("How to Book Mingles (밍글스) in Seoul");
   });
 
   it("every record is sourced, dated and never guesses", () => {
