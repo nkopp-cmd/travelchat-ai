@@ -91,6 +91,12 @@ describe("POST /api/concierge/request", () => {
     expect(res.headers.get("location")).toMatch(new RegExp(`/seoul/reservations/notice/check-${field}$`));
     expect(rows()).toHaveLength(0);
   });
+  it("gives a same-day queue venue its free answer: no row, no checkout", async () => {
+    const res = await post({ ...goodForm(), venue: "Geumdwaeji Sikdang" });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toMatch(/\/seoul\/book\/[a-z0-9-]+#no-booking-needed$/);
+    expect(rows()).toHaveLength(0); expect(m.create).not.toHaveBeenCalled();
+  });
   it.each(["missing", "failed"])("refuses a %s Turnstile token", async (verdict) => {
     m.turnstile.mockResolvedValue(verdict);
     expect((await post(goodForm())).headers.get("location")).toMatch(/notice\/retry$/);

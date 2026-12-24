@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ConciergeCta } from "@/components/concierge/concierge-cta";
-import { SEOUL_BOOK_VENUES, venueForSpot } from "@/lib/seoul-book/venues";
+import { SEOUL_BOOK_VENUES, takesTableBookings, venueForSpot } from "@/lib/seoul-book/venues";
 
 describe("B8: Seoul spot pages link the booking checker", () => {
   it("a spot that is a checked venue leads with its booking answer", () => {
@@ -11,7 +11,8 @@ describe("B8: Seoul spot pages link the booking checker", () => {
     const answer = screen.getByTestId("spot-book-answer");
     expect(answer.getAttribute("href")).toBe(`/seoul/book/${venue.slug}`);
     expect(answer.textContent).toContain(`How to book ${venue.nameEn}`);
-    expect(screen.getByTestId("concierge-cta").getAttribute("href")).toContain("/seoul/reservations?venue=");
+    // The paid booking card only shows where a table can be booked.
+    expect(screen.queryByTestId("concierge-cta") !== null).toBe(takesTableBookings(venue));
     expect(screen.queryByTestId("spot-book-checker")).toBeNull();
   });
 
@@ -20,6 +21,7 @@ describe("B8: Seoul spot pages link the booking checker", () => {
     expect(venueForSpot(undefined)).toBeNull();
     render(<ConciergeCta venue="Some Bistro" spotId="not-a-venue" />);
     expect(screen.queryByTestId("spot-book-answer")).toBeNull();
+    expect(screen.getByTestId("concierge-cta").getAttribute("href")).toBe("/seoul/reservations?venue=Some%20Bistro");
     const line = screen.getByTestId("spot-book-checker");
     expect(line.querySelector("a")?.getAttribute("href")).toBe("/seoul/book");
     expect(line.textContent).toContain(`${SEOUL_BOOK_VENUES.length} restaurants`);

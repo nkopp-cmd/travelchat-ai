@@ -49,12 +49,34 @@ export const venueBySlug = (slug: string) => SEOUL_BOOK_VENUES.find((v) => v.slu
 export const venueForSpot = (spotId: string | null | undefined) =>
   (spotId ? SEOUL_BOOK_VENUES.find((v) => v.spotId === spotId) : undefined) ?? null;
 
+/** A same-day queue or waitlist has no table to reserve, so no service can book one ahead. */
+export function takesTableBookings(v: Pick<SeoulBookVenue, "bookingMethod">): boolean {
+  return v.bookingMethod !== "walk-in-queue" && v.bookingMethod !== "waitlist-app";
+}
+
 /** The $15 concierge helps where a foreigner needs Korean: phone-only, Korean-only online, mixed or unknown paths. */
 export function conciergeHelps(v: Pick<SeoulBookVenue, "bookingMethod" | "koreanPhoneRequired">): boolean {
-  if (v.bookingMethod === "walk-in-queue") return false;
+  if (!takesTableBookings(v)) return false;
   if (v.bookingMethod === "online-international" && v.koreanPhoneRequired === "no") return false;
   return true;
 }
+
+const nameKey = (name: string) => name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^(?:seoul)+|(?:seoul)+$/g, "");
+const venueNames = (v: SeoulBookVenue) => [v.nameEn, v.nameKo, ...v.aliases].map(nameKey);
+
+/**
+ * The checked venue a visitor typed on the paid form, only when it takes no table bookings. Whole names only: another
+ * branch ("London Bagel Museum Dosan") or a name shared with a bookable venue never matches, so no valid request is lost.
+ */
+export function queueOnlyVenue(typed: string): SeoulBookVenue | null {
+  const key = nameKey(typed);
+  if (!key) return null;
+  const hits = SEOUL_BOOK_VENUES.filter((v) => venueNames(v).includes(key));
+  return hits.length > 0 && !hits.some(takesTableBookings) ? hits[0] : null;
+}
+
+/** Fragment of the "nothing was charged" note on a venue page (shown with :target, no JS). */
+export const NO_BOOKING_ANCHOR = "no-booking-needed";
 
 /** One-line answer at the top of a venue page. */
 export function verdict(v: SeoulBookVenue): string {
@@ -85,7 +107,7 @@ export function venueFaq(v: SeoulBookVenue): { question: string; answer: string 
   const faq = [
     { question: `How do I book ${v.nameEn} in Seoul?`, answer: verdict(v) },
   ];
-  if (v.koreanPhoneRequired !== "unknown") {
+  if (v.koreanPhoneRequired === "no" || (v.koreanPhoneRequired === "yes" && takesTableBookings(v))) {
     faq.push({
       question: `Can I book ${v.nameEn} without a Korean phone number?`,
       answer: v.koreanPhoneRequired === "no"

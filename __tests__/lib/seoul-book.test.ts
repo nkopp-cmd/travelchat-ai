@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bannedPhrases } from "@/lib/spots/guide";
 import { pageEntries, guideEntries } from "@/lib/seo/sitemap";
 import {
-  SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, methodTone, searchText, venueBySlug, venueFaq, venueTitle, verdict,
+  SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, methodTone, queueOnlyVenue, searchText, takesTableBookings, venueBySlug, venueFaq, venueTitle, verdict,
 } from "@/lib/seoul-book/venues";
 import { shareLinks } from "@/lib/seoul-book/share";
 // @ts-expect-error -- plain .mjs build script
@@ -71,8 +71,19 @@ describe("Seoul booking checker helpers", () => {
     expect(conciergeHelps({ bookingMethod: "online-international", koreanPhoneRequired: "no" })).toBe(false);
     expect(conciergeHelps({ bookingMethod: "phone-only", koreanPhoneRequired: "yes" })).toBe(true);
     expect(conciergeHelps({ bookingMethod: "online-korean-only", koreanPhoneRequired: "yes" })).toBe(true);
+    expect(conciergeHelps({ bookingMethod: "waitlist-app", koreanPhoneRequired: "unknown" })).toBe(false);
     expect(methodTone("online-international")).toBe("easy");
     expect(methodTone("phone-only")).toBe("hard");
+  });
+
+  it("a typed name finds a venue only when it takes no table bookings", () => {
+    for (const v of SEOUL_BOOK_VENUES) {
+      for (const name of [v.nameEn, v.nameKo, ` ${v.nameEn.toUpperCase()}, Seoul`]) {
+        expect(queueOnlyVenue(name)?.slug ?? null, name).toBe(takesTableBookings(v) ? null : v.slug);
+      }
+    }
+    expect(queueOnlyVenue("Gold Pig")?.slug).toBe(queueOnlyVenue("Geumdwaeji Sikdang")?.slug);
+    for (const other of ["", "!!", "Seoul", "Some Bistro", "London Bagel Museum Dosan"]) expect(queueOnlyVenue(other), other).toBeNull();
   });
 
   it("FAQ only states facts the record holds", () => {
