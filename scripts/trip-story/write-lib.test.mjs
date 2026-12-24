@@ -59,7 +59,7 @@ test("wrong day count fails early", () => {
 test("post file: front matter illustration, one painted image per day, own planner link", () => {
   const src = postFile({ trip, date: "2026-11-25", draft: good });
   assert.match(src, new RegExp(`\\nillustration: ${sha("a")}\\n`));
-  assert.match(src, /\nillustrationAlt: Painted illustration of a 2-day trip in Seoul\n/);
+  assert.match(src, /\nillustrationAlt: Illustrative scene of a 2-day trip in Seoul\n/);
   assert.equal(src.match(/^!\[/gm).length, 2);
   assert.ok(src.includes(`![${dayAlt(trip, trip.days[0])}](/media/trip-story/${sha("b")}-1080.webp)`));
   assert.match(src, /^## Day 2: Up the hill at dusk$/m);
@@ -72,6 +72,7 @@ test("planner link: daily-checked cities get the prefilled planner, other cities
   assert.match(plannerLine("Chiang Mai"), /\(\/itineraries\/new\?city=Chiang%20Mai\)\.$/);
   assert.match(plannerLine("Nara"), /\]\(\/itineraries\/new\)\.$/);
   assert.doesNotMatch(plannerLine("Ubud, Bali"), /city=/);
+  assert.match(plannerLine("Bali"), /\[Bali trip planner\]\(\/itineraries\/new\?city=Ubud%2C%20Bali\)\.$/);
 });
 
 test("draftTripPost retries once with the problems, then gives up", () => {
