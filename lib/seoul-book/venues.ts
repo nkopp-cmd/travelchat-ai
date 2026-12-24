@@ -101,9 +101,23 @@ export function venueFaq(v: SeoulBookVenue): { question: string; answer: string 
 /** Longest page title before " | Localley" that still fits the 65-character limit. */
 export const VENUE_TITLE_MAX = 54;
 
-/** Search title: keeps the Korean name when it fits, then drops it (the H1 always shows it). */
-export function venueTitle(v: Pick<SeoulBookVenue, "nameEn" | "nameKo">): string {
-  const city = /seoul$/i.test(v.nameEn) ? "" : " in Seoul";
-  const candidates = [`How to Book ${v.nameEn} (${v.nameKo})${city}`, `How to Book ${v.nameEn}${city}`, `How to Book ${v.nameEn}`];
-  return candidates.find((title) => title.length <= VENUE_TITLE_MAX) ?? `Book ${v.nameEn}`;
+/**
+ * Search title. People search "<name> seoul reservation" (GSC 2026-12), so the title says what is true for the venue:
+ * reservations where it takes them, "No Reservations" for a queue, "Waitlist" for a waitlist. The H1 shows the Korean name.
+ */
+export function venueTitle(v: Pick<SeoulBookVenue, "nameEn" | "bookingMethod" | "walkIn">): string {
+  const name = v.nameEn;
+  const place = /\bseoul\b/i.test(name) ? name : `${name} Seoul`;
+  const byMethod: Partial<Record<BookingMethod, string[]>> = {
+    "walk-in-queue": [`${place}: No Reservations, How to Queue`, `${name}: No Reservations, How to Queue`, `${name}: No Reservations`],
+    "waitlist-app": [`${place} Waitlist: How to Get a Table`, `${name} Waitlist: How to Get a Table`, `${name} Waitlist`],
+    unknown: [`How to Book ${name} in Seoul`, `How to Book ${name}`],
+  };
+  // "mixed" with a walk-in path: the queue can be the main way in, so the title names both.
+  if (v.bookingMethod === "mixed" && v.walkIn) {
+    byMethod.mixed = [`${place}: Reservation and Walk-In Guide`, `${name}: Reservation and Walk-In Guide`, `${name}: Reservation or Walk-In`, `${name}: Reservation Guide`];
+  }
+  const candidates = byMethod[v.bookingMethod]
+    ?? [`${place} Reservation: How to Book`, `${name} Reservation: How to Book`, `${name} Reservation`];
+  return candidates.find((title) => title.length <= VENUE_TITLE_MAX) ?? `Book ${name}`;
 }
