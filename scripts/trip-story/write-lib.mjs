@@ -14,10 +14,10 @@ const MADE_WORD = /\b(ai|tiktok|illustrat\w*|image)s?\b/i;
 export const slugify = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
 export const imageLine = (alt, sha) => `![${alt}](/media/trip-story/${sha}-1080.webp)`;
 
-/** Alt text for a painted day image. Says what it shows; never calls it a photo. */
+/** Alt text for a generated day image. Says what it shows; never calls it a photo. */
 export function dayAlt(trip, day) {
   const theme = day.theme ? `: ${day.theme.replace(/[[\]()]/g, "")}` : "";
-  return `Painted illustration for day ${day.day} in ${trip.city}${theme}`;
+  return `Illustrative scene for day ${day.day} in ${trip.city}${theme}`;
 }
 
 /** One fact line per stop field we hold. The model may use nothing else. */
@@ -113,7 +113,12 @@ export const STATIC_PLANNER_CITIES = new Set([
   "Seoul", "Tokyo", "Bangkok", "Singapore", "Osaka", "Kyoto", "Taipei", "Hong Kong",
   "Kuala Lumpur", "Busan", "Hanoi", "Ho Chi Minh City", "Chiang Mai",
 ]);
-export function plannerLine(city) {
+// A carousel trip can name the island; the planner offers its Ubud side (34 spots, checked daily). Without a city in the
+// link the post has no country and no booking link, and CI rejects it (PR #1489).
+const PLANNER_CITY_FOR = new Map([["Bali", "Ubud, Bali"]]);
+export function plannerLine(tripCity) {
+  const city = PLANNER_CITY_FOR.get(tripCity) ?? tripCity;
+  if (city !== tripCity) return `Start from this route and change any stop in the [${tripCity} trip planner](/itineraries/new?city=${encodeURIComponent(city)}).`;
   return STATIC_PLANNER_CITIES.has(city)
     ? `Start from this route and change any stop in the [${city} trip planner](/itineraries/new?city=${encodeURIComponent(city)}).`
     : `Start from this route and change any stop in the [Localley trip planner](/itineraries/new).`;
@@ -122,7 +127,7 @@ export function plannerLine(city) {
 /** Front matter + Markdown body. Images, headings and the planner link come from code, not the model. */
 export function postFile({ trip, date, draft }) {
   for (const sha of [trip.cover, ...trip.days.map((d) => d.image)]) if (!SHA.test(sha)) throw new Error(`bad image sha ${sha}`);
-  const coverAlt = `Painted illustration of a ${trip.days.length}-day trip in ${trip.city}`;
+  const coverAlt = `Illustrative scene of a ${trip.days.length}-day trip in ${trip.city}`;
   if (PHOTO_WORD.test(coverAlt)) throw new Error("cover alt");
   const meta = [`title: ${clean(draft.title).replace(/\s+/g, " ")}`, `description: ${clean(draft.description).replace(/\s+/g, " ")}`,
     `published: ${date}`, `updated: ${date}`, `illustration: ${trip.cover}`, `illustrationAlt: ${coverAlt}`];
