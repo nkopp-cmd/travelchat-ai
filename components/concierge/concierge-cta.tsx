@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CONCIERGE_PRICE_CENTS } from "@/lib/concierge/request";
-import { SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, venueForSpot, venuePath, verdict } from "@/lib/seoul-book/venues";
+import { SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, takesTableBookings, venueForSpot, venuePath, verdict } from "@/lib/seoul-book/venues";
 
 const LINK = "font-semibold text-foreground underline underline-offset-2";
 
@@ -20,13 +20,15 @@ export function ConciergeCta({ venue, spotId, className }: { venue: string; spot
           <span className="mt-1 block text-sm text-muted-foreground">{verdict(checked)}</span>
         </Link>
       ) : null}
-      <Link prefetch={false} data-testid="concierge-cta" href={`/seoul/reservations?venue=${encodeURIComponent(venue)}`}
-        className="block rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-surface/80">
-        <span className="block text-sm font-semibold text-foreground">Need a table here? We book it for you</span>
-        <span className="mt-1 block text-sm text-muted-foreground">
-          We book in Korean and confirm within 24 h. USD {CONCIERGE_PRICE_CENTS / 100}, refunded if we cannot.
-        </span>
-      </Link>
+      {checked && !takesTableBookings(checked) ? null : (
+        <Link prefetch={false} data-testid="concierge-cta" href={`/seoul/reservations?venue=${encodeURIComponent(venue)}`}
+          className="block rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-surface/80">
+          <span className="block text-sm font-semibold text-foreground">Need a table here? We book it for you</span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            We book in Korean and confirm within 24 h. USD {CONCIERGE_PRICE_CENTS / 100}, refunded if we cannot.
+          </span>
+        </Link>
+      )}
       {checked ? null : (
         <p data-testid="spot-book-checker" className="px-1 text-sm leading-6 text-muted-foreground">
           Saved another Seoul restaurant?{" "}

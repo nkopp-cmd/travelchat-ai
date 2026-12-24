@@ -7,7 +7,7 @@ import { CONCIERGE_PRICE_CENTS } from "@/lib/concierge/request";
 import { pageMeta } from "@/lib/seo/meta";
 import { shareLinks } from "@/lib/seoul-book/share";
 import {
-  SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, sourceHost, venueBySlug, venueFaq, venuePath, venueTitle, verdict,
+  NO_BOOKING_ANCHOR, SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, sourceHost, takesTableBookings, venueBySlug, venueFaq, venuePath, venueTitle, verdict,
 } from "@/lib/seoul-book/venues";
 
 // One static page per checked venue (B3), served as an asset (scripts/cf-static-public-html.mjs). No client JS.
@@ -41,6 +41,12 @@ export default async function SeoulBookVenuePage({ params }: Props) {
       <Link prefetch={false} href={SEOUL_BOOK_PATH} className="text-sm text-muted-foreground underline underline-offset-2">Check another restaurant</Link>
       <h1 className="mt-3 text-3xl font-semibold leading-tight sm:text-4xl">How to book {v.nameEn} <span className="text-muted-foreground">({v.nameKo})</span></h1>
       <p className="mt-2 text-sm text-muted-foreground">{categoryLabel(v.category)} · {v.district}, Seoul</p>
+
+      {!takesTableBookings(v) && (
+        <p id={NO_BOOKING_ANCHOR} data-testid="venue-no-booking" className="mt-5 hidden scroll-mt-24 rounded-xl bg-primary/10 px-4 py-3 text-[15px] target:block">
+          Nothing was charged. {v.nameEn} seats guests from a same-day queue, so there is no table to book ahead. Here is how to get in.
+        </p>
+      )}
 
       <div className="mt-5 rounded-2xl bg-surface p-5 shadow-surface" data-testid="venue-verdict">
         <MethodBadge method={v.bookingMethod} />

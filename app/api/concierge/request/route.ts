@@ -5,6 +5,7 @@ import { clientIp, verifyTurnstile } from "@/lib/turnstile";
 import { createConciergeCheckout } from "@/lib/concierge/checkout";
 import { newsletterSiteOrigin } from "@/lib/newsletter/mail";
 import { parseConciergeForm } from "@/lib/concierge/request";
+import { NO_BOOKING_ANCHOR, queueOnlyVenue, venuePath } from "@/lib/seoul-book/venues";
 import { attachSession, conciergeDb, createRequest } from "@/lib/concierge/store";
 
 // CN1: plain HTML form post (0 KB JS). Valid request -> one pending row -> 303 to Stripe Checkout (USD 15).
@@ -28,6 +29,11 @@ export async function POST(req: NextRequest) {
   const now = Math.floor(Date.now() / 1000);
   const parsed = parseConciergeForm(form, now);
   if (!parsed.ok) return notice(req, `check-${parsed.field}`);
+  // A checked same-day queue has no table to book: give the free answer and never take USD 15 for it.
+  const queue = queueOnlyVenue(parsed.input.venue);
+  if (queue) {
+    return NextResponse.redirect(new URL(`${venuePath(queue.slug)}#${NO_BOOKING_ANCHOR}`, req.url), { status: 303, headers: { "Cache-Control": "no-store" } });
+  }
   const human = await verifyTurnstile(form.get("cf-turnstile-response"), { action: "concierge-request", ip: clientIp(req.headers) });
   if (human === "missing" || human === "failed") return notice(req, "retry");
   const db = conciergeDb();
