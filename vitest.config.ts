@@ -35,6 +35,8 @@ const resolve = {
     },
 };
 const plugins = [react()];
+// jsdom renders of whole pages pass 5 s on a loaded CI runner (#1170, #1488): a slow render is not a failure.
+const DOM_TIMEOUT_MS = 20_000;
 const domSetup = ['./vitest.setup.mocks.ts', './vitest.setup.ts'];
 
 export default defineConfig({
@@ -59,7 +61,7 @@ export default defineConfig({
             {
                 plugins, resolve,
                 test: {
-                    name: 'dom', environment: 'jsdom', globals: true,
+                    name: 'dom', environment: 'jsdom', globals: true, testTimeout: DOM_TIMEOUT_MS,
                     setupFiles: domSetup,
                     include: [`**/*.{test,spec}.${EXT}`],
                     exclude: [...EXCLUDE, ...NODE_TESTS],
@@ -68,7 +70,7 @@ export default defineConfig({
             ...(DOM_IN_NODE_DIRS.length ? [{
                 plugins, resolve,
                 test: {
-                    name: 'dom-extra', environment: 'jsdom' as const, globals: true,
+                    name: 'dom-extra', environment: 'jsdom' as const, globals: true, testTimeout: DOM_TIMEOUT_MS,
                     setupFiles: domSetup,
                     include: DOM_IN_NODE_DIRS,
                     exclude: EXCLUDE,
