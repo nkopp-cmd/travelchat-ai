@@ -906,6 +906,8 @@ on:
       - 'components/itineraries/story-dialog.tsx'
       - '__tests__/lib/current-image-generation.test.ts'
       - '__tests__/components/story-generation-options.test.tsx'
+      - '__tests__/components/story-dialog-slides.test.tsx'
+      - 'lib/story-slide-loader.ts'
       - 'lib/weather/**'
       - 'lib/season/**'
       - 'app/api/conditions/**'
