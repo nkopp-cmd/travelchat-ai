@@ -316,6 +316,7 @@ VITEST_FILES=(
   __tests__/cloudflare-signed-out-redirect.test.ts
   __tests__/cloudflare-robots-host.test.ts
   __tests__/cloudflare-version-route.test.ts
+  __tests__/cloudflare-tag-cache-filter.test.ts
   __tests__/middleware.test.ts
   __tests__/cloudflare-static-public-html.test.ts
   __tests__/cloudflare-critical-css.test.ts
@@ -958,6 +959,8 @@ ESLINT_FILES=(
   cloudflare/opennext/edge-html-cache.ts
   cloudflare/opennext/robots-host.ts
   cloudflare/opennext/version-route.ts
+  cloudflare/opennext/tag-cache-filter.ts
+  open-next.config.ts
   cloudflare/opennext/critical-css.ts
   __tests__/cloudflare-critical-css.test.ts
   __tests__/cloudflare-edge-html-cache.test.ts
@@ -967,6 +970,7 @@ ESLINT_FILES=(
   __tests__/cloudflare-signed-out-redirect.test.ts
   __tests__/cloudflare-robots-host.test.ts
   __tests__/cloudflare-version-route.test.ts
+  __tests__/cloudflare-tag-cache-filter.test.ts
   app/privacy/page.tsx
   app/terms/page.tsx
   lib/spots/public-quality.ts
