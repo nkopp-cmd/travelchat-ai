@@ -367,6 +367,7 @@ VITEST_FILES=(
   __tests__/lib/image-library.test.ts
   __tests__/lib/image-library-build.test.ts
   __tests__/api/story-render-access.test.tsx
+  __tests__/api/story-render-pixels.test.tsx
   __tests__/lib/story-emoji.test.ts
   __tests__/api/story-slides-r2.test.ts
   __tests__/lib/glm-json-request.test.ts
@@ -1039,6 +1040,9 @@ ESLINT_FILES=(
   __tests__/api/story-background-cache-candidate.test.ts
   "app/api/itineraries/[id]/story/route.tsx"
   __tests__/api/story-render-access.test.tsx
+  __tests__/helpers/edge-og.ts
+  __tests__/helpers/story-cases.ts
+  __tests__/api/story-render-pixels.test.tsx
   __tests__/lib/story-emoji.test.ts
   app/api/itineraries/generate/diagnostics.ts
   app/api/itineraries/generate/provider-fallback.ts
