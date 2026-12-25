@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -21,6 +21,7 @@ import {
 import { Camera, Download, Loader2, Instagram, CheckCircle, Sparkles, Archive, Share2, Cloud, ChevronDown, ExternalLink, X } from "@/components/ui/icons";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
+import { createStorySlideLoader, failFor, RefusedError, withRetries, type StorySlideLoader } from "@/lib/story-slide-loader";
 import Image from "next/image";
 
 interface ModelOption {
@@ -64,6 +65,11 @@ function getSlideFilename(slide: StorySlide, city?: string, totalDays?: number):
     const daysStr = totalDays ? `${totalDays}days` : "";
     const slideSlug = slide.label.toLowerCase().replace(/\s+/g, "-");
     return `localley-${citySlug}-${daysStr}-${slideSlug}.png`;
+}
+
+/** Form field, R2 name and saved-link key of a slide: cover, day1, day2, ..., summary */
+function getSlideKey(slide: StorySlide): string {
+    return slide.type === "day" ? `day${slide.day}` : slide.type;
 }
 
 /** Direct download via <a download> — saves to Downloads/Files folder */
@@ -135,9 +141,35 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
     const [savedSlides, setSavedSlides] = useState<Record<string, string> | null>(null);
     const [, setUsedProviders] = useState<string[]>([]);
     const { toast } = useToast();
+    const slideLoader = useRef<StorySlideLoader | null>(null);
+    // Slide url -> object URL of the one fetched PNG
+    const [previews, setPreviews] = useState<Record<string, string>>({});
+    useEffect(() => () => slideLoader.current?.dispose(), []);
 
     const handleImageError = (index: number) => {
         setBrokenSlides(prev => new Set(prev).add(index));
+    };
+
+    /** The slide's PNG. Fetched once; preview, cloud save, share and downloads all use the same blob. */
+    const loadSlide = async (slide: StorySlide): Promise<Blob> => {
+        const loader = (slideLoader.current ??= createStorySlideLoader());
+        const { blob, previewUrl } = await loader.load(slide.url);
+        if (slideLoader.current === loader) {
+            setPreviews(prev => prev[slide.url] ? prev : { ...prev, [slide.url]: previewUrl });
+        }
+        return blob;
+    };
+
+    const showSlides = (newSlides: StorySlide[]) => {
+        slideLoader.current?.dispose();
+        slideLoader.current = createStorySlideLoader();
+        setPreviews({});
+        setSlides(newSlides);
+        setSelectedSlide(0);
+        newSlides.forEach((slide, index) => loadSlide(slide).catch((err) => {
+            console.error(`[STORY] Failed to load slide ${slide.label}:`, err);
+            handleImageError(index);
+        }));
     };
 
     // Check available image sources, models, and user tier — only once the dialog is first
@@ -246,9 +278,9 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
     };
 
     /**
-     * Persist slides to cloud via client-side rendering + FormData upload.
-     * Renders each slide PNG from the client, then uploads all blobs to /story/persist.
-     * This avoids the broken server-to-server self-referential fetch on Vercel.
+     * Persist slides to cloud via FormData upload.
+     * Uploads the PNGs the preview already loaded; only a slide that failed before is fetched again.
+     * All or nothing: the server replaces the previous saved story, so a partial set would lose slides.
      */
     const persistSlidesToCloud = async (
         slidesToPersist: StorySlide[],
@@ -257,37 +289,38 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
     ): Promise<{ slides: Record<string, string>; retentionDays?: number } | null> => {
         const formData = new FormData();
 
-        // Render each slide sequentially to avoid overwhelming the server
         for (let i = 0; i < slidesToPersist.length; i++) {
             const slide = slidesToPersist[i];
             onProgress?.(`Rendering slide ${i + 1}/${slidesToPersist.length}...`);
             try {
-                const res = await fetch(slide.url);
-                if (!res.ok) {
-                    console.error(`[STORY] Failed to render slide ${slide.label}:`, res.status);
-                    continue;
-                }
-                const blob = await res.blob();
-                const key = slide.type === "day" ? `day${slide.day}` : slide.type;
-                formData.append(key, blob, `${key}.png`);
+                const blob = await loadSlide(slide);
+                // A slide that failed earlier and loaded now is no longer broken
+                setBrokenSlides(prev => prev.has(i) ? new Set([...prev].filter(index => index !== i)) : prev);
+                formData.append(getSlideKey(slide), blob, `${getSlideKey(slide)}.png`);
             } catch (err) {
-                console.error(`[STORY] Error rendering slide ${slide.label}:`, err);
+                console.error(`[STORY] Not saved, slide ${slide.label} is missing:`, err);
+                return null;
             }
         }
 
         onProgress?.("Uploading to cloud...");
-        const response = await fetch(`/api/itineraries/${itnId}/story/persist`, {
-            method: "POST",
-            body: formData,
-        });
-
-        const data = await response.json();
-        if (!response.ok || !data.success) {
-            console.error("[STORY] Persist API failed:", data);
+        try {
+            return await withRetries(async () => {
+                const response = await fetch(`/api/itineraries/${itnId}/story/persist`, {
+                    method: "POST",
+                    body: formData,
+                });
+                if (!response.ok) throw failFor(response.status);
+                const data = await response.json();
+                if (!data.success || slidesToPersist.some(slide => !data.slides?.[getSlideKey(slide)])) {
+                    throw new Error("The server did not store every slide");
+                }
+                return { slides: data.slides, retentionDays: data.retentionDays };
+            }, (error) => !(error instanceof RefusedError));
+        } catch (err) {
+            console.error("[STORY] Persist API failed:", err);
             return null;
         }
-
-        return { slides: data.slides, retentionDays: data.retentionDays };
     };
 
     const generateBackground = async (
@@ -480,8 +513,7 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
 
                 // Generate slides (so user can see them while save happens)
                 const generatedSlides = generateSlides();
-                setSlides(generatedSlides);
-                setSelectedSlide(0);
+                showSlides(generatedSlides);
 
                 // Persist rendered PNGs to Supabase Storage for sharing
                 // Uses client-side rendering → FormData upload (avoids broken server-to-server fetch on Vercel)
@@ -495,16 +527,6 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
                         setCloudSaved(true);
                         if (persistResult.retentionDays) setRetentionDays(persistResult.retentionDays);
                         console.log("[STORY] Slides persisted for sharing:", Object.keys(persistResult.slides || {}));
-
-                        // Swap slide URLs from Satori render endpoints to static CDN URLs
-                        // This makes subsequent slide switching instant (no re-render)
-                        if (persistResult.slides) {
-                            setSlides(prev => prev.map(slide => {
-                                const key = slide.type === "day" ? `day${slide.day}` : slide.type;
-                                const cdnUrl = persistResult.slides[key];
-                                return cdnUrl ? { ...slide, url: cdnUrl } : slide;
-                            }));
-                        }
 
                         // Send email notification after slides are persisted
                         if (isPaidUser) {
@@ -544,8 +566,7 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
             } else {
                 // No city — generate slides with gradient fallback
                 const generatedSlides = generateSlides();
-                setSlides(generatedSlides);
-                setSelectedSlide(0);
+                showSlides(generatedSlides);
                 toast({
                     title: "Stories generated!",
                     description: `${generatedSlides.length} slides ready (gradient backgrounds)`,
@@ -574,19 +595,7 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
 
         setDownloadingIndex(index);
         try {
-            // Prefer saved Supabase CDN URLs (faster, no re-render)
-            const slideKey = slide.type === "day" ? `day${slide.day}` : slide.type;
-            const downloadUrl = savedSlides?.[slideKey] || slide.url;
-
-            const response = await fetch(downloadUrl);
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            }
-            const contentType = response.headers.get("content-type") || "";
-            if (!contentType.startsWith("image/")) {
-                throw new Error(`Expected image, got ${contentType}`);
-            }
-            const blob = await response.blob();
+            const blob = await loadSlide(slide);
             const filename = getSlideFilename(slide, city, totalDays);
             downloadViaAnchor(blob, filename);
 
@@ -612,12 +621,7 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
 
         setDownloadingIndex(index);
         try {
-            const slideKey = slide.type === "day" ? `day${slide.day}` : slide.type;
-            const downloadUrl = savedSlides?.[slideKey] || slide.url;
-
-            const response = await fetch(downloadUrl);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const blob = await response.blob();
+            const blob = await loadSlide(slide);
             const filename = getSlideFilename(slide, city, totalDays);
             const shared = await shareViaShareSheet(blob, filename);
 
@@ -657,18 +661,13 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
 
             for (let i = 0; i < slides.length; i++) {
                 setGenerationProgress(`Preparing ${i + 1}/${slides.length}...`);
-                // Prefer saved Supabase CDN URLs (faster, no re-render)
                 const slide = slides[i];
-                const slideKey = slide.type === "day" ? `day${slide.day}` : slide.type;
-                const downloadUrl = savedSlides?.[slideKey] || slide.url;
-                const response = await fetch(downloadUrl);
-                if (!response.ok) {
-                    console.error(`[STORY] ZIP: Failed to fetch slide ${i}:`, response.status);
-                    continue; // Skip failed slides instead of breaking entire ZIP
+                try {
+                    const blob = await loadSlide(slide);
+                    zip.file(getSlideFilename(slide, city, totalDays), blob);
+                } catch (err) {
+                    console.error(`[STORY] ZIP: Failed to load slide ${i}:`, err); // Skip it instead of breaking entire ZIP
                 }
-                const blob = await response.blob();
-                const filename = getSlideFilename(slide, city, totalDays);
-                zip.file(filename, blob);
             }
 
             setGenerationProgress("Creating ZIP...");
@@ -735,6 +734,8 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
             setGenerationProgress("");
         }
     };
+
+    const selectedPreview = previews[slides[selectedSlide]?.url ?? ""];
 
     return (
         <>
@@ -852,9 +853,13 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
                                             <div className="absolute inset-0 bg-raised flex items-center justify-center">
                                                 <span className="text-white text-xs text-center px-1">{slide.label}</span>
                                             </div>
+                                        ) : !previews[slide.url] ? (
+                                            <div className="absolute inset-0 bg-raised flex items-center justify-center">
+                                                <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
+                                            </div>
                                         ) : (
                                             <Image
-                                                src={slide.url}
+                                                src={previews[slide.url]}
                                                 alt={slide.label}
                                                 fill
                                                 className="object-cover"
@@ -881,16 +886,16 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
                                         </div>
                                     ) : (
                                         <>
-                                            <Image
-                                                src={slides[selectedSlide]?.url || ""}
+                                            {selectedPreview && <Image
+                                                src={selectedPreview}
                                                 alt={slides[selectedSlide]?.label || ""}
                                                 fill
                                                 className="object-cover"
                                                 unoptimized
                                                 onError={() => handleImageError(selectedSlide)}
                                                 onLoad={() => setPreviewLoading(false)}
-                                            />
-                                            {previewLoading && (
+                                            />}
+                                            {(previewLoading || !selectedPreview) && (
                                                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center z-10">
                                                     <Loader2 className="h-8 w-8 text-white animate-spin" />
                                                 </div>
@@ -1012,11 +1017,8 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
                 <div onClick={(e) => e.stopPropagation()}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                        src={(() => {
-                            const slide = slides[fullscreenSlide];
-                            const key = slide.type === "day" ? `day${slide.day}` : slide.type;
-                            return savedSlides?.[key] || slide.url;
-                        })()}
+                        // The saved link first: iOS long-press saves it with a file name. Undefined while the slide loads.
+                        src={savedSlides?.[getSlideKey(slides[fullscreenSlide])] || previews[slides[fullscreenSlide].url]}
                         alt={slides[fullscreenSlide].label}
                         className="max-h-[80vh] max-w-full object-contain rounded-xl"
                     />
