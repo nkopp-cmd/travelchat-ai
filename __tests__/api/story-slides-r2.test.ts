@@ -98,6 +98,46 @@ describe("persist writes R2 only (Supabase exit 8b)", () => {
     expect(upload).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
   });
+
+  it("two tabs that save at the same time leave one complete story, never a mix or a lost slide", async () => {
+    const oldKey = `story-slides/${ID}/${GEN}/cover.png`;
+    objects.set(oldKey, png());
+    row!.story_slides = { slides: { cover: slideUrl() }, expires_at: future() };
+    update.mockImplementation((patch: Record<string, unknown>) => ({ eq: vi.fn(async () => { Object.assign(row!, patch); return { error: null }; }) }));
+    // Both read the old story before either one stores a slide.
+    let arrived = 0, open!: () => void;
+    const both = new Promise<void>((resolve) => { open = resolve; });
+    mocks.tier.mockImplementation(async () => { if (++arrived === 2) open(); await both; return "pro"; });
+    const tab = () => {
+      const body = new FormData();
+      for (const key of ["cover", "day1", "summary"]) body.append(key, new Blob([Buffer.from(png())], { type: "image/png" }), `${key}.png`);
+      return persist(new NextRequest(`https://www.localley.io/api/itineraries/${ID}/story/persist`, { method: "POST", body }), { params: Promise.resolve({ id: ID }) });
+    };
+    const answers = await Promise.all([tab(), tab()]);
+    expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+    const keys = storySlideKeys(ID, row!.story_slides);
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys.map((key) => key.split("/")[2])).size).toBe(1);
+    expect(keys.every((key) => objects.has(key))).toBe(true);
+    expect(objects.has(oldKey)).toBe(false);
+    for (const slide of ["cover", "day1", "summary"]) expect((await getSlide(keys[0].split("/")[2], slide)).status).toBe(200);
+  });
+
+  it("keeps the previous story when the connection drops in the middle of the upload", async () => {
+    const oldKey = `story-slides/${ID}/${GEN}/cover.png`;
+    objects.set(oldKey, png());
+    row!.story_slides = { slides: { cover: slideUrl() }, expires_at: future() };
+    const form = new FormData();
+    for (const key of ["cover", "summary"]) form.append(key, new Blob([Buffer.from(png())], { type: "image/png" }), `${key}.png`);
+    const whole = new Request("https://x", { method: "POST", body: form });
+    const bytes = new Uint8Array(await whole.arrayBuffer());
+    const response = await persist(new NextRequest(`https://www.localley.io/api/itineraries/${ID}/story/persist`, {
+      method: "POST", body: bytes.slice(0, bytes.length * 0.7), headers: { "content-type": whole.headers.get("content-type")! },
+    }), { params: Promise.resolve({ id: ID }) });
+    expect(response.status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+    expect([...objects.keys()]).toEqual([oldKey]);
+  });
 });
 
 describe("media route serves production slides by the itinerary policy", () => {
