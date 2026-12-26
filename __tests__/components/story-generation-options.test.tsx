@@ -36,4 +36,32 @@ describe("story generation options", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
+
+  it.each(["mouse", "touch"])("keeps the fullscreen buttons usable while the dialog is open (%s)", async (pointerType) => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (url: string) =>
+      new Response(url.includes("/story?") ? "png" : "{}", { headers: { "content-type": url.includes("/story?") ? "image/png" : "application/json" } })));
+    render(<StoryDialog itineraryId="fullscreen-trip" itineraryTitle="Hanoi day" totalDays={1} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stories" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Generate 3 Slides" }));
+    const previews = await waitFor(() => {
+      const found = [...document.querySelectorAll<HTMLElement>("[role=dialog] button")].filter((button) => button.className.includes("aspect-[9/16]"));
+      expect(found.length).toBeGreaterThan(0);
+      return found;
+    });
+    fireEvent.click(previews[previews.length - 1]);
+
+    const save = (await screen.findByText("Save Image")).closest("button")!;
+    const view = save.parentElement!;
+    // Radix turns pointer events off on <body>: without its own setting no button here gets a click.
+    expect(document.body.style.pointerEvents).toBe("none");
+    for (const target of [save, view.querySelector("button")!, view.querySelector("img")!]) {
+      expect(getComputedStyle(target).pointerEvents).not.toBe("none");
+    }
+    // A press here is outside the dialog; the dialog under it must stay.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fireEvent.pointerDown(view.querySelector("button")!, { button: 0, pointerType });
+    fireEvent.click(view.querySelector("button")!);
+    await waitFor(() => expect(screen.queryByText("Save Image")).toBeNull());
+    expect(screen.getByRole("dialog")).not.toBeNull();
+  });
 });

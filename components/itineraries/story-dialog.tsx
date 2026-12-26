@@ -746,7 +746,11 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
                     Stories
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col">
+            <DialogContent
+                className="sm:max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col"
+                // The fullscreen view is outside this dialog: a tap there must not close the dialog under it.
+                onInteractOutside={(e) => { if ((e.target as Element).closest("[data-story-fullscreen]")) e.preventDefault(); }}
+            >
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Camera className="h-5 w-5" />
@@ -1001,10 +1005,14 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
         {fullscreenSlide !== null && slides[fullscreenSlide] && (
             <div
                 className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center p-4"
+                // The open dialog turns pointer events off for the whole page (Radix, on <body>).
+                style={{ pointerEvents: "auto" }}
+                data-story-fullscreen
                 onClick={() => setFullscreenSlide(null)}
             >
                 <button
                     onClick={() => setFullscreenSlide(null)}
+                    aria-label="Close full screen"
                     className="absolute top-4 right-4 text-foreground/80 hover:text-foreground z-10"
                 >
                     <X className="h-6 w-6" />
