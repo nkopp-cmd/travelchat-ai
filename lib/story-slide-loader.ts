@@ -8,6 +8,8 @@ export interface StorySlideLoader { load(url: string): Promise<LoadedSlide>; dis
 
 const PARALLEL = 3;
 export const RETRY_DELAYS_MS = [1000, 4000];
+/** No byte for this long means a dead connection. The server draws a slide in 30 s at most (route maxDuration). */
+export const STALL_MS = 45_000;
 
 const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG_END = [0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
@@ -41,6 +43,32 @@ export function failFor(status: number): Error {
     return retryable ? new Error(`HTTP ${status}`) : new RefusedError(`HTTP ${status}`);
 }
 
+/** GET that also ends when the connection goes silent; a slow connection that still delivers bytes may take its time. */
+async function fetchBlob(url: string, closed: AbortSignal): Promise<Blob> {
+    const request = new AbortController();
+    const stop = () => request.abort();
+    let timer = setTimeout(stop, STALL_MS);
+    closed.addEventListener("abort", stop);
+    try {
+        if (closed.aborted) throw new Error("Slides were closed");
+        const res = await fetch(url, { signal: request.signal });
+        if (!res.ok) throw failFor(res.status);
+        if (!res.body) return await res.blob();
+        const reader = res.body.getReader();
+        const parts: BlobPart[] = [];
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) return new Blob(parts, { type: "image/png" });
+            parts.push(value);
+            clearTimeout(timer);
+            timer = setTimeout(stop, STALL_MS);
+        }
+    } finally {
+        clearTimeout(timer);
+        closed.removeEventListener("abort", stop);
+    }
+}
+
 export function createStorySlideLoader(): StorySlideLoader {
     const slides = new Map<string, Promise<LoadedSlide>>();
     const previewUrls: string[] = [];
@@ -53,9 +81,7 @@ export function createStorySlideLoader(): StorySlideLoader {
         else await new Promise<void>((resolve) => waiting.push(resolve)); // The finished slide hands over its place.
         try {
             const blob = await withRetries(async () => {
-                const res = await fetch(url, { signal: abort.signal });
-                if (!res.ok) throw failFor(res.status);
-                const png = await res.blob();
+                const png = await fetchBlob(url, abort.signal);
                 if (!await isWholePng(png)) throw new Error("Slide is not a complete PNG");
                 return png;
             }, (error) => !abort.signal.aborted && !(error instanceof RefusedError));

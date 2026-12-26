@@ -162,11 +162,12 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
 
     const showSlides = (newSlides: StorySlide[]) => {
         slideLoader.current?.dispose();
-        slideLoader.current = createStorySlideLoader();
+        const loader = slideLoader.current = createStorySlideLoader();
         setPreviews({});
         setSlides(newSlides);
         setSelectedSlide(0);
         newSlides.forEach((slide, index) => loadSlide(slide).catch((err) => {
+            if (slideLoader.current !== loader) return; // A slide of an older story must not mark a new one broken
             console.error(`[STORY] Failed to load slide ${slide.label}:`, err);
             handleImageError(index);
         }));
@@ -1019,6 +1020,11 @@ export function StoryDialog({ itineraryId, itineraryTitle, totalDays, city, dail
                     <img
                         // The saved link first: iOS long-press saves it with a file name. Undefined while the slide loads.
                         src={savedSlides?.[getSlideKey(slides[fullscreenSlide])] || previews[slides[fullscreenSlide].url]}
+                        // A save from another tab replaces the story and ends this saved link: show the loaded picture.
+                        onError={(e) => {
+                            const preview = previews[slides[fullscreenSlide].url];
+                            if (preview && e.currentTarget.src !== preview) e.currentTarget.src = preview;
+                        }}
                         alt={slides[fullscreenSlide].label}
                         className="max-h-[80vh] max-w-full object-contain rounded-xl"
                     />

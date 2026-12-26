@@ -1,7 +1,8 @@
+import { Blob as NodeBlob } from "node:buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StoryDialog } from "@/components/itineraries/story-dialog";
-import { createStorySlideLoader } from "@/lib/story-slide-loader";
+import { createStorySlideLoader, STALL_MS } from "@/lib/story-slide-loader";
 
 const toast = vi.hoisted(() => vi.fn());
 // The shared setup mocks next/image as text; these tests look at the picture addresses.
@@ -35,6 +36,7 @@ beforeEach(() => {
     revokeObjectURL: vi.fn((url: string) => openUrls.delete(url)),
   });
   vi.stubGlobal("FormData", Form);
+  vi.stubGlobal("Blob", NodeBlob); // jsdom's Blob has no arrayBuffer().
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (url.includes("/story/persist")) {
       const parts = (init!.body as unknown as Form).parts;
@@ -147,6 +149,34 @@ describe("story dialog slides", () => {
     expect(uploads).toHaveLength(1);
   }, 30000);
 
+  it("shows the loaded picture in full screen when another tab replaced the saved story", async () => {
+    await openStory({ city: "Hanoi" });
+    await saved();
+    fireEvent.click(document.querySelector("button.max-w-\\[240px\\]")!);
+    const big = [...document.querySelectorAll("img")].find(({ src }) => src === "https://saved.example/cover")!;
+    fireEvent.error(big);
+    expect(big.src).toMatch(/^blob:slide-/);
+    const shown = big.src;
+    fireEvent.error(big); // No loop when the picture itself fails.
+    expect(big.src).toBe(shown);
+  }, 30000);
+
+  it("saves exactly the pictures on screen, and a new story never reuses old ones", async () => {
+    let version = "old";
+    onSlide = (id) => new Response(png(`${version}-${id}`));
+    const first = await openStory();
+    await waitFor(() => expect(openUrls.size).toBe(5));
+    version = "new"; // The trip changes in another tab after the preview was drawn.
+    save();
+    await saved();
+    for (const [key, blob] of Object.entries(uploads[0])) expect(await text(blob)).toContain(`slide:old-${key}IEND`);
+    first.unmount();
+    await openStory();
+    save();
+    await saved();
+    for (const [key, blob] of Object.entries(uploads[1])) expect(await text(blob)).toContain(`slide:new-${key}IEND`);
+  }, 30000);
+
   it("frees the pictures when the page is left", async () => {
     const view = await openStory();
     await waitFor(() => expect(openUrls.size).toBe(5));
@@ -156,6 +186,36 @@ describe("story dialog slides", () => {
 });
 
 describe("story slide loader", () => {
+  const stream = (start: (controller: ReadableStreamDefaultController<Uint8Array>) => void, signal: AbortSignal) => new Response(new ReadableStream({
+    start(controller) { signal.addEventListener("abort", () => controller.error(new Error("aborted"))); start(controller); },
+  }));
+
+  it("ends a connection that goes silent and asks again", async () => {
+    let calls = 0;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) =>
+      ++calls === 1 ? stream((c) => c.enqueue(png("x").slice(0, 9)), init.signal!) : new Response(png("x"))));
+    const slide = createStorySlideLoader().load("/slide/1");
+    await vi.advanceTimersByTimeAsync(STALL_MS - 5000);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await text((await slide).blob)).toContain("slide:xIEND");
+    expect(calls).toBe(2);
+  });
+
+  it("lets a slow connection finish as long as bytes arrive", async () => {
+    const bytes = png("slow");
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => stream((c) => {
+      [0, 1, 2, 3].forEach((part) => setTimeout(() => {
+        c.enqueue(bytes.slice(part * 8, part === 3 ? undefined : part * 8 + 8));
+        if (part === 3) c.close();
+      }, (part + 1) * (STALL_MS - 5000)));
+    }, init.signal!)));
+    const slide = createStorySlideLoader().load("/slide/1");
+    await vi.advanceTimersByTimeAsync(4 * STALL_MS);
+    expect(await text((await slide).blob)).toContain("slide:slowIEND");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("stops waiting slides after dispose", async () => {
     const loader = createStorySlideLoader();
     vi.stubGlobal("fetch", vi.fn((_url: string, init: RequestInit) => new Promise((_, reject) => {
