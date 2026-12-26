@@ -76,6 +76,49 @@ describe("server auth adapter", () => {
     expect(await gate.response?.json()).toEqual({ error: "Unauthorized" });
   });
 
+  // Counts waits for D1, not statements: a batch is one network trip, and calls in one Promise.all share one.
+  function countTrips() {
+    let trips = 0, open = 0;
+    const trip = async <T,>(run: () => Promise<T>) => {
+      if (open++ === 0) trips++;
+      try { await new Promise((resolve) => setTimeout(resolve, 5)); return await run(); } finally { open--; }
+    };
+    const wrap = (statement: ReturnType<D1Sqlite["prepare"]>): object => ({
+      statement, bind: (...params: unknown[]) => wrap(statement.bind(...params)),
+      all: () => trip(() => statement.all()), run: () => trip(() => statement.run()), first: () => trip(() => statement.first()),
+    });
+    setDatabase({
+      prepare: (sql: string) => wrap(db.prepare(sql)), exec: (sql: string) => db.exec(sql),
+      batch: (list: Array<{ statement: ReturnType<D1Sqlite["prepare"]> }>) => trip(() => db.batch(list.map(({ statement }) => statement))),
+    } as never);
+    return () => trips;
+  }
+
+  it("asks D1 nothing for a signed-out visitor, and only for the session with a cookie", async () => {
+    const signedOut = countTrips();
+    expect((await auth()).userId).toBeNull();
+    expect((await auth(withCookie("theme=dark; ll_account=1; better-auth.session_data=x"))).userId).toBeNull();
+    expect(signedOut()).toBe(0);
+
+    setDatabase(db);
+    const email = "trips@preview.localley.test";
+    await call("/sign-up/email", { body: { email, password: "correct-horse-1", name: "Trip Count" } });
+    const landed = await getAuth().handler(new Request(outbox(email).find((m) => m.kind === "verify-email")!.url, { redirect: "manual" }));
+    const tokenOnly = cookiesFrom(landed).split("; ").filter((c) => c.startsWith("better-auth.session_token=")).join("; ");
+    const signedIn = countTrips(); // A new binding is a new isolate: nothing is warm.
+    expect((await auth(withCookie(tokenOnly))).userId).toMatch(/.+/);
+    expect(signedIn()).toBeLessThanOrEqual(2);
+    // A forged cookie still gets no session.
+    expect((await auth(withCookie("better-auth.session_token=stolen.AAAA"))).userId).toBeNull();
+  });
+
+  it("fails closed when a table is missing, without the start-up comparison", async () => {
+    const cookie = withCookie("better-auth.session_token=x.y");
+    db.sqlite.exec('DROP TABLE "session"');
+    expect((await auth(cookie)).userId).toBeNull();
+    expect((await call("/sign-in/email", { body: { email: "a@preview.localley.test", password: "correct-horse-1" } })).ok).toBe(false);
+  });
+
   it("fails closed when the AUTH_DB binding is missing", async () => {
     setDatabase(undefined);
     expect(await getSession(withCookie("better-auth.session_token=x.y"))).toBeNull();
