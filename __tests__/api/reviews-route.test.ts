@@ -43,9 +43,9 @@ describe('Review GET schema alignment', () => {
 
     it('reads reviews without a nonexistent FK and maps usernames to public authors', async () => {
         const reviews = query({ data: [review], error: null });
-        const users = query({ data: [{ clerk_id: 'author-1', username: 'Visitor' }], error: null });
         query({ count: 1, error: null });
         query({ data: [{ rating: 4 }], error: null });
+        const users = query({ data: [{ clerk_id: 'author-1', username: 'Visitor' }], error: null });
         const response = await get();
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({
@@ -59,14 +59,14 @@ describe('Review GET schema alignment', () => {
         expect(reviews.order).toHaveBeenCalledWith('helpful_count', { ascending: false });
         expect(users.select).toHaveBeenCalledWith('clerk_id, username');
         expect(users.in).toHaveBeenCalledWith('clerk_id', ['author-1']);
-        expect(from.mock.calls.map(([table]) => table)).toEqual(['spot_reviews', 'users', 'spot_reviews', 'spot_reviews']);
+        expect(from.mock.calls.map(([table]) => table)).toEqual(['spot_reviews', 'spot_reviews', 'spot_reviews', 'users']);
     });
 
     it('preserves reviews when the author is absent or hidden by RLS', async () => {
         query({ data: [review], error: null });
-        query({ data: [], error: null });
         query({ count: 1, error: null });
         query({ data: [{ rating: 4 }], error: null });
+        query({ data: [], error: null });
         const response = await get();
         expect(response.status).toBe(200);
         expect((await response.json()).reviews[0]).toEqual({ ...review, user: null, user_voted: false, photos: [] });
@@ -82,13 +82,36 @@ describe('Review GET schema alignment', () => {
         expect(from.mock.calls.every(([table]) => table === 'spot_reviews')).toBe(true);
     });
 
+    it.each([
+        ['no reviews yet', [], null, 1],
+        ['reviews, signed out', [review], null, 2],
+        ['reviews, signed in', [review], 'viewer', 2],
+    ])('waits for the database %s: at most two trips', async (_name, rows, userId, waits) => {
+        auth.mockResolvedValue({ userId });
+        const TRIP = 5;
+        let open = 0, trips = 0;
+        from.mockImplementation(() => {
+            const chain: Record<string, unknown> = {};
+            for (const method of ['select', 'eq', 'in', 'order', 'range']) chain[method] = () => chain;
+            chain.then = (done: (value: object) => unknown, fail: (error: unknown) => unknown) => {
+                if (open++ === 0) trips++;
+                return new Promise((resolve) => setTimeout(() => { open--; resolve({ data: rows, count: rows.length, error: null }); }, TRIP)).then(done as never, fail);
+            };
+            return chain;
+        });
+        const response = await get();
+        expect(response.status).toBe(200);
+        expect((await response.json()).total).toBe(rows.length);
+        expect(trips).toBe(waits);
+    });
+
     it('retains authenticated vote state', async () => {
         auth.mockResolvedValue({ userId: 'viewer' });
         query({ data: [review], error: null });
-        query({ data: [], error: null });
-        const votes = query({ data: [{ review_id: review.id }], error: null });
         query({ count: 1, error: null });
         query({ data: [{ rating: 4 }], error: null });
+        query({ data: [], error: null });
+        const votes = query({ data: [{ review_id: review.id }], error: null });
         const response = await get();
         expect((await response.json()).reviews[0].user_voted).toBe(true);
         expect(votes.eq).toHaveBeenCalledWith('clerk_user_id', 'viewer');
@@ -96,12 +119,11 @@ describe('Review GET schema alignment', () => {
 
     it.each(['reviews', 'authors', 'votes', 'count', 'ratings'])('does not mask a %s database failure', async (stage) => {
         auth.mockResolvedValue({ userId: 'viewer' });
-        const stages = ['reviews', 'authors', 'votes', 'count', 'ratings'];
-        for (const current of stages) {
+        // The order the route asks in; the first three and the last two go out together.
+        for (const current of ['reviews', 'count', 'ratings', 'authors', 'votes']) {
             query(current === stage
                 ? { data: null, error: { code: 'PGRST200', message: 'Schema failure' } }
                 : { data: current === 'reviews' ? [review] : [], count: 1, error: null });
-            if (current === stage) break;
         }
         const response = await get();
         expect(response.status).toBe(500);
