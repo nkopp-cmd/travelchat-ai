@@ -103,67 +103,52 @@ export async function GET(
 
         query = query.range(offset, offset + limit - 1);
 
-        const { data: reviews, error } = await query;
+        // Each await is a network trip to D1 (about 90 ms). These three do not depend on each other: one wait.
+        const [{ data: reviews, error }, { count, error: countError }, { data: stats, error: statsError }] = await Promise.all([
+            query,
+            // Total for pagination
+            supabase.from("spot_reviews").select("*", { count: "exact", head: true }).eq("spot_id", spotId).eq("hidden", 0),
+            // Ratings for the average and the distribution
+            supabase.from("spot_reviews").select("rating").eq("spot_id", spotId).eq("hidden", 0),
+        ]);
 
         if (error) {
             console.error("Error fetching reviews:", error);
             return Errors.databaseError();
         }
-
-        // Reviews store Clerk IDs without a users FK; resolve public names separately.
-        const authors = new Map<string, string | null>();
-        if (reviews && reviews.length > 0) {
-            const { data: users, error: usersError } = await createSupabaseAdmin()
-                .from("users")
-                .select("clerk_id, username")
-                .in("clerk_id", [...new Set(reviews.map((r) => r.clerk_user_id))]);
-            if (usersError) {
-                console.error("Error fetching review authors:", usersError);
-                return Errors.databaseError();
-            }
-            for (const user of users || []) authors.set(user.clerk_id, user.username);
-        }
-
-        // Get user's votes if authenticated
-        let userVotes: string[] = [];
-        if (userId && reviews && reviews.length > 0) {
-            const reviewIds = reviews.map((r) => r.id);
-            const { data: votes, error: votesError } = await supabase
-                .from("review_helpful_votes")
-                .select("review_id")
-                .eq("clerk_user_id", userId)
-                .in("review_id", reviewIds);
-
-            if (votesError) {
-                console.error("Error fetching review votes:", votesError);
-                return Errors.databaseError();
-            }
-            userVotes = (votes || []).map((v) => v.review_id);
-        }
-
-        // Get total count for pagination
-        const { count, error: countError } = await supabase
-            .from("spot_reviews")
-            .select("*", { count: "exact", head: true })
-            .eq("spot_id", spotId)
-            .eq("hidden", 0);
-
         if (countError) {
             console.error("Error counting reviews:", countError);
             return Errors.databaseError();
         }
-
-        // Get spot rating stats
-        const { data: stats, error: statsError } = await supabase
-            .from("spot_reviews")
-            .select("rating")
-            .eq("spot_id", spotId)
-            .eq("hidden", 0);
-
         if (statsError) {
             console.error("Error fetching review ratings:", statsError);
             return Errors.databaseError();
         }
+
+        // Second and last wait, only when there are reviews: author names, the viewer's votes and the photos.
+        const reviewIds = (reviews || []).map((r) => r.id);
+        const none = Promise.resolve({ data: null, error: null });
+        const [{ data: users, error: usersError }, { data: votes, error: votesError }, photos] = await Promise.all([
+            // Reviews store Clerk IDs without a users FK; resolve public names separately.
+            reviews?.length
+                ? supabase.from("users").select("clerk_id, username").in("clerk_id", [...new Set(reviews.map((r) => r.clerk_user_id))])
+                : none,
+            userId && reviews?.length
+                ? supabase.from("review_helpful_votes").select("review_id").eq("clerk_user_id", userId).in("review_id", reviewIds)
+                : none,
+            // Review photos live in D1 only (0052); without them the list still works.
+            (async () => reviewPhotos(appDataDb() as unknown as ReviewPhotoDb, reviewIds))().catch(() => new Map<string, PhotoView[]>()),
+        ]);
+        if (usersError) {
+            console.error("Error fetching review authors:", usersError);
+            return Errors.databaseError();
+        }
+        if (votesError) {
+            console.error("Error fetching review votes:", votesError);
+            return Errors.databaseError();
+        }
+        const authors = new Map<string, string | null>((users || []).map((user) => [user.clerk_id, user.username]));
+        const userVotes: string[] = (votes || []).map((v) => v.review_id);
 
         const ratingDistribution = [0, 0, 0, 0, 0];
         let totalRating = 0;
@@ -175,14 +160,6 @@ export async function GET(
         const averageRating = stats && stats.length > 0
             ? totalRating / stats.length
             : 0;
-
-        // Review photos live in D1 only (0052); without them the list still works.
-        let photos = new Map<string, PhotoView[]>();
-        try {
-            photos = await reviewPhotos(appDataDb() as unknown as ReviewPhotoDb, (reviews || []).map((r) => r.id));
-        } catch {
-            photos = new Map();
-        }
 
         // Format response
         const formattedReviews: ReviewWithUser[] = (reviews || []).map((review) => {
