@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHmac } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthTestDatabase, type D1Sqlite } from "../helpers/d1-sqlite";
 
@@ -183,6 +184,56 @@ describe("server auth adapter", () => {
 
   it("rejects a forged session cookie", async () => {
     expect((await auth(withCookie("better-auth.session_token=forged.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))).userId).toBeNull();
+  });
+});
+
+// getSession() answers "signed out" without asking Better Auth only when there is no session cookie. Every other cookie,
+// good or bad, must still be judged by Better Auth: these cases compare both answers.
+describe.each([
+  ["production (https)", "https://www.localley.io", "__Secure-better-auth.session_token"],
+  ["local (http)", BASE, "better-auth.session_token"],
+])("the no-cookie shortcut never signs a visitor out: %s", (_name, base, cookieName) => {
+  const DAY = 86_400_000;
+  const signed = (token: string, secret = process.env.BETTER_AUTH_SECRET!) =>
+    encodeURIComponent(`${token}.${createHmac("sha256", secret).update(token).digest("base64")}`);
+
+  beforeEach(() => {
+    process.env.BETTER_AUTH_URL = base;
+    const now = new Date().toISOString();
+    db.sqlite.prepare('insert into "user" (id, name, email, emailVerified, createdAt, updatedAt) values (?, ?, ?, 1, ?, ?)')
+      .run("user-1", "Ada", "ada@preview.localley.test", now, now);
+    const add = db.sqlite.prepare('insert into "session" (id, token, userId, expiresAt, createdAt, updatedAt) values (?, ?, ?, ?, ?, ?)');
+    add.run("s-live", "live-token", "user-1", new Date(Date.now() + 30 * DAY).toISOString(), now, now);
+    add.run("s-renew", "renew-token", "user-1", new Date(Date.now() + 2 * DAY).toISOString(), now, now);
+    add.run("s-old", "old-token", "user-1", new Date(Date.now() - DAY).toISOString(), now, now);
+  });
+
+  it.each<[string, (name: string) => string | null, string | null, boolean]>([
+    // name, cookie header, user, Better Auth is asked
+    ["valid", (n) => `${n}=${signed("live-token")}`, "user-1", true],
+    ["valid between other cookies", (n) => `theme=dark; flag; ${n}=${signed("live-token")} ;ll_account=1`, "user-1", true],
+    ["valid without a space after the semicolon", (n) => `theme=dark;${n}=${signed("live-token")}`, "user-1", true],
+    ["valid with a broken session snapshot", (n) => `${n}=${signed("live-token")}; ${n.replace("session_token", "session_data")}=junk`, "user-1", true],
+    ["valid and due for renewal", (n) => `${n}=${signed("renew-token")}`, "user-1", true],
+    ["expired", (n) => `${n}=${signed("old-token")}`, null, true],
+    ["signed, but the session was deleted", (n) => `${n}=${signed("gone-token")}`, null, true],
+    ["signed with another secret", (n) => `${n}=${signed("live-token", "another-secret-another-secret-1234")}`, null, true],
+    ["cut off", (n) => `${n}=${signed("live-token").slice(0, 30)}`, null, true],
+    ["bad encoding", (n) => `${n}=%E0%A4%A`, null, true],
+    ["empty", (n) => `${n}=`, null, false],
+    ["only other cookies", () => "theme=dark; ll_account=1", null, false],
+    ["no cookie header", () => null, null, false],
+  ])("%s", async (_case, cookie, userId, asked) => {
+    const value = cookie(cookieName);
+    const headers = new Headers({ host: new URL(base).host, ...(value === null ? {} : { cookie: value }) });
+    const direct = await getAuth().api.getSession({ headers });
+    expect(direct?.user.id ?? null).toBe(userId);
+
+    const better = vi.spyOn(getAuth().api, "getSession");
+    try {
+      expect((await auth(headers)).userId).toBe(userId);
+      expect(better).toHaveBeenCalledTimes(asked ? 1 : 0);
+    } finally { better.mockRestore(); }
   });
 });
 
