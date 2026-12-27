@@ -282,7 +282,7 @@ export default async function SharedItineraryPage({ params, searchParams }: { pa
                         </Card>
                     )}
 
-                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
                         {/* Itinerary-level Tips */}
                         <aside className="order-2 lg:order-2 lg:sticky lg:top-24" data-testid="itinerary-trip-notes">
                             <ItineraryInsightsPanel

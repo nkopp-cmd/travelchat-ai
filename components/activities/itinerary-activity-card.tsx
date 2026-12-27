@@ -17,6 +17,7 @@ import { SubscriptionTier } from "@/lib/subscription";
 import { usePlacePhoto } from "@/hooks/use-place-photo";
 import { useVenuePhotos } from "@/components/spots/venue-photo-provider";
 import { SpotPhotoImage } from "@/components/spots/spot-photo-image";
+import { isOwnSpotPhotoPath, spotPhotoThumbPath } from "@/lib/spots/own-photo";
 import { CityImageAvatar } from "@/components/ui/city-image";
 import {
   buildActivityMapUrl,
@@ -218,7 +219,9 @@ export function ItineraryActivityCard({
               ) : displayImage ? (
                 isStoredActivityImage ? (
                   <Image
-                    src={displayImage}
+                    // The image optimizer answers 404 for /media/spot on the Worker: load our stored 480 px copy directly.
+                    src={spotPhotoThumbPath(displayImage)}
+                    unoptimized={isOwnSpotPhotoPath(displayImage)}
                     alt={activity.name}
                     fill
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
