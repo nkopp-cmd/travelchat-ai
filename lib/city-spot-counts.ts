@@ -29,3 +29,9 @@ export function countSpotsByCity(spots: CitySpot[]): Map<string, number> {
   }
   return counts;
 }
+
+/** The same counts from rows that D1 already grouped (d1CityCounts). */
+export function sumCityCounts(rows: { city: string | null; addressEn: string | null; spots: number }[]): Map<string, number> {
+  return new Map(ENABLED_CITIES.map((city) => [city.slug, rows.reduce((sum, row) =>
+    sum + (spotMatchesCity({ city: row.city, address: { en: row.addressEn } }, city.name) ? row.spots : 0), 0)]));
+}
