@@ -348,19 +348,20 @@ async function serveNotFound(request: Request, version: string, cache: EdgeCache
 export const EDGE_STALE_SECONDS = 86400;
 const STORED_AT = "x-localley-stored-at";
 
-// The cache front only serves records written by this Worker for the active origin version.
-export async function readFreshEdgeHtml(request: Request, version: string, cache: Pick<EdgeCache, "match">, now = Date.now): Promise<Response | null> {
+// The cache front only serves records written by this Worker for the active origin version: HIT inside the TTL, STALE
+// after it (the front then sends the request to this Worker, whose own stale path renders the fresh copy).
+export async function readEdgeHtml(request: Request, version: string, cache: Pick<EdgeCache, "match">, now = Date.now): Promise<Response | null> {
   if (!isEdgeCacheable(request)) return null;
   const ttl = edgeTtlSeconds(new URL(request.url).pathname) ?? 0;
   const hit = await cache.match(edgeCacheKey(request, version));
   if (!hit) return null;
   const storedAt = Number(hit.headers.get(STORED_AT));
-  if (!(storedAt > 0) || now() - storedAt > ttl * 1000) return null;
+  if (!(storedAt > 0)) return null;
   // The stored copy carries the cache's own cache-control; check the origin's (a photo's "immutable") on a bodiless view.
   const view = new Response(null, { status: hit.status, headers: hit.headers });
   const origin = hit.headers.get(ORIGIN_CACHE_CONTROL);
   if (origin) view.headers.set("cache-control", origin);
-  return storable(request, view) ? cachedResponse(hit, "HIT") : null;
+  return storable(request, view) ? cachedResponse(hit, now() - storedAt > ttl * 1000 ? "STALE" : "HIT") : null;
 }
 
 function cachedResponse(hit: Response, status: "HIT" | "STALE"): Response {
