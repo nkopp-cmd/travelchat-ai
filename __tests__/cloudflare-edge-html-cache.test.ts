@@ -786,8 +786,11 @@ describe("public cache front", () => {
 
   async function serveCacheFront(request: Request, env: Parameters<typeof cacheFront.fetch>[1], cache: ReturnType<typeof memoryCache>) {
     vi.stubGlobal("caches", { default: cache });
+    const pending: Promise<unknown>[] = [];
     try {
-      return await cacheFront.fetch(request, env);
+      const response = await cacheFront.fetch(request, env, { waitUntil: (p) => { pending.push(p); } });
+      await Promise.all(pending);
+      return response;
     } finally {
       vi.unstubAllGlobals();
     }
@@ -865,15 +868,57 @@ describe("public cache front", () => {
     expect(fetch.mock.calls).toEqual(forwarded.map((request) => [request]));
   });
 
-  it("forwards a stale entry, a miss for a new release and a cache failure", async () => {
+  it("sends an expired copy at once while the app is still starting, and the app refreshes it once", async () => {
+    const cache = memoryCache();
+    const request = new Request(originUrl + "/itineraries/new?city=seoul");
+    await serve(request, cache, async () => html(), "v1", () => 1);
+    const render = vi.fn(async () => new Response("<html>new</html>", { headers: { "content-type": "text/html" } }));
+    let appStarted!: () => void;
+    const cold = new Promise<void>((resolve) => { appStarted = resolve; });
+    const fetch = vi.fn(async (forwarded: Request) => { await cold; return serve(forwarded, cache, render); });
+    const env = { ORIGIN: { fetch }, ORIGIN_VERSION: "v1" };
+    vi.stubGlobal("caches", { default: cache });
+    const pending: Promise<unknown>[] = [];
+    try {
+      const response = await cacheFront.fetch(request, env, { waitUntil: (p) => { pending.push(p); } });
+      expect(response.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+      expect(response.headers.get("x-localley-cache-front")).toBe("HIT");
+      expect(await response.text()).toBe("<html>home</html>");
+      expect(render).not.toHaveBeenCalled();
+      appStarted();
+      await Promise.all(pending);
+      expect(render).toHaveBeenCalledTimes(1);
+      const next = await cacheFront.fetch(request, env, { waitUntil: (p) => { pending.push(p); } });
+      expect(next.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+      expect(await next.text()).toBe("<html>new</html>");
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("drops an expired copy of a removed page, and keeps it when the app fails", async () => {
+    const spot = new Request(originUrl + "/spots/95116c7e-1234-4abc-8def-0123456789ab");
+    const cache = memoryCache();
+    await serve(spot, cache, async () => html(), "v1", () => 1);
+    const down = { ORIGIN: { fetch: vi.fn(async () => { throw new Error("app down"); }) }, ORIGIN_VERSION: "v1" };
+    expect((await serveCacheFront(spot, down, cache)).status).toBe(200);
+    expect(cache.store.size).toBe(1);
+    const gone = async (forwarded: Request) => serve(forwarded, cache, async () => new Response("gone", { status: 404, headers: { "content-type": "text/html" } }));
+    const env = { ORIGIN: { fetch: vi.fn(gone) }, ORIGIN_VERSION: "v1" };
+    expect((await serveCacheFront(spot, env, cache)).headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+    expect(cache.store.size).toBe(0);
+    expect((await serveCacheFront(spot, env, cache)).status).toBe(404);
+  });
+
+  it("forwards a miss for a new release and a cache failure", async () => {
     const cache = memoryCache();
     const fetch = vi.fn(async (request: Request) => new Response(request.url));
     const request = new Request(originUrl + "/sign-up");
-    await serve(request, cache, async () => html(), "v1", () => 1);
-    await serveCacheFront(request, { ORIGIN: { fetch }, ORIGIN_VERSION: "v1" }, cache);
+    await serve(request, cache, async () => html(), "v1");
     await serveCacheFront(request, { ORIGIN: { fetch }, ORIGIN_VERSION: "v2" }, cache);
     cache.match.mockRejectedValueOnce(new Error("Cache API unavailable"));
     await serveCacheFront(request, { ORIGIN: { fetch }, ORIGIN_VERSION: "v2" }, cache);
-    expect(fetch.mock.calls).toEqual([[request], [request], [request]]);
+    expect(fetch.mock.calls).toEqual([[request], [request]]);
   });
 });
