@@ -1139,12 +1139,16 @@ describe("shared page copies (KV)", () => {
     let done = false;
     void answer.then(() => { done = true; });
     for (let waited = 0; waited < 10_000 && !done; waited += 50) { await vi.advanceTimersByTimeAsync(50); await new Promise((resolve) => setImmediate(resolve)); }
+    // Also the slower of the two ends now: a late copy must not replace the newer page of the app.
+    for (let waited = 0; waited < 3_000; waited += 50) { await vi.advanceTimersByTimeAsync(50); await new Promise((resolve) => setImmediate(resolve)); }
     vi.useRealTimers();
     const result = await answer;
+    expect(result.origin).toHaveBeenCalledTimes(1);
+    expect(env.SHARED_PAGE_COPIES.get).toHaveBeenCalledTimes(2); // one per lookup: the first visit and this one
     expect(result.text).toContain(text);
     expect(result.response.headers.get("x-localley-cache-front")).toBe(front);
-    // The app's render ends in the local cache in both cases.
-    expect((await visit(new Request(HUB), env, place, () => page("no"))).text).toMatch(/shared|rendered/);
+    expect((await visit(new Request(HUB), env, place, () => page("no"))).text).toContain("rendered");
+    expect(env.SHARED_PAGE_COPIES.get).toHaveBeenCalledTimes(2);
   });
 
   it("a slow or failed KV write does not hold the page back", async () => {

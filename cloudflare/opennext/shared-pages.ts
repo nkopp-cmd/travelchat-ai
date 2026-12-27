@@ -149,8 +149,8 @@ async function load(request: Request, version: string, kv: SharedKv, cache: Page
 
 export interface SharedHit {
   response: Response;
-  /** Resolves when this location holds its own copy (or could not store it). */
-  stored: Promise<void>;
+  /** Keeps the copy in this location. Missing for a late copy: the app is rendering then, and its newer page is stored. */
+  store?: () => Promise<void>;
 }
 
 /** The shared copy, or null on no copy or an error. It can take long far from the store: see firstAnswer. Never throws. */
@@ -160,7 +160,7 @@ async function readSharedPage(request: Request, version: string, kv: SharedKv, c
   const found = await load(request, version, kv, cache, now).catch(() => { shared = "error"; return null; });
   if (found) shared = "hit";
   console.log(JSON.stringify({ shared, ms: Date.now() - started, colo: (request as { cf?: { colo?: string } }).cf?.colo }));
-  return found && { response: found.response, stored: found.stored().catch(() => undefined) };
+  return found && { response: found.response, store: () => found.stored().catch(() => undefined) };
 }
 
 /**
@@ -179,6 +179,7 @@ export async function firstAnswer(request: Request, version: string, env: Shared
   const answer = app();
   const winner = await Promise.race<SharedHit | Response>([answer, copy.then<SharedHit | Response>((hit) => hit ?? answer)]);
   // The app still finishes its render and stores it, as for an expired copy.
-  if (!(winner instanceof Response)) waitUntil(answer.then((response) => response.arrayBuffer()).catch(() => undefined));
-  return winner;
+  if (winner instanceof Response) return winner;
+  waitUntil(answer.then((response) => response.arrayBuffer()).catch(() => undefined));
+  return { response: winner.response };
 }

@@ -32,17 +32,17 @@ async function serveCacheFront(request: Request, env: Env, ctx: Context, cache: 
     // No copy in this location: another location may have shared one.
     const other = local ? null : await firstAnswer(request, env.ORIGIN_VERSION, env, cache, () => env.ORIGIN.fetch(request), (promise) => ctx.waitUntil(promise));
     if (other instanceof Response) return other;
-    const shared = other;
-    const hit = local ?? shared?.response;
+    const hit = local ?? other?.response;
+    const stored = other?.store?.();
     if (hit) {
       // Expired copy: the visitor gets it now and does not wait for the app to start (about 1 s on a cold isolate).
       // The app gets the same request, finds the same expired entry and refreshes it, exactly as before.
-      if (hit.headers.get(EDGE_CACHE_HEADER) === "STALE") {
+      if (hit.headers.get(EDGE_CACHE_HEADER) === "STALE" && (local || stored)) {
         // A shared copy must be stored here first, so that the app finds an expired entry too.
-        ctx.waitUntil(Promise.resolve(shared?.stored).then(() => env.ORIGIN.fetch(request)).then((response) => response.arrayBuffer()).catch(() => undefined));
+        ctx.waitUntil(Promise.resolve(stored).then(() => env.ORIGIN.fetch(request)).then((response) => response.arrayBuffer()).catch(() => undefined));
       }
-      else if (shared) ctx.waitUntil(shared.stored);
-      hit.headers.set(CACHE_FRONT_HEADER, shared ? "SHARED" : "HIT");
+      else if (stored) ctx.waitUntil(stored);
+      hit.headers.set(CACHE_FRONT_HEADER, local ? "HIT" : "SHARED");
       return hit;
     }
   }
