@@ -93,6 +93,22 @@ export async function d1PublicSpotKeys(): Promise<D1SpotKeyRow[]> {
     WHERE ${where.sql.join(" AND ")} ORDER BY s.id ASC`, where.params);
 }
 
+/** Visible spots with a photo, counted per city. Rows without a city come per English address (spotMatchesCity places them). */
+export type D1CityCount = { city: string | null; addressEn: string | null; spots: number };
+
+export async function d1CityCounts(): Promise<D1CityCount[]> {
+  // `visible` holds the shouldShowPublicSpot verdict; the photo test keeps the rows the planner always counted.
+  const where = visibilityWhere({ sql: ["s.photos <> '[]'"], params: [] });
+  const { results } = await appDataDb().prepare(`SELECT NULLIF(s.city, '') AS city_name,
+      CASE WHEN NULLIF(s.city, '') IS NULL THEN json_extract(s.address_json, '$.en') END AS address_en, COUNT(*) AS spots
+    FROM spots s WHERE ${where.sql.join(" AND ")} GROUP BY city_name, address_en`).bind(...where.params).all<Record<string, unknown>>();
+  return results.map((row) => ({
+    city: typeof row.city_name === "string" ? row.city_name : null,
+    addressEn: typeof row.address_en === "string" ? row.address_en : null,
+    spots: Number(row.spots),
+  }));
+}
+
 async function keyRows(sql: string, params: (string | number)[]): Promise<D1SpotKeyRow[]> {
   const { results } = await appDataDb().prepare(sql).bind(...params).all<Record<string, unknown>>();
   return results.map((row) => ({

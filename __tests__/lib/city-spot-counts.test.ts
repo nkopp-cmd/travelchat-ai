@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { D1Sqlite } from "../helpers/d1-sqlite";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), rows: [] as unknown[] }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
@@ -77,5 +80,50 @@ describe("city spot counts", () => {
     expect(chain.select).toHaveBeenCalledWith(expect.stringContaining("city"));
     expect(cities.find((city) => city.slug === "seoul")).toMatchObject({ spotCount: 1, status: "beta" });
     expect(cities.find((city) => city.slug === "tokyo")).toMatchObject({ spotCount: 0, status: "hidden" });
+  });
+});
+
+describe("city spot counts on D1", () => {
+  const CONTEXT = Symbol.for("__cloudflare-context__");
+  const globals = globalThis as unknown as Record<symbol, unknown>;
+  afterEach(() => { delete globals[CONTEXT]; vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+  it("counts in one grouped read, with the same result as the row by row rule", async () => {
+    const db = new D1Sqlite();
+    const dir = path.resolve(__dirname, "../../migrations/app-preview");
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) db.sqlite.exec(readFileSync(path.join(dir, file), "utf8"));
+    const insert = db.sqlite.prepare(`INSERT INTO spots (id, name, description, category, localley_score, photos, visible, city, address_json)
+      VALUES (?, ?, '{}', 'Cafe', 5, ?, ?, ?, ?)`);
+    const names = [...ENABLED_CITIES.map((city) => city.name), "Atlantis"];
+    const rows = fc.sample(fc.record({
+      hidden: fc.boolean(), photo: fc.boolean(), closedName: fc.boolean(),
+      city: fc.option(fc.constantFrom(...names), { nil: null }),
+      address: fc.oneof(fc.constant(null), fc.constantFrom(...names).map((name) => ({ en: `1 Road, ${name.toUpperCase()}` })), fc.constant({ ko: "\uc11c\uc6b8" })),
+    }), { numRuns: 600, seed: 1 });
+    rows.forEach((row, n) => insert.run(`00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      JSON.stringify({ en: row.closedName ? "Gangnam Station Area" : `Place ${n}` }), row.photo ? '["p.jpg"]' : "[]", row.hidden ? 0 : 1,
+      row.city, row.address ? JSON.stringify(row.address) : null));
+    const expected = countSpotsByCity(rows.filter((row) => !row.hidden && row.photo && !row.closedName).map((row) => spot("Place", row.address, row.city)));
+
+    const prepare = vi.spyOn(db, "prepare");
+    globals[CONTEXT] = { env: { APP_DB: db } };
+    vi.stubEnv("DATA_BACKEND", "d1");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    mocks.from.mockClear();
+    const cities = await fetchCitiesWithCounts();
+    expect(Object.fromEntries(cities.map((city) => [city.slug, city.spotCount]))).toEqual(Object.fromEntries(expected));
+    expect(cities.some((city) => city.spotCount > 5)).toBe(true);
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(mocks.from).not.toHaveBeenCalled();
+    db.sqlite.close();
+  });
+
+  it("a failed read still gives the city list, with zero counts (as before)", async () => {
+    globals[CONTEXT] = { env: { APP_DB: { prepare: () => { throw new Error("D1 is down"); } } } };
+    vi.stubEnv("DATA_BACKEND", "d1");
+    for (const method of ["log", "warn", "error"] as const) vi.spyOn(console, method).mockImplementation(() => {});
+    const cities = await fetchCitiesWithCounts();
+    expect(cities).toHaveLength(ENABLED_CITIES.length);
+    expect(cities.every((city) => city.spotCount === 0 && city.status === "hidden")).toBe(true);
   });
 });

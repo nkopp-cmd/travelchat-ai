@@ -7,7 +7,9 @@ import {
   PUBLIC_SPOT_VISIBILITY_CACHE_VERSION,
   type PublicSpotQualityInput,
 } from "@/lib/spots/public-quality";
-import { countSpotsByCity } from "@/lib/city-spot-counts";
+import { dataBackend } from "@/lib/app-data/backend";
+import { countSpotsByCity, sumCityCounts } from "@/lib/city-spot-counts";
+import { d1CityCounts } from "@/lib/spots/d1-queries";
 import { isPlannerCity } from "@/lib/trips/planner-cities";
 import { runCityGeographyShadowComparison } from "@/lib/geography/city-shadow";
 
@@ -28,18 +30,24 @@ export interface CityWithCount extends CityConfig {
   status: CityStatus;
 }
 
-export async function fetchCitiesWithCounts(): Promise<CityWithCount[]> {
-  const supabase = createSupabaseClient();
+async function readCityCounts(): Promise<Map<string, number> | null> {
+  // D1 counts itself: about 40 small rows. The read below sent 6 MB (every photo address) and used 0.4 s of CPU.
+  if (dataBackend() === "d1") return sumCityCounts(await d1CityCounts());
 
   // ONE read of the visible spots for all cities: a '%city%' match cannot use an index, so one query per
   // city read the whole table 30 times (D1 2026-10-27: 13,382 runs, 44.1M rows read for 1.2M returned).
+  const { data, error } = await applyPublicSpotVisibilityFilters(
+    createSupabaseClient().from("spots").select("name, address, city, location, photos, google_place_id"),
+  );
+  if (!error) return countSpotsByCity((data || []) as PublicSpotQualityInput[]);
+  console.error("[api/cities] Supabase error:", error.message);
+  return null;
+}
+
+export async function fetchCitiesWithCounts(): Promise<CityWithCount[]> {
   let counts: Map<string, number> | null = null;
   try {
-    const { data, error } = await applyPublicSpotVisibilityFilters(
-      supabase.from("spots").select("name, address, city, location, photos, google_place_id"),
-    );
-    if (error) console.error("[api/cities] Supabase error:", error.message);
-    else counts = countSpotsByCity((data || []) as PublicSpotQualityInput[]);
+    counts = await readCityCounts();
   } catch (err) {
     console.error("[api/cities] Failed to fetch city counts:", err);
   }
