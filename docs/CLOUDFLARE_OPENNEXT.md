@@ -19,7 +19,7 @@ Vercel deploys are manual CLI only. Do not deploy to Vercel.
 | File | Purpose |
 | --- | --- |
 | `wrangler.jsonc` | Top level = preview Worker `localley-next-preview` (workers.dev). `env.production` = Worker `localley-next` (no routes until cutover). |
-| `open-next.config.ts` | R2 incremental cache (`unstable_cache`), D1 tag cache (`revalidateTag`), in-process revalidation queue. |
+| `open-next.config.ts` | R2 incremental cache (`unstable_cache`), D1 tag cache (`revalidateTag`) for the per-user tier and subscription tags only (`cloudflare/opennext/tag-cache-filter.ts`; public lists refresh by timer), in-process revalidation queue. |
 | `cloudflare/opennext/worker.ts` | Worker entry: OpenNext `fetch` + `scheduled` (Cron Triggers). |
 | `cloudflare/opennext/cron-routes.ts` | Cron schedule -> route map, same as `vercel.json`. Tested against `vercel.json` and `wrangler.jsonc`. |
 | `lib/rate-limit.ts` | Uses the Workers rate limiting binding `RATE_LIMIT_<n>` first, then Upstash, then memory. |

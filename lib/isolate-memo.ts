@@ -1,8 +1,9 @@
 /**
  * Keeps an async result in this Worker isolate's memory for `ttlMs`, in front of unstable_cache.
- * The first spot page render per isolate paid 135-860 ms for the R2 incremental-cache read plus the D1 tag check
- * (EM4 2026-11-28); later renders in the same isolate now reuse the result. A failed load is never kept.
- * A "spots" revalidateTag reaches this layer only after `ttlMs`, so keep it short.
+ * The first spot page render per isolate paid 135-860 ms for the R2 incremental-cache read plus a D1 tag check
+ * (EM4 2026-11-28; public tags no longer make that check); later renders in the same isolate now reuse the result.
+ * A failed load is never kept.
+ * `ttlMs` adds to the `revalidate` timer of the cache behind it, and no tag clears this layer, so keep it short.
  */
 export function isolateMemo<A extends unknown[], R>(load: (...args: A) => Promise<R>, ttlMs: number, maxEntries = 64,
   now: () => number = Date.now): (...args: A) => Promise<R> {

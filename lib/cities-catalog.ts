@@ -70,7 +70,8 @@ export async function fetchCitiesWithCounts(): Promise<CityWithCount[]> {
 }
 
 // One hour: the read scans every visible spot (~90 ms, 3,300 rows; D1 2026-11-03: 194 runs/day at 300 s) and the
-// counts move slowly; spot writes through the API still clear it at once with the "spots" tag.
+// counts move slowly. Only this timer refreshes them: the "spots" and "cities" tags do not reach the tag database
+// (cloudflare/opennext/tag-cache-filter.ts).
 export const CITY_COUNTS_REVALIDATE_SECONDS = 3600;
 export const getCachedCities = unstable_cache(
   fetchCitiesWithCounts,

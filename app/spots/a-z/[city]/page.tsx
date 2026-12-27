@@ -37,7 +37,7 @@ const findList = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city: slug } = await params;
-  // Push DQ3: both data-cache reads start together (each is an R2/Cache API read plus a D1 tag check).
+  // Push DQ3: both data-cache reads start together (each is an R2/Cache API read).
   const [list, rows] = await Promise.all([findList(slug), sitemapSpotRows().catch(() => [])]);
   // notFound() here (before any body streams) gives a real 404 status, so the edge cache never stores an unknown slug.
   if (!list) notFound();
