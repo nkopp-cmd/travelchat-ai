@@ -149,21 +149,37 @@ async function load(request: Request, version: string, kv: SharedKv, cache: Page
 
 export interface SharedHit {
   response: Response;
-  /** Resolves when this location holds its own copy (or could not store it). */
-  stored: Promise<void>;
+  /** Keeps the copy in this location. Missing for a late copy: the app is rendering then, and its newer page is stored. */
+  store?: () => Promise<void>;
 }
 
-/** The shared copy, or null on no copy, an error, or no answer within READ_LIMIT_MS: the caller goes on as without KV. */
-export async function readSharedPage(request: Request, version: string, env: SharedPagesEnv, cache: PageCache, now: () => number = Date.now): Promise<SharedHit | null> {
-  const kv = env.SHARED_PAGE_COPIES;
-  if (!isOn(env) || !kv || !isSharedPageRequest(request)) return null;
+/** The shared copy, or null on no copy or an error. It can take long far from the store: see firstAnswer. Never throws. */
+async function readSharedPage(request: Request, version: string, kv: SharedKv, cache: PageCache, now: () => number): Promise<SharedHit | null> {
   const started = Date.now();
+  let shared = "none";
+  const found = await load(request, version, kv, cache, now).catch(() => { shared = "error"; return null; });
+  if (found) shared = "hit";
+  console.log(JSON.stringify({ shared, ms: Date.now() - started, colo: (request as { cf?: { colo?: string } }).cf?.colo }));
+  return found && { response: found.response, store: () => found.stored().catch(() => undefined) };
+}
+
+/**
+ * The shared copy or the app's answer. The app starts when KV has no copy, or has not answered after READ_LIMIT_MS; then
+ * the first of the two wins. So a slow KV costs at most READ_LIMIT_MS, and a copy that comes late still saves the wait.
+ */
+export async function firstAnswer(request: Request, version: string, env: SharedPagesEnv, cache: PageCache, app: () => Promise<Response>,
+  waitUntil: (promise: Promise<unknown>) => void, now: () => number = Date.now): Promise<SharedHit | Response> {
+  const kv = env.SHARED_PAGE_COPIES;
+  if (!isOn(env) || !kv || !isSharedPageRequest(request)) return app();
+  const copy = readSharedPage(request, version, kv, cache, now);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let outcome = "slow";
-  const limit = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), READ_LIMIT_MS); });
-  const read = load(request, version, kv, cache, now).then((found) => { outcome = found ? "hit" : "none"; return found; }, () => { outcome = "error"; return null; });
-  const found = await Promise.race([read, limit]);
+  const early = await Promise.race([copy, new Promise<"slow">((resolve) => { timer = setTimeout(() => resolve("slow"), READ_LIMIT_MS); })]);
   clearTimeout(timer);
-  console.log(JSON.stringify({ shared: found ? "hit" : outcome, ms: Date.now() - started, colo: (request as { cf?: { colo?: string } }).cf?.colo }));
-  return found && { response: found.response, stored: found.stored().catch(() => undefined) };
+  if (early !== "slow") return early ?? app();
+  const answer = app();
+  const winner = await Promise.race<SharedHit | Response>([answer, copy.then<SharedHit | Response>((hit) => hit ?? answer)]);
+  // The app still finishes its render and stores it, as for an expired copy.
+  if (winner instanceof Response) return winner;
+  waitUntil(answer.then((response) => response.arrayBuffer()).catch(() => undefined));
+  return { response: winner.response };
 }

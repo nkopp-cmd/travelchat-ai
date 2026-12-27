@@ -962,6 +962,7 @@ ESLINT_FILES=(
   cloudflare/opennext/cron-routes.ts
   cloudflare/opennext/worker.ts
   cloudflare/opennext/edge-html-cache.ts
+  cloudflare/opennext/shared-pages.ts
   cloudflare/opennext/robots-host.ts
   cloudflare/opennext/version-route.ts
   cloudflare/opennext/tag-cache-filter.ts
