@@ -183,7 +183,7 @@
         // 2026-10-27 23:40Z; moderation live). Rollback: remove this line and release.
         "COMMUNITY_PUBLIC": "true",
         // Shared page copies: "on" or "off". Same value in cloudflare/opennext/cache-front.wrangler.jsonc (a test checks it).
-        "SHARED_PAGES": "off",
+        "SHARED_PAGES": "on",
         "BETTER_AUTH_URL": "https://www.localley.io",
         "AUTH_ALLOWED_HOSTS": "www.localley.io,localley.io,next.localley.io"
       },

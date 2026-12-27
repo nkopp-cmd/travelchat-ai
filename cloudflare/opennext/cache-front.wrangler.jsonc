@@ -10,7 +10,7 @@
   "services": [{ "binding": "ORIGIN", "service": "localley-next" }],
   // Page copies from the other locations (shared-pages.ts). The front only reads them; the app writes them.
   "kv_namespaces": [{ "binding": "SHARED_PAGE_COPIES", "id": "622cfb1ae9154736b89109419b4bdccc" }],
-  "vars": { "SHARED_PAGES": "off" },
+  "vars": { "SHARED_PAGES": "on" },
   // Only the one line per shared-copy lookup (result, wait, location); no line per request.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // The suffix wildcard includes query strings. The Worker checks exact paths.
