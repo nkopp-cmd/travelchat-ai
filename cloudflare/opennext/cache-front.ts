@@ -1,6 +1,6 @@
 import { CREDITS_CITY_PATH, EDGE_CACHE_HEADER, isSpotDetailPath, readEdgeHtml, SPOT_MEDIA_PATH, SPOTS_AZ_PATH, SPOTS_CITY_HUB_PATH, VIRAL_EVENT_PATH } from "./edge-html-cache";
 import { CANONICAL_HOST } from "./robots-host";
-import { readSharedPage, type SharedPagesEnv } from "./shared-pages";
+import { firstAnswer, type SharedPagesEnv } from "./shared-pages";
 
 interface Env extends SharedPagesEnv {
   ORIGIN: { fetch(request: Request): Promise<Response> };
@@ -29,8 +29,10 @@ async function serveCacheFront(request: Request, env: Env, ctx: Context, cache: 
   if (url.hostname === CANONICAL_HOST && isFrontPath(url.pathname) && env.ORIGIN_VERSION && !request.headers.has("authorization")) {
     // Availability stays with the app on a miss or Cache API error.
     const local = await readEdgeHtml(request, env.ORIGIN_VERSION, cache).catch(() => null);
-    // No copy in this location: another location may have shared one (null on a KV error or after 250 ms).
-    const shared = local ? null : await readSharedPage(request, env.ORIGIN_VERSION, env, cache).catch(() => null);
+    // No copy in this location: another location may have shared one.
+    const other = local ? null : await firstAnswer(request, env.ORIGIN_VERSION, env, cache, () => env.ORIGIN.fetch(request), (promise) => ctx.waitUntil(promise));
+    if (other instanceof Response) return other;
+    const shared = other;
     const hit = local ?? shared?.response;
     if (hit) {
       // Expired copy: the visitor gets it now and does not wait for the app to start (about 1 s on a cold isolate).

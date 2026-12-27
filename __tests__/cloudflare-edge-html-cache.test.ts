@@ -1128,6 +1128,25 @@ describe("shared page copies (KV)", () => {
     expect(READ_LIMIT_MS).toBeLessThanOrEqual(250);
   });
 
+  it.each([[600, "shared", "SHARED"], [2_000, "rendered", null]])("a copy after %i ms against an app that needs 1000 ms: the visitor gets the %s page", async (ms, text, front) => {
+    const env = environment();
+    await visit(new Request(HUB), env, location(), () => page("shared"));
+    const value = [...env.SHARED_PAGE_COPIES.store.values()][0].value;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    env.SHARED_PAGE_COPIES.get.mockImplementation(() => new Promise((resolve) => { setTimeout(() => resolve(value), ms); }));
+    const place = location();
+    const answer = visit(new Request(HUB), env, place, () => new Promise<Response>((resolve) => { setTimeout(() => resolve(page("rendered")), 1_000); }));
+    let done = false;
+    void answer.then(() => { done = true; });
+    for (let waited = 0; waited < 10_000 && !done; waited += 50) { await vi.advanceTimersByTimeAsync(50); await new Promise((resolve) => setImmediate(resolve)); }
+    vi.useRealTimers();
+    const result = await answer;
+    expect(result.text).toContain(text);
+    expect(result.response.headers.get("x-localley-cache-front")).toBe(front);
+    // The app's render ends in the local cache in both cases.
+    expect((await visit(new Request(HUB), env, place, () => page("no"))).text).toMatch(/shared|rendered/);
+  });
+
   it("a slow or failed KV write does not hold the page back", async () => {
     const env = environment();
     env.SHARED_PAGE_COPIES.put.mockReturnValue(new Promise(() => {}));
