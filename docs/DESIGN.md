@@ -128,6 +128,8 @@ Keep focus-visible rings or outlines. Add forced-colors exceptions where fills a
 Pair error colors with visible text and appropriate ARIA state.
 Do not remove functional route lines from maps or other data graphics.
 
+Exception for social posts only (2026-12-28): the TikTok map slides use a light map (land `#f4f4fa`, white roads, labels `#242838`, route `#7c3aed`), and the slide renderer uses Inter in place of the server fallback font. The app keeps its dark map and the native sans stack.
+
 Use the existing native sans stack. The old Geist variables did not select the rendered body font. Keep variable compatibility and stop unused font preloads; do not add a new font request.
 Check the bundled font license before changing font assets.
 Retain system fallbacks for scripts outside the supplied subset.
