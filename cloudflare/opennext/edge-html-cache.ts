@@ -145,9 +145,15 @@ export const EDGE_CACHE_HEADER = "x-localley-edge-cache";
 // Push NX3: same name as scripts/cf-defer-scripts.mjs FLIGHT_INLINE_COOKIE (a test keeps them equal). Not imported:
 // the cache-front Worker bundles this file and must not pull in that build script.
 export const FLIGHT_INLINE_COOKIE = "lly_nf";
-const ORIGIN_CACHE_CONTROL = "x-localley-origin-cache-control";
+export const ORIGIN_CACHE_CONTROL = "x-localley-origin-cache-control";
 
 type Handler = (request: Request) => Promise<Response>;
+
+/** The copy for the other locations (shared-pages.ts). `stored` gets the new local entry of a fresh render. */
+interface SharedCopies {
+  stored(request: Request, entry: Response): Promise<void>;
+  gone(request: Request, status: number): Promise<void>;
+}
 
 interface EdgeCache {
   match(request: Request): Promise<Response | undefined>;
@@ -166,7 +172,7 @@ export const PER_VISITOR_COOKIES: Record<string, readonly string[]> = {
   "/sign-up": SESSION_COOKIE_NAMES,
 };
 
-function hasCookie(request: Request, names: readonly string[]): boolean {
+export function hasCookie(request: Request, names: readonly string[]): boolean {
   const header = request.headers.get("cookie");
   if (!header) return false;
   return header.split(";").some((part) => {
@@ -346,7 +352,7 @@ async function serveNotFound(request: Request, version: string, cache: EdgeCache
 // stale request, triggered only by a visitor: no timer, no cron, no self-scheduling. Before this, with little real
 // traffic, most visitors of spot/city/planner pages got the cold render (0.5-2.6 s TTFB) after a 5-60 min expiry.
 export const EDGE_STALE_SECONDS = 86400;
-const STORED_AT = "x-localley-stored-at";
+export const STORED_AT = "x-localley-stored-at";
 
 // The cache front only serves records written by this Worker for the active origin version: HIT inside the TTL, STALE
 // after it (the front then sends the request to this Worker, whose own stale path renders the fresh copy).
@@ -383,6 +389,7 @@ export async function serveWithEdgeCache(
   // Rewrites a fresh spot detail HTML before it is stored and sent (critical CSS); the cached copy keeps the result.
   rewriteSpotHtml?: (response: Response) => Promise<Response>,
   now: () => number = Date.now,
+  shared?: SharedCopies,
 ): Promise<Response> {
   if (version && isUnknownPagePath(request)) return serveNotFound(request, version, cache, waitUntil, handler);
   if (!version || !isEdgeCacheable(request)) return handler(request);
@@ -396,13 +403,13 @@ export async function serveWithEdgeCache(
     if (stale) {
       // The refresh replaces the entry; a page that is gone now (404, error, cookie) drops it, so a removed spot
       // is never served stale for the rest of the window.
-      waitUntil(renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteSpotHtml, now)
-        .then((result) => (result.stored ? undefined : cache.delete?.(key)))
+      waitUntil(renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteSpotHtml, now, shared)
+        .then((result) => (result.stored ? undefined : Promise.all([cache.delete?.(key), shared?.gone(request, result.response.status)])))
         .then(() => undefined, () => undefined));
     }
     return response;
   }
-  const { response } = await renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteSpotHtml, now);
+  const { response } = await renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteSpotHtml, now, shared);
   if (!isPublicHtmlNotFound(response)) return response;
   const url = new URL(request.url);
   if (url.hostname === "www.localley.io" && !url.search && VIRAL_EVENT_PATH.test(url.pathname)
@@ -429,6 +436,7 @@ async function renderAndStore(
   handler: Handler,
   rewriteSpotHtml: ((response: Response) => Promise<Response>) | undefined,
   now: () => number,
+  shared?: SharedCopies,
 ): Promise<{ response: Response; stored: boolean }> {
   const asked = new URL(request.url);
   const url = withoutTracking(asked);
@@ -443,6 +451,7 @@ async function renderAndStore(
   stored.headers.set(ORIGIN_CACHE_CONTROL, fresh.headers.get("cache-control") ?? "");
   stored.headers.set("cache-control", `public, s-maxage=${ttl + EDGE_STALE_SECONDS}`);
   stored.headers.set(STORED_AT, String(now()));
+  if (shared) waitUntil(shared.stored(request, stored.clone()));
   waitUntil(cache.put(key, stored).catch(() => undefined));
   const response = new Response(fresh.body, fresh);
   response.headers.set(EDGE_CACHE_HEADER, "MISS");

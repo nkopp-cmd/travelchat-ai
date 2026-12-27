@@ -1,11 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_TOP_LEVEL_NAMES, EDGE_AUTH_REDIRECTS, EDGE_AUTH_WALL_REDIRECTS, EDGE_CACHE_HEADER, EDGE_STALE_SECONDS, SPOT_OG_REVISION, edgeCacheKey, edgeTtlSeconds, isEdgeCacheable, isUnknownPagePath, serveWithEdgeCache, withoutTracking } from "@/cloudflare/opennext/edge-html-cache";
 import { GENERATED_PREVIEW_PATH } from "@/lib/trips/generated-preview";
 import { PLANNER_RESUME_PATH } from "@/lib/trips/planner-draft";
 import { checkoutSignUpUrl } from "@/lib/pricing-checkout";
 import { authCopy } from "@/lib/auth/auth-copy";
 import cacheFront from "@/cloudflare/opennext/cache-front";
+import { withSplitFlight } from "@/cloudflare/opennext/flight-split";
+import { dropSharedPage, isSharedPageRequest, MAX_AGE_SECONDS, READ_LIMIT_MS, type SharedPagesEnv, WRITE_INTERVAL_SECONDS, writeSharedPage } from "@/cloudflare/opennext/shared-pages";
+import { SESSION_COOKIE_NAMES } from "@/lib/auth/session-cookie";
 
 function memoryCache() {
   const store = new Map<string, Response>();
@@ -920,5 +923,311 @@ describe("public cache front", () => {
     cache.match.mockRejectedValueOnce(new Error("Cache API unavailable"));
     await serveCacheFront(request, { ORIGIN: { fetch }, ORIGIN_VERSION: "v2" }, cache);
     expect(fetch.mock.calls).toEqual([[request], [request]]);
+  });
+});
+
+describe("shared page copies (KV)", () => {
+  const HOUR = 3600_000;
+  const SPOT = "https://www.localley.io/spots/0022dc9c-5f13-41fd-9940-38a190795704";
+  const HUB = "https://www.localley.io/spots/city/osaka";
+  let clock = Date.UTC(2026, 11, 27);
+
+  /** One Cloudflare location. Entries expire by s-maxage, as in the Cache API. */
+  function location() {
+    const store = new Map<string, { response: Response; until: number }>();
+    return {
+      store,
+      match: vi.fn(async (request: Request) => {
+        const entry = store.get(request.url);
+        return entry && clock < entry.until ? entry.response.clone() : undefined;
+      }),
+      put: vi.fn(async (request: Request, response: Response) => {
+        const age = Number(/s-maxage=(\d+)/.exec(response.headers.get("cache-control") ?? "")?.[1]);
+        store.set(request.url, { response: new Response(await response.arrayBuffer(), { headers: response.headers }), until: clock + age * 1000 });
+      }),
+      delete: vi.fn(async (request: Request) => store.delete(request.url)),
+    };
+  }
+
+  /** KV: one store for all locations; a value is gone after its expirationTtl. */
+  function kvStore() {
+    const store = new Map<string, { value: ArrayBuffer; metadata: unknown; until: number }>();
+    const live = (key: string) => { const entry = store.get(key); return entry && clock < entry.until ? entry : undefined; };
+    return {
+      store,
+      get: vi.fn(async (key: string) => live(key)?.value ?? null),
+      getWithMetadata: vi.fn(async (key: string) => ({ value: live(key) ? new Response("x").body : null, metadata: live(key)?.metadata ?? null })),
+      put: vi.fn(async (key: string, value: ArrayBuffer, options: { expirationTtl: number; metadata: unknown }) => {
+        store.set(key, { value, metadata: options.metadata, until: clock + options.expirationTtl * 1000 });
+      }),
+      delete: vi.fn(async (key: string) => { store.delete(key); }),
+    };
+  }
+
+  const environment = (kv = kvStore(), limit = async () => ({ success: true })) =>
+    ({ SHARED_PAGES: "on", SHARED_PAGE_COPIES: kv, SHARED_PAGE_WRITES: { limit: vi.fn(limit) } }) as SharedPagesEnv & { SHARED_PAGE_COPIES: ReturnType<typeof kvStore> };
+
+  const page = (body = "home", headers: Record<string, string> = {}, status = 200) => new Response(`<!DOCTYPE html><html><body>${body}</body></html>`, {
+    status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", vary: "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch", link: "</a.css>; rel=preload", ...headers },
+  });
+  const spotPage = (text: string) => page(`<script>self.__llF;</script>${text}<script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"${text}"])</script>`);
+
+  type Render = (request: Request) => Promise<Response> | Response;
+  /** The app Worker, wired as in worker.ts. */
+  async function app(request: Request, env: SharedPagesEnv, cache: ReturnType<typeof location>, render: Render, version = "v1") {
+    const pending: Promise<unknown>[] = [];
+    const response = await serveWithEdgeCache(request, version, cache, (promise) => pending.push(promise), async (r) => render(r),
+      (fresh) => withSplitFlight(fresh, cache, "https://www.localley.io", 90_000), () => clock,
+      env.SHARED_PAGES === "on" ? {
+        stored: (r, entry) => writeSharedPage(r, entry, version, env, cache, () => clock),
+        gone: (r, status) => dropSharedPage(r, status, version, env),
+      } : undefined);
+    const text = await response.text();
+    while (pending.length) await Promise.all(pending.splice(0));
+    return { response, text };
+  }
+
+  /** A visitor in one location: cache front, and the app behind it. */
+  async function visit(request: Request, env: SharedPagesEnv, cache: ReturnType<typeof location>, render: Render, version = "v1") {
+    vi.stubGlobal("caches", { default: cache });
+    const pending: Promise<unknown>[] = [];
+    const origin = vi.fn(async (r: Request) => { const { response, text } = await app(r, env, cache, render, version); return new Response(text, response); });
+    const response = await cacheFront.fetch(request, { ...env, ORIGIN: { fetch: origin }, ORIGIN_VERSION: version }, { waitUntil: (promise) => { pending.push(promise); } });
+    const text = await response.text();
+    while (pending.length) await Promise.all(pending.splice(0));
+    return { response, text, origin };
+  }
+
+  beforeEach(() => {
+    clock = Date.UTC(2026, 11, 27);
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it("a page rendered in one location answers in another one without the app, with the same bytes, headers and flight file", async () => {
+    const env = environment();
+    const [warsaw, saoPaulo] = [location(), location()];
+    const first = await visit(new Request(SPOT), env, warsaw, () => spotPage("Tea Room"));
+    const second = await visit(new Request(SPOT), env, saoPaulo, () => { throw new Error("no render"); });
+    expect(second.origin).not.toHaveBeenCalled();
+    expect(second.text).toBe(first.text);
+    expect(second.response.headers.get("x-localley-cache-front")).toBe("SHARED");
+    for (const name of ["content-type", "cache-control", "vary", "link"]) expect(second.response.headers.get(name)).toBe(first.response.headers.get(name));
+    expect([...second.response.headers.keys()].filter((name) => /stored-at|origin-cache/.test(name))).toEqual([]);
+    const flight = /self\.__llF="([^"]+)"/.exec(second.text)?.[1];
+    expect(await (await saoPaulo.match(new Request(`https://www.localley.io${flight}`)))?.text()).toContain("Tea Room");
+    // The third visit there needs no KV at all.
+    const third = await visit(new Request(SPOT), env, saoPaulo, () => { throw new Error("no render"); });
+    expect(third.response.headers.get("x-localley-cache-front")).toBe("HIT");
+    expect(env.SHARED_PAGE_COPIES.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("the key holds the build version and the page with its flight file is one value", async () => {
+    const env = environment();
+    await visit(new Request(SPOT), env, location(), () => spotPage("old build"), "v1");
+    expect([...env.SHARED_PAGE_COPIES.store.keys()]).toEqual([`page:1:v1:${new URL(SPOT).pathname}`]);
+    const next = await visit(new Request(SPOT), env, location(), () => spotPage("new build"), "v2");
+    expect(next.origin).toHaveBeenCalledTimes(1);
+    expect(next.text).toContain("new build");
+    expect(env.SHARED_PAGE_COPIES.store.size).toBe(2);
+    // Also a value under a wrong key is refused.
+    const kv = env.SHARED_PAGE_COPIES;
+    kv.store.set(`page:1:v3:${new URL(SPOT).pathname}`, [...kv.store.values()][0]);
+    expect((await visit(new Request(SPOT), env, location(), () => spotPage("third build"), "v3")).text).toContain("third build");
+  });
+
+  it("without its flight file a spot page is not shared", async () => {
+    const env = environment();
+    const cache = location();
+    const entry = page('<script>self.__llF="/_localley/flight/0123456789abcdef0123456789abcdef.js"</script>', { "x-localley-stored-at": String(clock) });
+    await writeSharedPage(new Request(SPOT), entry, "v1", env, cache, () => clock);
+    expect(env.SHARED_PAGE_COPIES.put).not.toHaveBeenCalled();
+  });
+
+  const cookie = (value: string) => new Request(HUB, { headers: { cookie: value } });
+  it.each([
+    ...SESSION_COOKIE_NAMES.map((name): [string, Request] => [`session cookie ${name}`, cookie(`a=1; ${name}=token`)]),
+    ["a query", new Request(`${HUB}?view=map`)],
+    ["a tracking query", new Request(`${HUB}?fbclid=1`)],
+    ["authorization", new Request(HUB, { headers: { authorization: "Bearer x" } })],
+    ["router data", new Request(HUB, { headers: { rsc: "1" } })],
+    ["POST", new Request(HUB, { method: "POST" })],
+    ["another host", new Request(HUB.replace("www.", "next."))],
+    ...["/", "/pricing", "/sign-in", "/sign-up", "/forgot-password", "/itineraries/preview", "/dashboard", "/api/cities", "/spots/city/atlantis", "/spots/not-an-id", "/unknown"]
+      .map((path): [string, Request] => [`path ${path}`, new Request(`https://www.localley.io${path}`)]),
+  ])("never reads or writes a copy for %s", async (_name, request) => {
+    const env = environment();
+    expect(isSharedPageRequest(request)).toBe(false);
+    await visit(new Request(HUB), env, location(), () => page("public"));
+    env.SHARED_PAGE_COPIES.get.mockClear();
+    env.SHARED_PAGE_COPIES.put.mockClear();
+    await visit(request, env, location(), () => page("mine"));
+    expect(env.SHARED_PAGE_COPIES.get).not.toHaveBeenCalled();
+    expect(env.SHARED_PAGE_COPIES.put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Set-Cookie", () => page("x", { "set-cookie": "a=1" })],
+    ["404", () => page("x", {}, 404)],
+    ["500", () => page("x", {}, 500)],
+    ["JSON", () => page("x", { "content-type": "application/json" })],
+    ["Vary: Cookie", () => page("x", { vary: "rsc, Cookie" })],
+    ["Vary: CF-IPCountry (location)", () => page("x", { vary: "CF-IPCountry" })],
+    ["Vary: X-Experiment", () => page("x", { vary: "x-experiment" })],
+    ["cut HTML", () => new Response("<!DOCTYPE html><html><body>half", { headers: { "content-type": "text/html" } })],
+    ["a streamed server error", () => page('<template data-dgst="123456"></template>')],
+    ["the error page", () => page('<div id="__next_error__">')],
+  ])("never shares an answer with %s", async (_name, render) => {
+    const env = environment();
+    await visit(new Request(HUB), env, location(), render);
+    expect(env.SHARED_PAGE_COPIES.put).not.toHaveBeenCalled();
+  });
+
+  it("the source of every shared page reads no cookie, country or experiment", () => {
+    const files = ["spots/page.tsx", "spots/city/[city]/page.tsx", "spots/a-z/[city]/page.tsx", "spots/[id]/page.tsx", "itineraries/new/page.tsx",
+      "trending/page.tsx", "trending/[slug]/page.tsx", "credits/page.tsx", "credits/[city]/page.tsx", "layout.tsx"];
+    for (const file of files) {
+      const source = readFileSync(`app/${file}`, "utf8");
+      expect(source, file).not.toMatch(/\bcookies\(\s*\)|cf-ipcountry|accept-language|request\.cf|experiment/i);
+      // The spot page reads one header: the host name of the preview Worker.
+      const headerReads = [...source.matchAll(/equestHeaders\.get\("([^"]+)"\)/g)].map((match) => match[1]);
+      expect(/\bheaders\(\s*\)/.test(source) ? headerReads : [], file).toEqual(file === "spots/[id]/page.tsx" ? ["host"] : []);
+    }
+  });
+
+  it("a KV error goes on as without KV", async () => {
+    const env = environment();
+    env.SHARED_PAGE_COPIES.get.mockRejectedValue(new Error("KV down"));
+    env.SHARED_PAGE_COPIES.put.mockRejectedValue(new Error("KV down"));
+    const { response, text, origin } = await visit(new Request(HUB), env, location(), () => page("rendered"));
+    expect([response.status, response.headers.get(EDGE_CACHE_HEADER)]).toEqual([200, "MISS"]);
+    expect(text).toContain("rendered");
+    expect(origin).toHaveBeenCalledTimes(1);
+  });
+
+  it("a damaged value goes on as without KV", async () => {
+    const env = environment();
+    env.SHARED_PAGE_COPIES.get.mockResolvedValue(new TextEncoder().encode("not gzip").buffer as ArrayBuffer);
+    expect((await visit(new Request(HUB), env, location(), () => page("rendered"))).text).toContain("rendered");
+  });
+
+  it("a KV read that never answers costs only the time limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const env = environment();
+    env.SHARED_PAGE_COPIES.get.mockReturnValue(new Promise(() => {}));
+    const answer = visit(new Request(HUB), env, location(), () => page("rendered"));
+    let done = false;
+    void answer.then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(READ_LIMIT_MS - 1);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    expect((await answer).text).toContain("rendered");
+    expect(READ_LIMIT_MS).toBeLessThanOrEqual(250);
+  });
+
+  it("a slow or failed KV write does not hold the page back", async () => {
+    const env = environment();
+    env.SHARED_PAGE_COPIES.put.mockReturnValue(new Promise(() => {}));
+    const cache = location();
+    const pending: Promise<unknown>[] = [];
+    const response = await serveWithEdgeCache(new Request(HUB), "v1", cache, (promise) => pending.push(promise), async () => page("rendered"), undefined, () => clock,
+      { stored: (r, entry) => writeSharedPage(r, entry, "v1", env, cache, () => clock), gone: async () => {} });
+    expect(await response.text()).toContain("rendered");
+  });
+
+  /** One visit every 10 minutes for 48 hours in each location; the page expires after 5 minutes, so each visit renders. */
+  async function twoDays(env: ReturnType<typeof environment>, places: ReturnType<typeof location>[]) {
+    let renders = 0;
+    const start = clock;
+    for (; clock < start + 48 * HOUR; clock += 10 * 60_000) for (const place of places) await visit(new Request(HUB), env, place, () => page(`render ${++renders}`));
+    return renders;
+  }
+
+  it("writes one page at most once in 6 hours over all locations", async () => {
+    const env = environment();
+    expect(await twoDays(env, [location(), location(), location()])).toBeGreaterThan(500);
+    expect(WRITE_INTERVAL_SECONDS).toBe(6 * 3600);
+    expect(env.SHARED_PAGE_COPIES.put.mock.calls.length).toBeGreaterThan(4);
+    expect(env.SHARED_PAGE_COPIES.put.mock.calls.length).toBeLessThanOrEqual(8);
+  });
+
+  it("also when every KV write fails: at most once in 6 hours per location", async () => {
+    const env = environment();
+    env.SHARED_PAGE_COPIES.put.mockRejectedValue(new Error("KV down"));
+    await twoDays(env, [location(), location()]);
+    expect(env.SHARED_PAGE_COPIES.put.mock.calls.length).toBeGreaterThan(8);
+    expect(env.SHARED_PAGE_COPIES.put.mock.calls.length).toBeLessThanOrEqual(16);
+  });
+
+  it("does not write when the claim cannot be stored or the minute limit is reached", async () => {
+    const noClaim = environment();
+    const cache = location();
+    const put = cache.put.getMockImplementation()!;
+    cache.put.mockImplementation(async (request, response) => { if (request.url.includes("__shared-claim")) throw new Error("full"); return put(request, response); });
+    await visit(new Request(HUB), noClaim, cache, () => page("a"));
+    expect(noClaim.SHARED_PAGE_COPIES.put).not.toHaveBeenCalled();
+    const busy = environment(kvStore(), async () => ({ success: false }));
+    expect((await visit(new Request(HUB), busy, location(), () => page("a"))).text).toContain("a");
+    expect(busy.SHARED_PAGE_COPIES.put).not.toHaveBeenCalled();
+  });
+
+  it("no location answers with a copy of 24 hours or more, also when later writes fail or KV keeps it too long", async () => {
+    const env = environment();
+    await visit(new Request(SPOT), env, location(), () => spotPage("first"));
+    expect(env.SHARED_PAGE_COPIES.put.mock.calls[0][2].expirationTtl).toBe(MAX_AGE_SECONDS);
+    expect(MAX_AGE_SECONDS).toBe(24 * 3600);
+    env.SHARED_PAGE_COPIES.put.mockRejectedValue(new Error("KV down"));
+    clock += 24 * HOUR - 1000;
+    expect((await visit(new Request(SPOT), env, location(), () => spotPage("second"))).text).toContain("first");
+    clock += 1000;
+    const late = location();
+    expect((await visit(new Request(SPOT), env, late, () => spotPage("second"))).text).toContain("second");
+    // KV forgets to delete: the age in the value still counts.
+    for (const entry of env.SHARED_PAGE_COPIES.store.values()) entry.until = Infinity;
+    expect((await visit(new Request(SPOT), env, location(), () => spotPage("third"))).text).toContain("third");
+  });
+
+  it("an old shared copy answers at once and is renewed by the app; a local copy never lives longer than before", async () => {
+    const env = environment();
+    await visit(new Request(SPOT), env, location(), () => spotPage("first"));
+    clock += 8 * HOUR;
+    const place = location();
+    const stale = await visit(new Request(SPOT), env, place, () => spotPage("second"));
+    expect(stale.text).toContain("first");
+    expect(stale.response.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+    expect(stale.origin).toHaveBeenCalledTimes(1);
+    expect((await visit(new Request(SPOT), env, place, () => spotPage("no"))).text).toContain("second");
+    expect((await visit(new Request(SPOT), env, location(), () => spotPage("no"))).text).toContain("second");
+  });
+
+  it("a removed page leaves KV at the first renewal; a server error keeps the copy", async () => {
+    const env = environment();
+    await visit(new Request(SPOT), env, location(), () => spotPage("first"));
+    clock += 2 * HOUR;
+    await visit(new Request(SPOT), env, location(), () => page("broken", {}, 500));
+    expect(env.SHARED_PAGE_COPIES.store.size).toBe(1);
+    await visit(new Request(SPOT), env, location(), () => page("gone", {}, 404));
+    expect(env.SHARED_PAGE_COPIES.store.size).toBe(0);
+    expect((await visit(new Request(SPOT), env, location(), () => page("gone", {}, 404))).response.status).toBe(404);
+  });
+
+  it.each(["off", undefined, "true"])("SHARED_PAGES=%s: KV is not touched and the pages work as before", async (value) => {
+    const env = { ...environment(), SHARED_PAGES: value };
+    const cache = location();
+    expect((await visit(new Request(HUB), env, cache, () => page("rendered"))).response.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect((await visit(new Request(HUB), env, cache, () => page("no"))).response.headers.get("x-localley-cache-front")).toBe("HIT");
+    for (const call of [env.SHARED_PAGE_COPIES.get, env.SHARED_PAGE_COPIES.getWithMetadata, env.SHARED_PAGE_COPIES.put, env.SHARED_PAGE_COPIES.delete]) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("the app and the cache front have the same switch and the same namespace", () => {
+    const app = readFileSync("wrangler.jsonc", "utf8").split('"production": {')[1];
+    const front = readFileSync("cloudflare/opennext/cache-front.wrangler.jsonc", "utf8");
+    for (const pattern of [/"SHARED_PAGES": "(on|off)"/, /"SHARED_PAGE_COPIES", "id": "([0-9a-f]{32})"/]) {
+      expect(pattern.exec(app)?.[1]).toBeTruthy();
+      expect(pattern.exec(front)?.[1]).toBe(pattern.exec(app)?.[1]);
+    }
   });
 });

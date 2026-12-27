@@ -1,0 +1,169 @@
+/**
+ * Shared page copies in Workers KV (10WH, 2026-12-27).
+ *
+ * The Cache API is per Cloudflare location, so a page that one location already rendered is rendered again in the
+ * next one (0.5-1.4 s of app work far from the database). The app Worker writes a finished public page to KV; the cache
+ * front reads it when its own location has no copy, puts it into the local cache and answers. After that every rule of
+ * edge-html-cache.ts applies as before (TTL, stale copy, refresh).
+ *
+ * Cost guards: a page is written at most once per WRITE_INTERVAL and location (a claim in the local cache, set BEFORE the
+ * write, so a failed write counts too), and not at all while KV holds a copy younger than that; 60 writes a minute and
+ * location (rate limit binding); KV deletes each copy after MAX_AGE. SHARED_PAGES other than "on" switches all of it off.
+ * The account-wide alarm is shared/scripts/cf-usage-watchdog.py (kv_writes).
+ */
+import { SESSION_COOKIE_NAMES } from "../../lib/auth/session-cookie";
+import { FLIGHT_PATH } from "./flight-split";
+import {
+  CREDITS_CITY_PATH, EDGE_STALE_SECONDS, edgeCacheKey, edgeTtlSeconds, hasCookie, isEdgeCacheable, isSpotDetailPath,
+  readEdgeHtml, SPOTS_AZ_PATH, SPOTS_CITY_HUB_PATH, STORED_AT, VIRAL_EVENT_PATH,
+} from "./edge-html-cache";
+import { CANONICAL_HOST } from "./robots-host";
+
+export const WRITE_INTERVAL_SECONDS = 6 * 3600;
+export const MAX_AGE_SECONDS = 24 * 3600;
+export const READ_LIMIT_MS = 250;
+const MAX_BYTES = 1_000_000;
+
+interface PageCache {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+}
+
+export interface SharedKv {
+  get(key: string, type: "arrayBuffer"): Promise<ArrayBuffer | null>;
+  getWithMetadata(key: string, type: "stream"): Promise<{ value: ReadableStream | null; metadata: unknown }>;
+  put(key: string, value: ArrayBuffer, options: { expirationTtl: number; metadata: { at: number } }): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+export interface SharedPagesEnv {
+  SHARED_PAGES?: string;
+  SHARED_PAGE_COPIES?: SharedKv;
+  SHARED_PAGE_WRITES?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+}
+
+/** The page and its flight file in ONE value, so a reader never gets parts of two renders. */
+interface SharedPage {
+  version: string;
+  path: string;
+  storedAt: number;
+  headers: [string, string][];
+  html: string;
+  flight: { path: string; script: string } | null;
+}
+
+// Public catalog pages with the same HTML for everybody. Sign-in pages, APIs and photos are not in it.
+const SHARED_PATHS = new Set(["/spots", "/itineraries/new", "/trending", "/credits"]);
+export const isSharedPagePath = (pathname: string) => SHARED_PATHS.has(pathname) || isSpotDetailPath(pathname)
+  || SPOTS_CITY_HUB_PATH.test(pathname) || SPOTS_AZ_PATH.test(pathname) || VIRAL_EVENT_PATH.test(pathname) || CREDITS_CITY_PATH.test(pathname);
+
+/** A plain, signed-out GET of a known public page on the live host. Any query, also a tracking one, stays out. */
+export function isSharedPageRequest(request: Request): boolean {
+  const url = new URL(request.url);
+  return url.hostname === CANONICAL_HOST && !url.search && isSharedPagePath(url.pathname) && isEdgeCacheable(request)
+    && !request.headers.has("authorization") && !hasCookie(request, SESSION_COOKIE_NAMES);
+}
+
+// Next.js names its router headers in Vary. Any other name means that the page depends on the visitor.
+const PLAIN_VARY = /^(?:rsc|next-router-[a-z-]+|next-url|accept-encoding)$/;
+// A server error inside a streamed page still answers 200; Next.js marks the place. The bailout mark is a normal client part.
+const ERROR_MARK = /id="__next_error__"|data-dgst="(?!BAILOUT_TO_CLIENT_SIDE_RENDERING")/;
+const FLIGHT_NAME = /<script>self\.__llF="([^"]+)"<\/script>/;
+
+function isPlainAnswer(response: Response): boolean {
+  return response.status === 200 && !response.headers.has("set-cookie")
+    && (response.headers.get("content-type") ?? "").startsWith("text/html")
+    && (response.headers.get("vary") ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean).every((name) => PLAIN_VARY.test(name));
+}
+const isCompleteHtml = (html: string) => /^\s*<!doctype html/i.test(html) && html.trimEnd().endsWith("</html>") && !ERROR_MARK.test(html);
+
+// The build version is part of the key: a release or a rollback never reads the copies of another build.
+const kvKey = (version: string, pathname: string) => `page:1:${version}:${pathname}`;
+const claimKey = (key: string) => new Request(`https://${CANONICAL_HOST}/__shared-claim?key=${encodeURIComponent(key)}`);
+
+const gzip = (text: string) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+const gunzip = (bytes: ArrayBuffer) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+
+const isOn = (env: SharedPagesEnv) => env.SHARED_PAGES === "on";
+
+/** `stored` is the local cache entry of a fresh render (after critical CSS and the flight split). Never throws. */
+export async function writeSharedPage(request: Request, stored: Response, version: string, env: SharedPagesEnv, cache: PageCache, now: () => number = Date.now): Promise<void> {
+  const kv = env.SHARED_PAGE_COPIES;
+  try {
+    if (!isOn(env) || !kv || !env.SHARED_PAGE_WRITES || !isSharedPageRequest(request) || !isPlainAnswer(stored)) return void await stored.body?.cancel();
+    const { origin, pathname } = new URL(request.url);
+    const key = kvKey(version, pathname);
+    const claim = await cache.match(claimKey(key));
+    if (claim && now() - Number(claim.headers.get(STORED_AT)) < WRITE_INTERVAL_SECONDS * 1000) return void await stored.body?.cancel();
+    const headers = [...stored.headers].filter(([name]) => name !== "content-length" && name !== "content-encoding");
+    const html = await stored.text();
+    if (!isCompleteHtml(html)) return;
+    const flightPath = FLIGHT_NAME.exec(html)?.[1];
+    const script = flightPath ? await (await cache.match(new Request(`${origin}${flightPath}`)))?.text() : undefined;
+    if (flightPath && !script) return;
+    const page: SharedPage = { version, path: pathname, storedAt: Number(stored.headers.get(STORED_AT)), headers, html, flight: flightPath && script ? { path: flightPath, script } : null };
+    const value = await gzip(JSON.stringify(page));
+    if (value.byteLength > MAX_BYTES || !(await env.SHARED_PAGE_WRITES.limit({ key: "write" })).success) return;
+    // The claim comes first: a KV read or write that fails now is not tried again here for the whole interval.
+    await cache.put(claimKey(key), new Response("claimed", { headers: { "cache-control": `public, s-maxage=${WRITE_INTERVAL_SECONDS}`, [STORED_AT]: String(now()) } }));
+    const current = await kv.getWithMetadata(key, "stream");
+    await current.value?.cancel();
+    if (current.value && now() - Number((current.metadata as { at?: number } | null)?.at) < WRITE_INTERVAL_SECONDS * 1000) return;
+    await kv.put(key, value, { expirationTtl: MAX_AGE_SECONDS, metadata: { at: page.storedAt } });
+  } catch (error) {
+    console.warn("[shared-pages] copy not written:", error instanceof Error ? error.message : error);
+  }
+}
+
+/** The page is gone (404, redirect): other locations must not get its copy any more. A server error keeps the copy. Never throws. */
+export async function dropSharedPage(request: Request, status: number, version: string, env: SharedPagesEnv): Promise<void> {
+  if (!isOn(env) || !env.SHARED_PAGE_COPIES || status >= 500 || !isSharedPageRequest(request)) return;
+  await env.SHARED_PAGE_COPIES.delete(kvKey(version, new URL(request.url).pathname)).catch(() => undefined);
+}
+
+function parsePage(text: string, version: string, path: string, now: number): SharedPage | null {
+  const page = JSON.parse(text) as SharedPage;
+  if (page.version !== version || page.path !== path || !isCompleteHtml(page.html)) return null;
+  if (!(page.storedAt > 0) || now - page.storedAt >= MAX_AGE_SECONDS * 1000) return null;
+  if ((FLIGHT_NAME.exec(page.html)?.[1] ?? null) !== (page.flight?.path ?? null) || (page.flight && !FLIGHT_PATH.test(page.flight.path))) return null;
+  return page;
+}
+
+async function load(request: Request, version: string, kv: SharedKv, cache: PageCache, now: () => number) {
+  const url = new URL(request.url);
+  const bytes = await kv.get(kvKey(version, url.pathname), "arrayBuffer");
+  const page = bytes && parsePage(await gunzip(bytes), version, url.pathname, now());
+  if (!page) return null;
+  const lifetime = (edgeTtlSeconds(url.pathname) ?? 0) + EDGE_STALE_SECONDS;
+  // The flight file first, and for an hour longer than the page: the browser asks for it after the HTML.
+  if (page.flight) await cache.put(new Request(`${url.origin}${page.flight.path}`), new Response(page.flight.script, {
+    headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": `public, s-maxage=${lifetime + 3600}` },
+  }));
+  const headers = new Headers(page.headers);
+  headers.set("cache-control", `public, s-maxage=${Math.max(60, lifetime - Math.floor((now() - page.storedAt) / 1000))}`);
+  const entry = new Response(page.html, { headers });
+  // The same reader as for a local copy: same checks, same headers, HIT or STALE by the age of the render.
+  const response = await readEdgeHtml(request, version, { match: async () => entry.clone() }, now);
+  return response && { response, stored: () => cache.put(edgeCacheKey(request, version), entry) };
+}
+
+export interface SharedHit {
+  response: Response;
+  /** Resolves when this location holds its own copy (or could not store it). */
+  stored: Promise<void>;
+}
+
+/** The shared copy, or null on no copy, an error, or no answer within READ_LIMIT_MS: the caller goes on as without KV. */
+export async function readSharedPage(request: Request, version: string, env: SharedPagesEnv, cache: PageCache, now: () => number = Date.now): Promise<SharedHit | null> {
+  const kv = env.SHARED_PAGE_COPIES;
+  if (!isOn(env) || !kv || !isSharedPageRequest(request)) return null;
+  const started = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let outcome = "slow";
+  const limit = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), READ_LIMIT_MS); });
+  const read = load(request, version, kv, cache, now).then((found) => { outcome = found ? "hit" : "none"; return found; }, () => { outcome = "error"; return null; });
+  const found = await Promise.race([read, limit]);
+  clearTimeout(timer);
+  console.log(JSON.stringify({ shared: found ? "hit" : outcome, ms: Date.now() - started, colo: (request as { cf?: { colo?: string } }).cf?.colo }));
+  return found && { response: found.response, stored: found.stored().catch(() => undefined) };
+}

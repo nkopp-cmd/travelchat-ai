@@ -218,6 +218,18 @@
    "type": "secret_text"
   },
   {
+   "name": "SHARED_PAGES",
+   "type": "plain_text"
+  },
+  {
+   "name": "SHARED_PAGE_COPIES",
+   "type": "kv_namespace"
+  },
+  {
+   "name": "SHARED_PAGE_WRITES",
+   "type": "ratelimit"
+  },
+  {
    "name": "SPOT_ROOM",
    "type": "durable_object_namespace"
   },
@@ -282,6 +294,14 @@
   {
    "name": "ORIGIN_VERSION",
    "type": "plain_text"
+  },
+  {
+   "name": "SHARED_PAGES",
+   "type": "plain_text"
+  },
+  {
+   "name": "SHARED_PAGE_COPIES",
+   "type": "kv_namespace"
   }
  ]
 }

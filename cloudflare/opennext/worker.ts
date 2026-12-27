@@ -17,6 +17,7 @@ import { EDGE_STALE_SECONDS, edgeTtlSeconds, serveWithEdgeCache } from "./edge-h
 import { serveFlight, withSplitFlight } from "./flight-split";
 import { loadCriticalCss, withCriticalCss } from "./critical-css";
 import { withHostRobots } from "./robots-host";
+import { dropSharedPage, type SharedPagesEnv, writeSharedPage } from "./shared-pages";
 import { signedOutRedirect } from "./signed-out-redirect";
 import { versionResponse } from "./version-route";
 import { spotRoomSocket, type SpotRoomEnv } from "./spot-room-route";
@@ -26,7 +27,7 @@ interface WorkerExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
 }
 
-interface FetchEnv extends SpotRoomEnv {
+interface FetchEnv extends SpotRoomEnv, SharedPagesEnv {
   CF_VERSION_METADATA?: { id: string };
   BUILD_SHA?: string;
   ASSETS?: { fetch(request: Request): Promise<Response> };
@@ -46,14 +47,20 @@ const worker = {
     const cache = (caches as unknown as { default: Cache }).default;
     const flight = await serveFlight(request, cache);
     if (flight) return flight;
+    const versionId = env.CF_VERSION_METADATA?.id;
     return withHostRobots(request, await serveWithEdgeCache(
       request,
-      env.CF_VERSION_METADATA?.id,
+      versionId,
       cache,
       (promise) => ctx.waitUntil(promise),
       (forwarded) => handler.fetch(forwarded, env, ctx),
       async (response) => withSplitFlight(await withCriticalCss(response, await loadCriticalCss(env.ASSETS)), cache,
         new URL(request.url).origin, SPOT_FLIGHT_LIFETIME_SECONDS),
+      Date.now,
+      versionId && env.SHARED_PAGES === "on" ? {
+        stored: (page, entry) => writeSharedPage(page, entry, versionId, env, cache),
+        gone: (page, status) => dropSharedPage(page, status, versionId, env),
+      } : undefined,
     ));
   },
   async scheduled(controller: ScheduledController, env: ScheduledEnv, ctx: WorkerExecutionContext) {
