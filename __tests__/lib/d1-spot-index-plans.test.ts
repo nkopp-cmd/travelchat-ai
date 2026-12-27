@@ -20,7 +20,7 @@ vi.mock("@/lib/app-data/backend", () => ({
     }),
   }),
 }));
-import { d1RelatedSpotSources } from "@/lib/spots/d1-queries";
+import { d1CityRelatedCandidates, d1FilteredSpotKeys, d1RelatedSpotSources } from "@/lib/spots/d1-queries";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const plan = (sql: string, params: unknown[]) =>
@@ -54,5 +54,19 @@ describe("D1 spot query plans", () => {
     expect(detail.some((line) => /USING INDEX spots_related_order/.test(line))).toBe(true);
     expect(detail.some((line) => /^SCAN s\b/.test(line))).toBe(false);
     expect(detail.some((line) => /TEMP B-TREE/.test(line))).toBe(false);
+  });
+
+  // Each name pattern parses the name JSON again. Behind the city test they run for one city, not for every spot.
+  it("tests city, category and score before the name patterns", async () => {
+    await d1FilteredSpotKeys({ city: "seoul", category: "Market", score: 4, sortBy: "score", search: null, page: 1, limit: 24 });
+    const list = sent.at(-1)!.sql;
+    await d1CityRelatedCandidates("Seoul", 3, 24);
+    const related = sent.at(-1)!.sql;
+    const order = (sql: string, tests: string[]) => tests.map((test) => sql.indexOf(test, sql.indexOf("WHERE s.")));
+    for (const at of [order(list, ["s.city = ?", "s.category = ?", "s.localley_score >= ?", "NOT ("]),
+      order(related, ["s.localley_score >= ?", "s.address LIKE ?", "NOT ("])]) {
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    }
   });
 });

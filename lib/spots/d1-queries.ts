@@ -40,10 +40,16 @@ function parseJson(value: unknown): unknown {
   }
 }
 
-function visibilityWhere(): { sql: string[]; params: (string | number)[] } {
+type Where = { sql: string[]; params: (string | number)[] };
+
+/**
+ * `first` holds the cheap tests (city, category, score). SQLite tests in this order, so they must stand before the
+ * name patterns: each pattern parses the name JSON again (Seoul list on D1 2026-12-26: 64 ms after, 19 ms before).
+ */
+function visibilityWhere(first: Where = { sql: [], params: [] }): Where {
   return {
-    sql: ["s.visible = 1", ...PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS.map(() => `NOT (${NAME_EN} LIKE ?)`)],
-    params: [...PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS],
+    sql: ["s.visible = 1", ...first.sql, ...PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS.map(() => `NOT (${NAME_EN} LIKE ?)`)],
+    params: [...first.params, ...PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS],
   };
 }
 
@@ -54,22 +60,23 @@ function orderBy(sortBy: SpotsFilterState["sortBy"]): string {
 
 /** Ordered key rows for one filter state (the Supabase list query without pagination). */
 export async function d1FilteredSpotKeys(filters: SpotsFilterState): Promise<D1SpotKeyRow[]> {
-  const where = visibilityWhere();
+  const first: Where = { sql: [], params: [] };
   const city = filters.city ? getCityBySlug(filters.city) : undefined;
   if (city) {
     // The `city` column holds the canonical lib/cities.ts name; the address only names the city in some rows
     // (local scripts, district-only addresses). Rows without a city keep the old address match.
-    where.sql.push("(s.city = ? OR (s.city IS NULL AND s.address LIKE ?))");
-    where.params.push(city.name, `%${city.name}%`);
+    first.sql.push("(s.city = ? OR (s.city IS NULL AND s.address LIKE ?))");
+    first.params.push(city.name, `%${city.name}%`);
   }
   if (filters.category) {
-    where.sql.push("s.category = ?");
-    where.params.push(filters.category);
+    first.sql.push("s.category = ?");
+    first.params.push(filters.category);
   }
   if (filters.score) {
-    where.sql.push("s.localley_score >= ?");
-    where.params.push(filters.score);
+    first.sql.push("s.localley_score >= ?");
+    first.params.push(filters.score);
   }
+  const where = visibilityWhere(first);
   if (filters.search) {
     const term = `%${filters.search.replace(/[\\%_]/g, "\\$&")}%`;
     where.sql.push(`(${NAME_EN} LIKE ? ESCAPE '\\' OR ${DESCRIPTION_EN} LIKE ? ESCAPE '\\' OR s.address LIKE ? ESCAPE '\\')`);
@@ -249,15 +256,15 @@ const cityRelatedCandidates = isolateMemo(unstable_cache(d1CityRelatedCandidates
 
 /** Top related candidates in one city, in RELATED_ORDER; the caller removes the current spot. */
 export async function d1CityRelatedCandidates(city: string, minimumScore: number, limit: number): Promise<RawSpot[]> {
-  const where = visibilityWhere();
-  // Related spots filter on the source photos, not the import verdict, exactly like the Supabase query.
-  where.sql[0] = "json_array_length(l.payload, '$.photos') > 0";
+  const where = visibilityWhere({ sql: ["s.localley_score >= ?", "s.address LIKE ?", "json_array_length(l.payload, '$.photos') > 0"],
+    params: [minimumScore, `%${city}%`] });
+  where.sql.shift(); // Related spots filter on the source photos, not the import verdict, exactly like the Supabase query.
   const { results } = await appDataDb().prepare(`SELECT l.payload,
       (SELECT json_array(json_object('k', ph.r2_key, 's', ph.source, 'l', ph.licence, 'a', ph.author, 'u', ph.source_url)) FROM spot_photos ph WHERE ph.spot_id = s.id ORDER BY ph.position LIMIT 1) AS own_photo_json
     FROM spots s JOIN legacy_spot_source l ON l.spotId = s.id
-    WHERE ${where.sql.join(" AND ")} AND s.address LIKE ? AND s.localley_score >= ?
+    WHERE ${where.sql.join(" AND ")}
     ORDER BY ${RELATED_ORDER} LIMIT ?`)
-    .bind(...where.params, `%${city}%`, minimumScore, limit).all<{ payload: string; own_photo_json: string | null }>();
+    .bind(...where.params, limit).all<{ payload: string; own_photo_json: string | null }>();
   return results.map((row) => ({ ...(JSON.parse(row.payload) as RawSpot), ...ownPhotoFields(row.own_photo_json) }));
 }
 
