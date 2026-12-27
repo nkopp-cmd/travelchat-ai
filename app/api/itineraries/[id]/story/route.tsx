@@ -186,7 +186,6 @@ function CoverSlide({ title, city, days, backgroundImage }: { title: string; cit
                 display: "flex",
                 flexDirection: "column",
                 position: "relative",
-                overflow: "hidden",
             }}
         >
             {/* Background image layer - always show, use gradient as fallback */}
@@ -373,7 +372,6 @@ function DaySlide({ dayPlan, dayNumber, backgroundImage, isPaidUser }: { dayPlan
                 display: "flex",
                 flexDirection: "column",
                 position: "relative",
-                overflow: "hidden",
             }}
         >
             {/* Background image layer */}
@@ -583,7 +581,6 @@ function SummarySlide({ title, city, highlights, backgroundImage, isPaidUser }: 
                 display: "flex",
                 flexDirection: "column",
                 position: "relative",
-                overflow: "hidden",
             }}
         >
             {/* Background image layer - always show full size */}

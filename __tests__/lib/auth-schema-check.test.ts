@@ -4,9 +4,8 @@ import { schemaCheckFor } from "@better-auth/core/db/internal";
 import { createAuthTestDatabase } from "../helpers/d1-sqlite";
 import { createAuth } from "@/lib/auth/config";
 
-// Better Auth >= 1.7.14 compares its expected schema with the database on the
-// first adapter call and fails every auth request on a mismatch. The auth D1
-// migrations must stay in step with the Better Auth config.
+// The auth D1 migrations must stay in step with the Better Auth config. The Worker does not compare them at run
+// time (validateSchema: false in lib/auth/config.ts), so this test is the only place that catches a mismatch.
 function authFor(db: ReturnType<typeof createAuthTestDatabase>) {
   return createAuth({
     database: db as never,

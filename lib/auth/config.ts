@@ -133,6 +133,10 @@ export function createAuth(input: CreateAuthInput) {
       },
     },
     advanced: {
+      // Better Auth compared the tables with its config on the first auth call of every Worker isolate: 3 D1 trips in a
+      // row (about 0.3 s) before the request went on. The tables change only with migrations/auth, so CI runs the same
+      // comparison instead (__tests__/lib/auth-schema-check.test.ts).
+      database: { validateSchema: false },
       useSecureCookies: !input.insecureCookies,
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] },
     },

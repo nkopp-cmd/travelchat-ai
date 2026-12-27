@@ -16,6 +16,7 @@ import { cache } from "react";
 import { headers as nextHeaders } from "next/headers";
 import { NextResponse } from "next/server";
 import { createAuth, type AuthUserRecord, type LocalleyAuth } from "./config";
+import { getSessionCookieValue } from "./session-cookie";
 import { createMailSender, type AuthEmailBinding, type OutboxDatabase } from "./mail";
 import { syncAppUserCreated, syncAppUserUpdated } from "./user-sync";
 
@@ -104,6 +105,8 @@ async function lookupSession(requestHeaders?: Headers): Promise<AuthSession | nu
   // Outside the try: headers() throws Next's dynamic-rendering signal during a static
   // build, which must propagate (same as Clerk's auth()) so the page renders per request.
   const hdrs = requestHeaders ?? (await nextHeaders());
+  // Without the session cookie the answer is always null: a signed-out visitor starts no Better Auth and no D1 call.
+  if (!getSessionCookieValue(hdrs)) return null;
   try {
     return (await getAuth().api.getSession({ headers: hdrs })) ?? null;
   } catch (error) {

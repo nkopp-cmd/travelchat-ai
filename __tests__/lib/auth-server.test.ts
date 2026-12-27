@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHmac } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthTestDatabase, type D1Sqlite } from "../helpers/d1-sqlite";
 
@@ -76,6 +77,49 @@ describe("server auth adapter", () => {
     expect(await gate.response?.json()).toEqual({ error: "Unauthorized" });
   });
 
+  // Counts waits for D1, not statements: a batch is one network trip, and calls in one Promise.all share one.
+  function countTrips() {
+    let trips = 0, open = 0;
+    const trip = async <T,>(run: () => Promise<T>) => {
+      if (open++ === 0) trips++;
+      try { await new Promise((resolve) => setTimeout(resolve, 5)); return await run(); } finally { open--; }
+    };
+    const wrap = (statement: ReturnType<D1Sqlite["prepare"]>): object => ({
+      statement, bind: (...params: unknown[]) => wrap(statement.bind(...params)),
+      all: () => trip(() => statement.all()), run: () => trip(() => statement.run()), first: () => trip(() => statement.first()),
+    });
+    setDatabase({
+      prepare: (sql: string) => wrap(db.prepare(sql)), exec: (sql: string) => db.exec(sql),
+      batch: (list: Array<{ statement: ReturnType<D1Sqlite["prepare"]> }>) => trip(() => db.batch(list.map(({ statement }) => statement))),
+    } as never);
+    return () => trips;
+  }
+
+  it("asks D1 nothing for a signed-out visitor, and only for the session with a cookie", async () => {
+    const signedOut = countTrips();
+    expect((await auth()).userId).toBeNull();
+    expect((await auth(withCookie("theme=dark; ll_account=1; better-auth.session_data=x"))).userId).toBeNull();
+    expect(signedOut()).toBe(0);
+
+    setDatabase(db);
+    const email = "trips@preview.localley.test";
+    await call("/sign-up/email", { body: { email, password: "correct-horse-1", name: "Trip Count" } });
+    const landed = await getAuth().handler(new Request(outbox(email).find((m) => m.kind === "verify-email")!.url, { redirect: "manual" }));
+    const tokenOnly = cookiesFrom(landed).split("; ").filter((c) => c.startsWith("better-auth.session_token=")).join("; ");
+    const signedIn = countTrips(); // A new binding is a new isolate: nothing is warm.
+    expect((await auth(withCookie(tokenOnly))).userId).toMatch(/.+/);
+    expect(signedIn()).toBeLessThanOrEqual(2);
+    // A forged cookie still gets no session.
+    expect((await auth(withCookie("better-auth.session_token=stolen.AAAA"))).userId).toBeNull();
+  });
+
+  it("fails closed when a table is missing, without the start-up comparison", async () => {
+    const cookie = withCookie("better-auth.session_token=x.y");
+    db.sqlite.exec('DROP TABLE "session"');
+    expect((await auth(cookie)).userId).toBeNull();
+    expect((await call("/sign-in/email", { body: { email: "a@preview.localley.test", password: "correct-horse-1" } })).ok).toBe(false);
+  });
+
   it("fails closed when the AUTH_DB binding is missing", async () => {
     setDatabase(undefined);
     expect(await getSession(withCookie("better-auth.session_token=x.y"))).toBeNull();
@@ -140,6 +184,56 @@ describe("server auth adapter", () => {
 
   it("rejects a forged session cookie", async () => {
     expect((await auth(withCookie("better-auth.session_token=forged.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))).userId).toBeNull();
+  });
+});
+
+// getSession() answers "signed out" without asking Better Auth only when there is no session cookie. Every other cookie,
+// good or bad, must still be judged by Better Auth: these cases compare both answers.
+describe.each([
+  ["production (https)", "https://www.localley.io", "__Secure-better-auth.session_token"],
+  ["local (http)", BASE, "better-auth.session_token"],
+])("the no-cookie shortcut never signs a visitor out: %s", (_name, base, cookieName) => {
+  const DAY = 86_400_000;
+  const signed = (token: string, secret = process.env.BETTER_AUTH_SECRET!) =>
+    encodeURIComponent(`${token}.${createHmac("sha256", secret).update(token).digest("base64")}`);
+
+  beforeEach(() => {
+    process.env.BETTER_AUTH_URL = base;
+    const now = new Date().toISOString();
+    db.sqlite.prepare('insert into "user" (id, name, email, emailVerified, createdAt, updatedAt) values (?, ?, ?, 1, ?, ?)')
+      .run("user-1", "Ada", "ada@preview.localley.test", now, now);
+    const add = db.sqlite.prepare('insert into "session" (id, token, userId, expiresAt, createdAt, updatedAt) values (?, ?, ?, ?, ?, ?)');
+    add.run("s-live", "live-token", "user-1", new Date(Date.now() + 30 * DAY).toISOString(), now, now);
+    add.run("s-renew", "renew-token", "user-1", new Date(Date.now() + 2 * DAY).toISOString(), now, now);
+    add.run("s-old", "old-token", "user-1", new Date(Date.now() - DAY).toISOString(), now, now);
+  });
+
+  it.each<[string, (name: string) => string | null, string | null, boolean]>([
+    // name, cookie header, user, Better Auth is asked
+    ["valid", (n) => `${n}=${signed("live-token")}`, "user-1", true],
+    ["valid between other cookies", (n) => `theme=dark; flag; ${n}=${signed("live-token")} ;ll_account=1`, "user-1", true],
+    ["valid without a space after the semicolon", (n) => `theme=dark;${n}=${signed("live-token")}`, "user-1", true],
+    ["valid with a broken session snapshot", (n) => `${n}=${signed("live-token")}; ${n.replace("session_token", "session_data")}=junk`, "user-1", true],
+    ["valid and due for renewal", (n) => `${n}=${signed("renew-token")}`, "user-1", true],
+    ["expired", (n) => `${n}=${signed("old-token")}`, null, true],
+    ["signed, but the session was deleted", (n) => `${n}=${signed("gone-token")}`, null, true],
+    ["signed with another secret", (n) => `${n}=${signed("live-token", "another-secret-another-secret-1234")}`, null, true],
+    ["cut off", (n) => `${n}=${signed("live-token").slice(0, 30)}`, null, true],
+    ["bad encoding", (n) => `${n}=%E0%A4%A`, null, true],
+    ["empty", (n) => `${n}=`, null, false],
+    ["only other cookies", () => "theme=dark; ll_account=1", null, false],
+    ["no cookie header", () => null, null, false],
+  ])("%s", async (_case, cookie, userId, asked) => {
+    const value = cookie(cookieName);
+    const headers = new Headers({ host: new URL(base).host, ...(value === null ? {} : { cookie: value }) });
+    const direct = await getAuth().api.getSession({ headers });
+    expect(direct?.user.id ?? null).toBe(userId);
+
+    const better = vi.spyOn(getAuth().api, "getSession");
+    try {
+      expect((await auth(headers)).userId).toBe(userId);
+      expect(better).toHaveBeenCalledTimes(asked ? 1 : 0);
+    } finally { better.mockRestore(); }
   });
 });
 

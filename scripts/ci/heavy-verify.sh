@@ -306,6 +306,7 @@ VITEST_FILES=(
   __tests__/api/itinerary-spot-pool.test.ts
   __tests__/api/story-background-cache-candidate.test.ts
   __tests__/components/story-generation-options.test.tsx
+  __tests__/components/story-dialog-slides.test.tsx
   __tests__/lib/geocoding.test.ts
   __tests__/lib/social-spot-submissions.test.ts
   __tests__/cloudflare-cron-routes.test.ts
@@ -368,6 +369,7 @@ VITEST_FILES=(
   __tests__/lib/image-library.test.ts
   __tests__/lib/image-library-build.test.ts
   __tests__/api/story-render-access.test.tsx
+  __tests__/api/story-render-pixels.test.tsx
   __tests__/lib/story-emoji.test.ts
   __tests__/api/story-slides-r2.test.ts
   __tests__/lib/glm-json-request.test.ts
@@ -597,6 +599,9 @@ VITEST_FILES=(
 )
 
 ESLINT_FILES=(
+  components/itineraries/story-dialog.tsx
+  lib/story-slide-loader.ts
+  __tests__/components/story-dialog-slides.test.tsx
   lib/spots/clinic-register.mjs
   scripts/beauty/clinic-register-kr.mjs
   scripts/backfill-local-names.mjs
@@ -1043,6 +1048,9 @@ ESLINT_FILES=(
   __tests__/api/story-background-cache-candidate.test.ts
   "app/api/itineraries/[id]/story/route.tsx"
   __tests__/api/story-render-access.test.tsx
+  __tests__/helpers/edge-og.ts
+  __tests__/helpers/story-cases.ts
+  __tests__/api/story-render-pixels.test.tsx
   __tests__/lib/story-emoji.test.ts
   app/api/itineraries/generate/diagnostics.ts
   app/api/itineraries/generate/provider-fallback.ts
