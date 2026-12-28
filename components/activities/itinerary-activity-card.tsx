@@ -81,38 +81,11 @@ function formatActivityType(type: string) {
     .join(" ");
 }
 
-function getMapConfidenceCopy({
-  hasExactStoredAddress,
-  hasMatchedPlace,
-}: {
-  hasExactStoredAddress: boolean;
-  hasMatchedPlace: boolean;
-}) {
-  if (hasExactStoredAddress) {
-    return {
-      label: "Exact pin",
-      className: " bg-[rgb(var(--ll-success)/0.12)] text-foreground",
-      helper: "Directions open the saved street address.",
-      buttonLabel: "Open pin",
-    };
-  }
-
-  if (hasMatchedPlace) {
-    return {
-      label: "Verified pin",
-      className: " bg-[rgb(var(--ll-success)/0.12)] text-foreground",
-      helper: "Matched with place data for a more exact map result.",
-      buttonLabel: "Open pin",
-    };
-  }
-
-  return {
-    label: "Confirm pin",
-    className: " bg-[rgb(var(--ll-warning)/0.14)] text-foreground",
-    helper: "Only an area or name is available. Choose the correct map result before routing.",
-    buttonLabel: "Confirm map",
-  };
-}
+/** Travellers get a hint only when the place is not sure; a known place needs no label. */
+const CHECK_PLACE = {
+  label: "Check the place",
+  helper: "We know the area only. Check the place on the map before you go.",
+};
 
 export function ItineraryActivityCard({
   activity,
@@ -188,10 +161,7 @@ export function ItineraryActivityCard({
       city,
     );
   const hasMatchedPlace = Boolean(placeData.placeId || matchedAddress);
-  const mapConfidence = getMapConfidenceCopy({
-    hasExactStoredAddress,
-    hasMatchedPlace,
-  });
+  const placeKnown = hasExactStoredAddress || hasMatchedPlace;
 
   return (
     <div
@@ -289,22 +259,21 @@ export function ItineraryActivityCard({
                       {activity.category}
                     </Badge>
                   )}
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "h-5 rounded-full px-1.5 text-xs sm:px-2",
-                      mapConfidence.className,
-                    )}
-                  >
-                    {mapConfidence.label}
-                  </Badge>
+                  {!placeKnown && (
+                    <Badge
+                      variant="outline"
+                      className="h-5 rounded-full bg-[rgb(var(--ll-warning)/0.14)] px-1.5 text-xs text-foreground sm:px-2"
+                    >
+                      {CHECK_PLACE.label}
+                    </Badge>
+                  )}
                 </div>
                 <div className="grid min-w-0 gap-1">
                   <div className="flex min-w-0 items-start gap-1 text-xs text-muted-foreground sm:text-sm">
                     <MapPin
                       className={cn(
                         "mt-0.5 h-3.5 w-3.5 flex-shrink-0",
-                        hasExactStoredAddress || hasMatchedPlace
+                        placeKnown
                           ? "text-[rgb(var(--ll-success))]"
                           : "text-primary",
                       )}
@@ -325,9 +294,11 @@ export function ItineraryActivityCard({
                     </span>
                   )}
                 </div>
-                <p className="text-xs leading-4 text-foreground sm:text-xs">
-                  {mapConfidence.helper}
-                </p>
+                {!placeKnown && (
+                  <p className="text-xs leading-4 text-foreground">
+                    {CHECK_PLACE.helper}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-1.5 text-xs">
                 {activity.type && (
@@ -377,7 +348,7 @@ export function ItineraryActivityCard({
                   aria-label={`Open map location for ${activity.name}`}
                 >
                   <Navigation className="h-3.5 w-3.5" />
-                  {mapConfidence.buttonLabel}
+                  {placeKnown ? "Open map" : "Check on map"}
                   <ExternalLink className="h-3 w-3" />
                 </Button>
               )}

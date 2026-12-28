@@ -36,9 +36,7 @@ describe("DayRouteSection", () => {
       />,
     );
 
-    expect(screen.getByText("Exact route")).toBeTruthy();
-    expect(screen.getByText("All route stops include exact addresses.")).toBeTruthy();
-    expect(screen.getByText("2 exact pins")).toBeTruthy();
+    expect(screen.queryByText(/exact|\bpins?\b|on the map before you go/i)).toBeNull();
     expect(screen.getByLabelText("Route order preview")).toBeTruthy();
     expect(screen.getByRole("link", { name: /view route/i })).toBeTruthy();
   });
@@ -64,10 +62,7 @@ describe("DayRouteSection", () => {
       />,
     );
 
-    expect(screen.getByText("Review route")).toBeTruthy();
-    expect(screen.getByText("2 of 3 stops need map confirmation.")).toBeTruthy();
-    expect(screen.getByText("1 exact pin")).toBeTruthy();
-    expect(screen.getByText("2 to confirm")).toBeTruthy();
+    expect(screen.getByText("Check 2 of 3 places on the map before you go.")).toBeTruthy();
   });
 
   it("labels Korean map actions as search when Kakao opens the first stop", () => {
@@ -88,10 +83,7 @@ describe("DayRouteSection", () => {
       />,
     );
 
-    expect(screen.getByText("Search-first route")).toBeTruthy();
-    expect(
-      screen.getByText("Stops rely on names or area-level addresses. Confirm pins before routing."),
-    ).toBeTruthy();
+    expect(screen.getByText("Check the places on the map before you go.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /kakao search/i })).toBeTruthy();
   });
 
@@ -108,7 +100,7 @@ describe("DayRouteSection", () => {
       />,
     );
 
-    expect(screen.getByText("No route yet")).toBeTruthy();
+    expect(screen.queryByText(/to see a route/i)).toBeNull();
     expect(screen.getByText("No stops are scheduled for this day yet.")).toBeTruthy();
   });
 
