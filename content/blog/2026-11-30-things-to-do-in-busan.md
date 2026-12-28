@@ -108,7 +108,7 @@ Go to Gwangalli Beach for the lit Gwangan Bridge and the beachfront bars, and co
 
 ### Busan or Seoul: which should I visit?
 
-Visit both if you can. Seoul has the palaces, the museums and more neighbourhoods; Busan has the beaches, the seafood and a slower pace. The KTX from Seoul Station to Busan takes about 2.5 hours, so you can add Busan to a Seoul trip for two or three days.
+Visit both if you can. Seoul has the palaces, the museums and more neighbourhoods; Busan has the beaches, the seafood and a slower pace. The KTX from Seoul Station to Busan takes about 2.5 hours, so you can add Busan to a Seoul trip for two or three days. Our [Seoul vs Busan guide](/blog/seoul-vs-busan-things-to-do) shows how to split your days.
 
 ### Can Localley plan a Busan trip for me?
 
