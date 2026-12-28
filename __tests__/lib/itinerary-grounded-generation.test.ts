@@ -41,6 +41,31 @@ function spot(
 }
 
 describe("grounded itinerary generation", () => {
+  it("gives the same plan when the model leaves out what the stored spot replaces", () => {
+    const candidates = [
+      spot("1", "Mangwon Food Alley", "Food"), spot("2", "Namdaemun Market", "Market"),
+      spot("3", "Seongsu Roastery", "Cafe"), spot("4", "Huam-dong Stairs", "Nightlife"),
+      spot("5", "Inwangsan Trail", "Outdoor"), spot("6", "Buam-dong Gallery", "Culture"),
+    ];
+    const stops = (extra: (n: number) => object) => [["1", "2", "3"], ["4", "5", "6"]].map((ids, day) => ({
+      day: day + 1,
+      theme: `Day ${day + 1} walk`,
+      activities: ids.map((spotId, index) => ({
+        spotId, name: `Spot ${spotId}`, time: ["9:00 AM", "1:00 PM", "7:00 PM"][index],
+        type: ["morning", "afternoon", "evening"][index], duration: "1-2 hours", cost: "$5", ...extra(Number(spotId)),
+      })),
+    }));
+    const plan = (extra: (n: number) => object) =>
+      groundCoveredDays(stops(extra), candidates, { days: 2, interests: [], localnessLevel: 3, pace: "moderate" });
+
+    const short = plan(() => ({}));
+    expect(short).toEqual(plan((n) => ({
+      address: `Invented ${n}`, description: "A long text that nobody sees.", category: "cafe", localleyScore: 1,
+    })));
+    expect(short.flatMap((day) => day.activities ?? []).every(({ address, description, category }) =>
+      Boolean(address && description && category))).toBe(true);
+  });
+
   it("excludes tourist-heavy low-localness records from hidden-gem candidates", () => {
     const ranked = rankItineraryGroundingSpots([
       spot("1", "Gwangjang Market Bindaetteok Alley", "Food", {
