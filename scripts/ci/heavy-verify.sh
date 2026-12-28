@@ -238,6 +238,7 @@ VITEST_FILES=(
   __tests__/components/bookable-card.test.tsx
   __tests__/lib/viator-no-mock.test.ts
   __tests__/lib/viator-partner-search.test.ts
+  __tests__/api/itinerary-spot-numbers.test.ts
   __tests__/lib/itinerary-grounded-generation.test.ts
   __tests__/lib/provider-probe.test.ts
   __tests__/api/ai-provider-probe-route.test.ts
@@ -863,6 +864,7 @@ ESLINT_FILES=(
   lib/spots/own-photo.ts
   __tests__/lib/own-spot-photo.test.tsx
   lib/itineraries/grounded-generation.ts
+  __tests__/api/itinerary-spot-numbers.test.ts
   __tests__/lib/itinerary-grounded-generation.test.ts
   lib/llm/provider-probe.ts
   app/api/cron/ai-provider-probe/route.ts

@@ -240,10 +240,12 @@ export function rankItineraryGroundingSpots(
     .map(({ spot }) => spot);
 }
 
+const PROMPT_CANDIDATE_LIMIT = 30;
+
 /** The model sees a list number instead of the 36-character id: it writes the number for every stop, and
  * parseAndSanitizeItinerary puts the real id back. `before` = candidates of the earlier cities of the trip. */
 export function buildItinerarySpotContext(spots: ItineraryGroundingSpot[], before = 0): string {
-  return spots.slice(0, 30).map((spot, index) => {
+  return spots.slice(0, PROMPT_CANDIDATE_LIMIT).map((spot, index) => {
     const coordinates = spotCoordinates(spot);
     return JSON.stringify({
       spotId: before + index + 1,
@@ -259,6 +261,12 @@ export function buildItinerarySpotContext(spots: ItineraryGroundingSpot[], befor
       lng: coordinates?.lng || null,
     });
   }).join("\n");
+}
+
+/** Empty when the model cannot see the chosen spot in the list; ensurePinnedSpot still adds a known one. */
+export function pinnedPromptLine(spots: ItineraryGroundingSpot[], pinnedId: string | undefined): string {
+  const index = pinnedId ? spots.slice(0, PROMPT_CANDIDATE_LIMIT).findIndex(({ id }) => id === pinnedId) : -1;
+  return index < 0 ? "" : `\n- Must include: the traveler chose spotId ${index + 1}; put it in the plan.`;
 }
 
 function chooseDescription(activity: GeneratedActivity, spot: ItineraryGroundingSpot): string {

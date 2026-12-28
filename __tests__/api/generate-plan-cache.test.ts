@@ -46,6 +46,7 @@ vi.mock("@/lib/itineraries/grounded-generation", () => ({
   groundItineraryPool: (spots: unknown) => ({ spots, covered: true }),
   ensurePinnedSpot: (plans: unknown) => plans,
   keepPinnedDayNear: (plans: unknown) => plans,
+  pinnedPromptLine: () => "",
 }));
 vi.mock("@/lib/geocoding", () => ({ geocodeItineraryActivities: async (plans: unknown) => plans }));
 vi.mock("@/lib/activity-images", () => ({
