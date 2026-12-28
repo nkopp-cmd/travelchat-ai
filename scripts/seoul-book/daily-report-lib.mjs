@@ -56,10 +56,20 @@ export function requestCount(rows, now, days) {
   return rows.filter((r) => !isInternal(r.email) && Number(r.created_at) * 1000 >= now - days * DAY).length;
 }
 
+/** B17: outside concierge requests of the last `days` for phone-only venues, and how many were paid. The table keeps no
+ * link source, so a request from the venue page counts too. */
+export function venueRequests(rows, names, now, days) {
+  if (!Array.isArray(rows)) return null;
+  const wanted = names.map((name) => name.toLowerCase());
+  const recent = rows.filter((r) => !isInternal(r.email) && Number(r.created_at) * 1000 >= now - days * DAY
+    && wanted.some((name) => String(r.venue ?? "").toLowerCase().includes(name)));
+  return { requests: recent.length, paid: recent.filter((r) => r.status === "paid" || r.status === "confirmed").length };
+}
+
 const n = (v) => (v === null || v === undefined ? "unknown" : String(v));
 const pair = (a, b) => `${n(a)} (7 days: ${n(b)})`;
 
-export function reportText({ referrals, rum1, rum7, misses, concierge, invoices, internal, subscribers, now = Date.now() }) {
+export function reportText({ referrals, rum1, rum7, misses, phoneOnly, phoneOnlyNames = [], concierge, invoices, internal, subscribers, now = Date.now() }) {
   const a = arrivals(referrals);
   const book = isBookPath;
   const desk = (path) => path.replace(/\/$/, "") === "/seoul/reservations";
@@ -68,6 +78,7 @@ export function reportText({ referrals, rum1, rum7, misses, concierge, invoices,
   // Without the owner list our own test payments would read as sales, so the count is unknown then.
   const i1 = internal ? invoiceStats(invoices, internal, now, 1) : null;
   const i7 = internal ? invoiceStats(invoices, internal, now, 7) : null;
+  const calls = venueRequests(concierge, phoneOnlyNames, now, 14);
   const paid = (c, i) => (c && i ? `${c.payers + i.payers}, USD ${Math.round((c.revenue + i.revenue) * 100) / 100}` : "unknown");
   const lines = [
     "Last 24 hours, own checks excluded.",
@@ -76,6 +87,8 @@ export function reportText({ referrals, rum1, rum7, misses, concierge, invoices,
     `2. Booking checker, opened from other sites: ${pair(a?.book1, a?.book7)}.`,
     `- Opened from another Localley page: ${pair(pageLoads(rum1, book), pageLoads(rum7, book))}`,
     `- Searched, not in our list (7 days): ${misses}`,
+    `- Phone-only restaurants, USD 15 link (7 days): ${phoneOnly ?? "unknown"}`,
+    `- Requests for these restaurants, all pages (14 days): ${n(calls?.requests)}, paid: ${n(calls?.paid)}`,
     `3. Concierge page, opened from another Localley page: ${pair(pageLoads(rum1, desk), pageLoads(rum7, desk))}.`,
     `- Requests: ${pair(requestCount(concierge, now, 1), requestCount(concierge, now, 7))}`,
     `4. Payers: ${paid(c1, i1)} (7 days: ${paid(c7, i7)}).`,

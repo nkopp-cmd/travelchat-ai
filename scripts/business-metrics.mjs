@@ -475,7 +475,7 @@ export function invoiceStats(rows, internal = new Set(), now = Date.now(), days 
   };
 }
 
-export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined, concierge = undefined, invoices = undefined, bookMisses = undefined }, now = Date.now()) {
+export function summarize({ users, sessions, subscriptions, funnel, links = [], ugc = [], rankings = [], viral = null, subscribers = null, lastEvent = null, indexStatus = null, generateLog = undefined, arrivals = undefined, authLog = undefined, authLead = undefined, clicks = undefined, gygLog = undefined, bookingGaps = undefined, concierge = undefined, invoices = undefined, bookMisses = undefined, phoneOnly = undefined }, now = Date.now()) {
   const from30 = now - 30 * DAY;
   const internal = new Set(users.filter((u) => isInternal(u.email)).map((u) => u.id));
   for (const l of links) if (internal.has(l.authUserId)) internal.add(l.ownerId); // legacy rows carry the owner id
@@ -569,6 +569,7 @@ export function summarize({ users, sessions, subscriptions, funnel, links = [], 
       // Push CN1: the sign-up step: visitors who try the account form, next to the arrivals above.
       + (authLog === undefined ? "" : `real auth attempts 7d (Worker log, POST /api/auth sign-up/sign-in): ${authAttemptsNote(authLog)}; `)
       + (bookMisses === undefined ? "" : `/seoul/book searches with no answer 7d (Worker log): ${bookMissesNote(bookMisses)}; `)
+      + (phoneOnly === undefined ? "" : `/seoul/book phone-only results with the USD 15 link 7d (Worker log): ${phoneOnlyNote(phoneOnly)}; `)
       // Push DB1: the auth-page lead link to the free planner, read at the 2026-12-19 offer check.
       + (authLead === undefined ? "" : `planner loads by same-origin referring page 7d (CF RUM refererPath): ${authLeadNote(authLead)}; `)
       // Booking plan B8: which booking placement earns clicks (bookings themselves live in partner reports).
@@ -686,6 +687,32 @@ export function bookMissesNote(events, top = 8) {
   return `${total}${list ? ` (top: ${list})` : ""}, own checks ${own} excluded`;
 }
 
+/**
+ * Pure (B17, localley-seoul-book.md): Worker log events of GET /api/seoul/book/step?s=view|click|form -> counts of the
+ * paid link on phone-only results. Own checks and verified bots are left out. null = log unreadable.
+ */
+export function phoneOnlySteps(events) {
+  if (!Array.isArray(events)) return null;
+  const steps = { view: 0, click: 0, form: 0 };
+  for (const e of events) {
+    const request = e?.$workers?.event?.request;
+    if (!request?.cf || request.method !== "GET") continue;
+    let url;
+    try { url = new URL(request.url); } catch { continue; }
+    if (url.hostname !== "localley.io" && !url.hostname.endsWith(".localley.io")) continue;
+    if (url.pathname !== "/api/seoul/book/step") continue;
+    if (ownCall(request.cf) || request.cf.verifiedBotCategory) continue;
+    const step = url.searchParams.get("s");
+    if (step && Object.hasOwn(steps, step)) steps[step] += 1;
+  }
+  return steps;
+}
+
+export function phoneOnlyNote(events) {
+  const s = phoneOnlySteps(events);
+  return s ? `views ${s.view}, link clicks ${s.click}, form starts ${s.form}` : "unknown: Worker log unreadable";
+}
+
 /** Push DB1: read-only CF RUM planner page loads 7d by same-origin referrer path. null when it cannot be read. */
 async function rumAuthLead(auth, now = Date.now()) {
   const since = new Date(now - 7 * DAY).toISOString().slice(0, 10);
@@ -744,7 +771,7 @@ async function bookingGapCounts(auth) {
 async function main() {
   const auth = token();
   const lastDay = (table) => select(AUTH_DB, `SELECT max(day) AS day FROM ${table}`, auth).then((r) => r[0]?.day ?? null, () => null);
-  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge, invoices, bookMisses] = await Promise.all([
+  const [users, sessions, funnel, subscriptions, links, ugc, rankings, subscribers, funnelDay, cardsDay, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge, invoices, bookMisses, phoneOnly] = await Promise.all([
     select(AUTH_DB, "SELECT id, email, createdAt FROM user", auth),
     select(AUTH_DB, "SELECT userId, updatedAt FROM session WHERE updatedAt >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-31 days')", auth),
     select(AUTH_DB, "SELECT day, step, source, count FROM funnel_events_daily WHERE step IN ('checkout_paid', 'checkout_start', 'plan_requested', 'planner_start', 'trip_generated')", auth),
@@ -762,11 +789,12 @@ async function main() {
     select(APP_DB, "SELECT email, status, amount_cents, created_at, paid_at, confirmed_at, refunded_at FROM reservation_requests", auth).catch(() => null),
     select(APP_DB, "SELECT owner_id, amount_paid, currency, livemode, paid_at FROM billing_invoices WHERE paid_at >= strftime('%s','now','-61 days')", auth).catch(() => null),
     logEvents(auth, "/api/seoul/book/miss", Date.now()),
+    logEvents(auth, "/api/seoul/book/step", Date.now()),
   ]);
   const viral = existsSync(VIRAL_STATE) ? JSON.parse(readFileSync(VIRAL_STATE, "utf8")) : null;
   let indexStatus = null;
   try { indexStatus = JSON.parse(readFileSync(INDEX_STATE, "utf8")); } catch { /* no run yet: the note says unknown */ }
-  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge, invoices, bookMisses }))}\n`);
+  process.stdout.write(`${JSON.stringify(summarize({ users, sessions, subscriptions, funnel, links, ugc, rankings, viral, subscribers, lastEvent: { funnel: funnelDay, cards: cardsDay }, indexStatus, generateLog, arrivals, authLog, authLead, clicks, gygLog, bookingGaps, concierge, invoices, bookMisses, phoneOnly }))}\n`);
 }
 
 // realpath: the probe also runs through symlinked checkouts, where argv[1] is not the resolved module path.

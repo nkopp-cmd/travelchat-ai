@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Daily Seoul funnel report for Nils (localley-seoul-book B12). Read-only. Host cron; --push sends it with notify.sh.
 import { execFileSync } from "node:child_process";
-import { ACCOUNT, APP_DB, AUTH_DB, bookMissesNote, isInternal, logEvents, rumRetry, select, token } from "../business-metrics.mjs";
+import { readFileSync } from "node:fs";
+import { ACCOUNT, APP_DB, AUTH_DB, bookMissesNote, isInternal, logEvents, phoneOnlyNote, rumRetry, select, token } from "../business-metrics.mjs";
 import { reportText } from "./daily-report-lib.mjs";
 
 const NOTIFY = "/home/dev/projects/CyberLink/shared/scripts/notify.sh";
@@ -43,16 +44,19 @@ async function internalOwners(auth) {
 
 const auth = token();
 const now = Date.now();
-const [referrals, rum1, rum7, missEvents, concierge, invoices, internal, subscribers] = await Promise.all([
+const [referrals, rum1, rum7, missEvents, stepEvents, concierge, invoices, internal, subscribers] = await Promise.all([
   orNull(referralRows(auth)), orNull(rumRetry(() => rumRows(auth, 1, now))), orNull(rumRetry(() => rumRows(auth, 7, now))),
   logEvents(auth, "/api/seoul/book/miss", now),
-  orNull(select(APP_DB, "SELECT email, status, amount_cents, created_at, paid_at, confirmed_at, refunded_at FROM reservation_requests", auth)),
+  logEvents(auth, "/api/seoul/book/step", now),
+  orNull(select(APP_DB, "SELECT email, venue, status, amount_cents, created_at, paid_at, confirmed_at, refunded_at FROM reservation_requests", auth)),
   orNull(select(APP_DB, "SELECT owner_id, amount_paid, currency, livemode, paid_at FROM billing_invoices WHERE paid_at >= strftime('%s','now','-15 days')", auth)),
   orNull(internalOwners(auth)),
   orNull(select(APP_DB, "SELECT email FROM newsletter_subscribers WHERE status = 'confirmed'", auth)),
 ]);
+const { venues } = JSON.parse(readFileSync(new URL("../../lib/seoul-book/venues.json", import.meta.url), "utf8"));
+const phoneOnlyNames = venues.filter((v) => v.bookingMethod === "phone-only").map((v) => v.nameEn);
 const text = reportText({
-  referrals, rum1, rum7, misses: bookMissesNote(missEvents), concierge, invoices, internal, now,
+  referrals, rum1, rum7, misses: bookMissesNote(missEvents), phoneOnly: phoneOnlyNote(stepEvents), phoneOnlyNames, concierge, invoices, internal, now,
   subscribers: subscribers && subscribers.filter((s) => !isInternal(s.email)).length,
 });
 process.stdout.write(`${text}\n`);

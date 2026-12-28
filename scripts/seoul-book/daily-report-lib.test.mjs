@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arrivals, channelOf, pageLoads, reportText, requestCount } from "./daily-report-lib.mjs";
+import { arrivals, channelOf, pageLoads, reportText, requestCount, venueRequests } from "./daily-report-lib.mjs";
 
 const NOW = Date.parse("2026-12-23T06:00:00Z");
 const sec = (hoursAgo) => Math.floor((NOW - hoursAgo * 3_600_000) / 1000);
@@ -35,6 +35,14 @@ test("requests: outside addresses in the window only", () => {
   const rows = [{ email: "a@example.com", created_at: sec(2) }, { email: "a@localley.io", created_at: sec(2) }, { email: "b@example.com", created_at: sec(50) }];
   assert.equal(requestCount(rows, NOW, 1), 1);
   assert.equal(requestCount(rows, NOW, 7), 2);
+});
+
+test("B17: requests and payments for phone-only restaurants, outside addresses in the window only", () => {
+  const row = (venue, status, hours = 2, email = "a@example.com") => ({ email, venue, status, created_at: sec(hours) });
+  const rows = [row("Jinmi Sikdang", "pending_payment"), row("jinmi sikdang (Mapo)", "paid"), row("Mingles", "paid"),
+    row("Jinmi Sikdang", "paid", 15 * 24), row("Jinmi Sikdang", "paid", 2, "a@localley.io"), row(null, "paid")];
+  assert.deepEqual(venueRequests(rows, ["Jinmi Sikdang"], NOW, 14), { requests: 2, paid: 1 });
+  assert.equal(venueRequests(null, ["Jinmi Sikdang"], NOW, 14), null);
 });
 
 test("report: money from both sources; a failed read is unknown, never 0; no email in the text", () => {
