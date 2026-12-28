@@ -240,11 +240,13 @@ export function rankItineraryGroundingSpots(
     .map(({ spot }) => spot);
 }
 
-export function buildItinerarySpotContext(spots: ItineraryGroundingSpot[]): string {
-  return spots.slice(0, 30).map((spot) => {
+/** The model sees a list number instead of the 36-character id: it writes the number for every stop, and
+ * parseAndSanitizeItinerary puts the real id back. `before` = candidates of the earlier cities of the trip. */
+export function buildItinerarySpotContext(spots: ItineraryGroundingSpot[], before = 0): string {
+  return spots.slice(0, 30).map((spot, index) => {
     const coordinates = spotCoordinates(spot);
     return JSON.stringify({
-      spotId: spot.id,
+      spotId: before + index + 1,
       name: localizedText(spot.name),
       category: spot.category || "Local",
       subcategories: spot.subcategories || [],

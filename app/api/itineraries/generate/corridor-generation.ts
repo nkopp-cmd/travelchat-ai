@@ -167,6 +167,8 @@ export async function handleCorridorGeneration({
     }
   }
 
+  // One number range over all cities, in the order of the candidate lists below.
+  const numberedSpots = groundingByLeg.flatMap(({ spots }) => spots);
   const userPrompt = buildCorridorUserPrompt({
     plan,
     legs,
@@ -176,12 +178,12 @@ export async function handleCorridorGeneration({
     localnessLevel,
     pace,
     groupType: preferences.groupType,
-    spotContextByLeg: groundingByLeg.map((entry) => ({
+    spotContextByLeg: groundingByLeg.map((entry, index) => ({
       slug: entry.leg.slug,
       cityName: entry.leg.cityName,
       context: [
         `For this city use ${entry.effective.pace === "flexible" ? "one stop per day" : entry.effective.pace + " pace"} and prioritize ${entry.effective.interests?.join(", ") || "general exploration"}.`,
-        buildItinerarySpotContext(entry.spots),
+        buildItinerarySpotContext(entry.spots, groundingByLeg.slice(0, index).flatMap(({ spots }) => spots).length),
       ].join("\n"),
     })),
   });
@@ -206,7 +208,7 @@ export async function handleCorridorGeneration({
 
   let itineraryData;
   try {
-    itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider);
+    itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, numberedSpots);
   } catch {
     if (aiProvider === "glm") {
       logItineraryFormatFailure("glm", rawContent);
@@ -215,7 +217,7 @@ export async function handleCorridorGeneration({
       aiModel = OPENAI_MODEL;
       fallbackUsed = true;
       fallbackReason = "glm_invalid_json";
-      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider);
+      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, numberedSpots);
     } else {
       logItineraryFormatFailure("openai", rawContent);
       throw new Error("AI generated invalid response format. Please try again.");

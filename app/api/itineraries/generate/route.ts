@@ -309,11 +309,11 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
     if (quotaDenied) return quotaDenied;
 
     const spotsContext = groundedCandidateSpots.length > 0
-      ? `\n\nVERIFIED CANDIDATES — choose ONLY from this list and return the exact spotId for every activity:\n${buildItinerarySpotContext(groundedCandidateSpots)}`
+      ? `\n\nVERIFIED CANDIDATES — choose ONLY from this list and return its spotId for every activity:\n${buildItinerarySpotContext(groundedCandidateSpots)}`
       : '';
 
     // The id is first in the candidate list below; ensurePinnedSpot adds it if the model leaves it out.
-    const pinnedLine = pinnedId ? `\n- Must include: the traveler chose spotId ${pinnedId}; put it in the plan.` : '';
+    const pinnedLine = pinnedId ? `\n- Must include: the traveler chose spotId ${groundedCandidateSpots.findIndex(({ id }) => id === pinnedId) + 1}; put it in the plan.` : '';
 
     const userPrompt = `
 Create a ${days}-day itinerary for ${normalizedCity} with these preferences:
@@ -351,7 +351,7 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
     // Parse and validate the response
     let itineraryData;
     try {
-      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider);
+      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots);
     } catch {
       if (aiProvider === "glm") {
         logItineraryFormatFailure("glm", rawContent);
@@ -360,7 +360,7 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
         aiModel = OPENAI_MODEL;
         fallbackUsed = true;
         fallbackReason = "glm_invalid_json";
-        itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider);
+        itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots);
       } else {
         logItineraryFormatFailure("openai", rawContent);
         throw new Error("AI generated invalid response format. Please try again.");
