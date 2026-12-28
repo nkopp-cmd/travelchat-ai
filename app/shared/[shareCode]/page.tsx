@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +26,10 @@ async function previewShareCandidate(searchParams: Promise<{ data_candidate?: st
         && process.env.SUPABASE_READ_ONLY === "true";
 }
 
+// One read per request: the metadata and the page use the same row.
+const readSharedRow = cache(async (shareCode: string) =>
+    createSupabaseAdmin().from("itineraries").select("*").eq("share_code", shareCode).eq("shared", true).single());
+
 // Generate dynamic metadata for social sharing
 export async function generateMetadata(
     { params, searchParams }: { params: Promise<{ shareCode: string }>;
@@ -32,13 +37,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
     const { shareCode } = await params;
     const candidate = await previewShareCandidate(searchParams);
-    const itinerary = candidate ? await getPreviewSharedItinerary(shareCode) : await (async () => {
-        const supabase = createSupabaseAdmin();
-        const { data } = await supabase.from("itineraries")
-            .select("title, city, days, highlights")
-            .eq("share_code", shareCode).eq("shared", true).single();
-        return data;
-    })();
+    const itinerary = candidate ? await getPreviewSharedItinerary(shareCode) : (await readSharedRow(shareCode)).data;
 
     if (!itinerary) {
         return {
@@ -109,14 +108,7 @@ interface DayPlan {
 // Fetch shared itinerary by share code
 async function getSharedItinerary(shareCode: string, candidate: boolean) {
     if (candidate) return getPreviewSharedItinerary(shareCode);
-    const supabase = createSupabaseAdmin();
-
-    const { data: itinerary, error } = await supabase
-        .from("itineraries")
-        .select("*")
-        .eq("share_code", shareCode)
-        .eq("shared", true)
-        .single();
+    const { data: itinerary, error } = await readSharedRow(shareCode);
 
     if (error || !itinerary) {
         console.error("Error fetching shared itinerary:", error);

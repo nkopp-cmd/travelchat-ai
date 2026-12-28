@@ -214,6 +214,7 @@ VITEST_FILES=(
   __tests__/lib/supabase-exit-client.test.ts
   __tests__/lib/d1-facade-coverage.test.ts
   __tests__/lib/d1-postgrest.test.ts
+  __tests__/lib/second-try-read.test.ts
   __tests__/lib/hybrid-client.test.ts
   __tests__/lib/user-challenges-helper.test.ts
   __tests__/components/dashboard-design-tokens.test.ts
