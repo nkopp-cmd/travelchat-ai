@@ -82,9 +82,6 @@
     "palette": 2,
     "tiny-text": 3
   },
-  "components/dashboard/stories.tsx": {
-    "gradient": 3
-  },
   "components/guide/preview-guide-application.tsx": {
     "white-alpha": 10,
     "palette": 3
@@ -112,9 +109,6 @@
   },
   "components/itineraries/email-dialog.tsx": {
     "palette": 1
-  },
-  "components/itineraries/itinerary-skeleton.tsx": {
-    "white-alpha": 11
   },
   "components/itineraries/like-button.tsx": {
     "palette": 2
@@ -180,11 +174,6 @@
   "components/spots/spot-detail-map.tsx": {
     "palette": 1
   },
-  "components/spots/spot-filters.tsx": {
-    "raw-hex": 1,
-    "white-alpha": 5,
-    "colored-shadow": 1
-  },
   "components/spots/spot-interactions.tsx": {
     "white-alpha": 4,
     "palette": 2
@@ -215,13 +204,6 @@
   "components/subscription/usage-indicator.tsx": {
     "palette": 4
   },
-  "components/ui/animated-gradient.tsx": {
-    "gradient": 10
-  },
-  "components/ui/glow-badge.tsx": {
-    "palette": 12,
-    "tiny-text": 1
-  },
   "components/ui/google-map.tsx": {
     "raw-hex": 3,
     "white-alpha": 6,
@@ -234,23 +216,6 @@
   },
   "components/ui/kakao-map.tsx": {
     "palette": 1
-  },
-  "components/ui/premium-button.tsx": {
-    "gradient": 4,
-    "white-alpha": 4
-  },
-  "components/ui/premium-card.tsx": {
-    "gradient": 2,
-    "white-alpha": 2,
-    "colored-shadow": 2
-  },
-  "components/ui/progress-loader.tsx": {
-    "white-alpha": 1,
-    "palette": 6
-  },
-  "components/ui/stat-card.tsx": {
-    "white-alpha": 4,
-    "palette": 3
   },
   "components/ui/toast.tsx": {
     "palette": 2
