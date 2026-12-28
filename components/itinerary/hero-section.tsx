@@ -25,6 +25,8 @@ export function HeroSection({
   className,
 }: HeroSectionProps) {
   const backgroundImage = getCityImageUrl(city, { width: 1800, quality: 92 });
+  // The photo is the largest paint on the trip page: quality 75 sends less than half the bytes of quality 90 and it lies
+  // under a gradient.
 
   return (
     <div className={cn("relative w-full rounded-2xl overflow-hidden", className)}>
@@ -36,9 +38,10 @@ export function HeroSection({
             alt={`${city} itinerary`}
             fill
             priority
+            fetchPriority="high"
             className="object-cover"
             sizes="(max-width: 768px) 100vw, 1024px"
-            quality={92}
+            quality={75}
           />
         ) : (
           <div className="absolute inset-0 bg-raised" />
