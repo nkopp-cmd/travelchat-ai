@@ -22,12 +22,6 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
@@ -44,7 +38,6 @@ import {
     Copy,
     Trash2,
     Share2,
-    Gem,
     Grid3X3,
     List,
     SlidersHorizontal,
@@ -219,25 +212,6 @@ export function ItineraryList({ initialItineraries }: ItineraryListProps) {
             await navigator.clipboard.writeText(url);
         }
     };
-
-    const LocalScoreBadge = ({ score }: { score: number }) => (
-        <TooltipProvider>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/15 text-primary">
-                        <Gem className="h-3 w-3" />
-                        <span className="text-xs font-semibold">{score || 0}/10</span>
-                    </div>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[200px]">
-                    <p className="text-xs">
-                        <strong>Local Score:</strong> How &quot;off the beaten path&quot; this trip is. Higher = more hidden gems!
-                    </p>
-                </TooltipContent>
-            </Tooltip>
-        </TooltipProvider>
-    );
-
 
     // Enhanced card header with city image or gradient fallback
     const CardHeader = ({ city, days }: { city: string; days: number }) => {
@@ -515,10 +489,6 @@ export function ItineraryList({ initialItineraries }: ItineraryListProps) {
                                         <h3 className="font-semibold text-base leading-snug line-clamp-2 group-hover:text-primary dark:group-hover:text-primary transition-colors duration-200 mb-2">
                                             {cleanedTitle}
                                         </h3>
-
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <LocalScoreBadge score={itinerary.local_score} />
-                                        </div>
                                     </Link>
 
                                     <div className="flex items-center justify-between mt-auto pt-3 ">

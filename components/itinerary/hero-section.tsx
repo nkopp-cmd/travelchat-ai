@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { MapPin, Calendar, Star } from "@/components/ui/icons";
+import { MapPin, Calendar } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { getCityImageUrl } from "@/lib/city-images";
 import { CityImageAvatar } from "@/components/ui/city-image";
@@ -12,7 +12,6 @@ interface HeroSectionProps {
   subtitle?: string;
   city: string;
   days: number;
-  localScore?: number;
   highlights?: string[];
   className?: string;
 }
@@ -22,7 +21,6 @@ export function HeroSection({
   subtitle,
   city,
   days,
-  localScore,
   highlights,
   className,
 }: HeroSectionProps) {
@@ -47,19 +45,6 @@ export function HeroSection({
         )}
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-
-        {/* Local score badge */}
-        {localScore !== undefined && (
-          <div className="absolute top-4 right-4">
-            <Badge
-              variant="secondary"
-              className="bg-primary text-primary-foreground border-0 px-3 py-1"
-            >
-              <Star className="w-3.5 h-3.5 mr-1.5 fill-current" />
-              {localScore}% Local
-            </Badge>
-          </div>
-        )}
 
         {/* Content overlay */}
         <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6">

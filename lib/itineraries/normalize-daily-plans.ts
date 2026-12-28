@@ -109,6 +109,8 @@ export function isTipLikeActivity(activity: ItineraryActivityLike): boolean {
   const type = getStringValue(activity.type);
 
   if (!name) return true;
+  // A verified place is a stop, also when its category is transport (Star Ferry, Peak Tram).
+  if (isPinnedSpot(activity)) return false;
   if (
     TIP_VALUE_PATTERN.test(name) ||
     TIP_VALUE_PATTERN.test(category) ||
@@ -129,6 +131,19 @@ export function isTipLikeActivity(activity: ItineraryActivityLike): boolean {
   }
 
   return TIP_NAME_PATTERNS.some((pattern) => pattern.test(name));
+}
+
+function isPinnedSpot(activity: ItineraryActivityLike): boolean {
+  const record = activity as Record<string, unknown>;
+  return (
+    getStringValue(record.spotId).length > 0 &&
+    isCoordinate(record.lat ?? record.latitude, 90) &&
+    isCoordinate(record.lng ?? record.longitude, 180)
+  );
+}
+
+function isCoordinate(value: unknown, max: number): boolean {
+  return typeof value === "number" && value !== 0 && Math.abs(value) <= max;
 }
 
 function hasMappableContext(activity: ItineraryActivityLike): boolean {

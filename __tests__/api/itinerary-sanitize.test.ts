@@ -555,4 +555,21 @@ describe("sanitizeGeneratedDailyPlans", () => {
       ]),
     });
   });
+
+  it("keeps a verified place with a transport category as a stop", () => {
+    const pin = { spotId: "5b738bf8-aa36-4cc4-8438-ba83a7669ced", lat: 22.2939, lng: 114.1687 };
+    const { dailyPlans } = normalizeDailyPlansForDisplay<{ activities: { name: string }[] }>([
+      {
+        day: 1,
+        activities: [
+          { name: "Star Ferry", description: "Harbor crossing.", category: "transport", ...pin },
+          { name: "Mid-Levels Escalator", description: "Covered escalator.", category: "Transit", ...pin },
+          { name: "Metro", description: "Use exit 4.", category: "transport" },
+          { name: "Bus", description: "Take line 6.", category: "transit", spotId: pin.spotId },
+        ],
+      },
+    ]);
+
+    expect(dailyPlans[0].activities.map((stop) => stop.name)).toEqual(["Star Ferry", "Mid-Levels Escalator"]);
+  });
 });
