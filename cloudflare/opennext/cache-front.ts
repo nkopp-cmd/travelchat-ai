@@ -1,10 +1,12 @@
 import { CREDITS_CITY_PATH, EDGE_CACHE_HEADER, isSpotDetailPath, readEdgeHtml, SPOT_MEDIA_PATH, SPOTS_AZ_PATH, SPOTS_CITY_HUB_PATH, VIRAL_EVENT_PATH } from "./edge-html-cache";
 import { CANONICAL_HOST } from "./robots-host";
 import { firstAnswer, type SharedPagesEnv } from "./shared-pages";
+import { serveSharedTrip, type TripDatabase } from "./shared-trip";
 
 interface Env extends SharedPagesEnv {
   ORIGIN: { fetch(request: Request): Promise<Response> };
   ORIGIN_VERSION?: string;
+  APP_DB?: TripDatabase;
 }
 
 // Push DT1: every public HTML page whose edge HIT still booted the main Worker on a cold isolate (0.5-2.2 s from
@@ -26,6 +28,11 @@ interface Context {
 
 async function serveCacheFront(request: Request, env: Env, ctx: Context, cache: Pick<Cache, "match" | "put">): Promise<Response> {
   const url = new URL(request.url);
+  const trip = await serveSharedTrip(request, env, env.ORIGIN_VERSION, cache, () => env.ORIGIN.fetch(request), (promise) => ctx.waitUntil(promise));
+  if (trip) {
+    trip.response.headers.set(CACHE_FRONT_HEADER, trip.from);
+    return trip.response;
+  }
   if (url.hostname === CANONICAL_HOST && isFrontPath(url.pathname) && env.ORIGIN_VERSION && !request.headers.has("authorization")) {
     // Availability stays with the app on a miss or Cache API error.
     const local = await readEdgeHtml(request, env.ORIGIN_VERSION, cache).catch(() => null);

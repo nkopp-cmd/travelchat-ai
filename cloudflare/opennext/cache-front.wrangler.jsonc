@@ -8,7 +8,9 @@
   "preview_urls": false,
   "send_metrics": false,
   "services": [{ "binding": "ORIGIN", "service": "localley-next" }],
-  // Page copies from the other locations (shared-pages.ts). The front only reads them; the app writes them.
+  // Read only: the row of a shared trip, on every visit to /shared/<code> (shared-trip.ts).
+  "d1_databases": [{ "binding": "APP_DB", "database_name": "localley-app", "database_id": "f1cc916b-5606-443f-9c4f-695c4ccc4a63" }],
+  // Page copies from the other locations. The app writes the catalog pages (shared-pages.ts), the front the shared trips.
   "kv_namespaces": [{ "binding": "SHARED_PAGE_COPIES", "id": "622cfb1ae9154736b89109419b4bdccc" }],
   "vars": { "SHARED_PAGES": "on" },
   // Only the one line per shared-copy lookup (result, wait, location); no line per request.
@@ -22,6 +24,7 @@
     { "pattern": "www.localley.io/spots*", "zone_name": "localley.io" },
     { "pattern": "www.localley.io/media/spot/*", "zone_name": "localley.io" },
     { "pattern": "www.localley.io/trending*", "zone_name": "localley.io" },
-    { "pattern": "www.localley.io/credits*", "zone_name": "localley.io" }
+    { "pattern": "www.localley.io/credits*", "zone_name": "localley.io" },
+    { "pattern": "www.localley.io/shared/*", "zone_name": "localley.io" }
   ]
 }
