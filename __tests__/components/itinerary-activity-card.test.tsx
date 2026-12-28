@@ -116,4 +116,13 @@ describe("ItineraryActivityCard", () => {
     expect(screen.getByText("We know the area only. Check the place on the map before you go.")).toBeTruthy();
     expect(screen.getByText("Check on map")).toBeTruthy();
   });
+
+  it("shows plain text without source links and keeps the time off the photo", () => {
+    render(<ItineraryActivityCard city="Hong Kong" activity={{
+      name: "Peak Tram", time: "02:00 PM", image: "/media/spot/a/b.webp", address: "33 Garden Road, Central, Hong Kong",
+      description: "Ride up from [Central](https://example.com/c) on a clear day. [Hong Kong Tourism Board](https://www.discoverhongkong.com/eng/peak.html)",
+    }} />);
+    expect(screen.getByText("Ride up from Central on a clear day.")).toBeTruthy();
+    expect(screen.getByText("02:00 PM").parentElement?.querySelector("h3")?.textContent).toBe("Peak Tram");
+  });
 });

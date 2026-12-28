@@ -96,7 +96,6 @@ const getItinerary = cache(async (id: string) => {
     city: itinerary.city,
     days: itinerary.days,
     activities: itinerary.activities,
-    localScore: itinerary.local_score,
     highlights: itinerary.highlights,
     estimatedCost: itinerary.estimated_cost,
     createdAt: itinerary.created_at,
@@ -200,7 +199,7 @@ export default async function ItineraryViewPage({
         <ArrowLeft className="mr-2 h-4 w-4" />My trips
       </Link>
       <HeroSection title={candidate.title} subtitle={candidate.subtitle ?? undefined} city={candidate.city}
-        days={candidate.days} localScore={candidate.localScore ? candidate.localScore * 10 : undefined}
+        days={candidate.days}
         highlights={candidate.highlights} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p role="status" className="text-sm text-muted-foreground">Your private itinerary. Public sharing is unavailable.</p>
@@ -285,9 +284,6 @@ export default async function ItineraryViewPage({
           subtitle={itinerary.subtitle}
           city={displayCity}
           days={itinerary.days}
-          localScore={
-            itinerary.localScore ? itinerary.localScore * 10 : undefined
-          }
           highlights={itinerary.highlights}
           className="overflow-hidden rounded-2xl"
         />

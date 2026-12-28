@@ -24,6 +24,7 @@ import {
   getPreferredActivityMapAddress,
   hasExactActivityAddress,
 } from "@/lib/itineraries/map-links";
+import { plainDescription } from "@/lib/itineraries/plain-description";
 import { isKoreanCity } from "@/hooks/use-map-provider";
 
 interface ItineraryActivity {
@@ -101,6 +102,7 @@ export function ItineraryActivityCard({
   const scoreBadge = activity.localleyScore
     ? getScoreBadge(activity.localleyScore)
     : null;
+  const description = plainDescription(activity.description || "");
   const storedActivityImage = activity.image || activity.thumbnail;
   // Stored Google references expire. Resolve a fresh, attributed gallery only
   // through the grounded spot ID; never guess a new venue from an old photo.
@@ -223,11 +225,6 @@ export function ItineraryActivityCard({
                   <Loader2 className="size-5 animate-spin" aria-hidden="true" />
                 </div>
               )}
-              {activity.time && (
-                <span className={cn("absolute left-1.5 rounded-full bg-black/70 px-1.5 py-0.5 text-xs font-semibold text-white backdrop-blur", storedProxy ? "top-1.5" : "bottom-1.5")}>
-                  {activity.time}
-                </span>
-              )}
             </div>
           </div>
 
@@ -236,6 +233,11 @@ export function ItineraryActivityCard({
             <div className="flex flex-col gap-2">
               <div className="min-w-0 space-y-1.5">
                 <div className="min-w-0">
+                  {activity.time && (
+                    <p className="text-xs font-semibold tabular-nums text-muted-foreground">
+                      {activity.time}
+                    </p>
+                  )}
                   <h3 className="break-words text-sm font-bold leading-snug text-foreground sm:text-base">
                     {activity.name}
                   </h3>
@@ -313,9 +315,9 @@ export function ItineraryActivityCard({
             </div>
 
             {/* Activity Description */}
-            {activity.description && (
+            {description && (
               <p className="text-xs leading-relaxed text-foreground min-[420px]:text-sm">
-                {activity.description}
+                {description}
               </p>
             )}
 

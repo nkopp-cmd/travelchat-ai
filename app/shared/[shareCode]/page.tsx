@@ -134,7 +134,6 @@ async function getSharedItinerary(shareCode: string, candidate: boolean) {
         city: itinerary.city,
         days: itinerary.days,
         activities: itinerary.activities,
-        localScore: itinerary.local_score,
         highlights: itinerary.highlights,
         estimatedCost: itinerary.estimated_cost,
         createdAt: itinerary.created_at,
@@ -166,7 +165,6 @@ export default async function SharedItineraryPage({ params, searchParams }: { pa
                 highlights={itinerary.highlights}
                 url={`/shared/${shareCode}`}
                 createdAt={itinerary.createdAt}
-                localScore={itinerary.localScore}
             />
             <BreadcrumbJsonLd
                 items={[
@@ -196,7 +194,6 @@ export default async function SharedItineraryPage({ params, searchParams }: { pa
                         title={itinerary.title}
                         city={itinerary.city}
                         days={itinerary.days}
-                        localScore={itinerary.localScore ? itinerary.localScore * 10 : undefined}
                         highlights={itinerary.highlights}
                         className="overflow-hidden rounded-2xl"
                     />

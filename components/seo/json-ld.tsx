@@ -65,7 +65,6 @@ interface ItineraryJsonLdProps {
     imageUrl?: string;
     url: string;
     createdAt: string;
-    localScore?: number;
     creatorName?: string;
 }
 
@@ -78,7 +77,6 @@ export function ItineraryJsonLd({
     imageUrl,
     url,
     createdAt,
-    localScore,
     creatorName,
 }: ItineraryJsonLdProps) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://www.localley.io";
@@ -103,15 +101,6 @@ export function ItineraryJsonLd({
         }),
         url: `${baseUrl}${url}`,
         dateCreated: createdAt,
-        ...(localScore && {
-            aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: localScore,
-                bestRating: 10,
-                worstRating: 1,
-                ratingCount: 1,
-            },
-        }),
         ...(creatorName && {
             author: {
                 "@type": "Person",
