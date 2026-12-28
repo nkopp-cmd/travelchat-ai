@@ -36,6 +36,24 @@ const snippets = new Map<string, SpotSearchSnippet>([
         answer: "Min Buri Local Museum, in the former Min Buri city hall, is in the same district. Kwan-Riam Floating Market on Khlong Saen Saep (Soi Seri Thai 60) opens on Saturdays, Sundays and public holidays, 7am-8pm." },
     ],
   }],
+  // SEO refresh 2026-12-28: "indra square" pos 10.0, 52 imp; "indra market bangkok" pos 11.7, 31 imp; "indra square bangkok"
+  // pos 12.1, 29 imp; "indra market bangkok what to buy" pos 8.3, 7 imp. Sources disagree on closing time (8:30pm or 9pm).
+  ["d2b8807f-0acc-4b19-8d8a-858be3935933", {
+    title: "Indra Square (Indra Market), Bangkok: What to Buy",
+    description: "Indra Square is a wholesale mall in Pratunam, Bangkok, for low-cost clothes, shoes, bags and souvenirs. Most guides list 10am-9pm daily. Plan 1-2 hours.",
+    faq: [
+      { question: "What is Indra Square in Bangkok?",
+        answer: "Indra Square is a wholesale shopping mall in Pratunam, Bangkok, with small stalls for clothes, shoes, bags and souvenirs. Thai traders buy stock here to resell, and visitors can buy single pieces too." },
+      { question: "What can I buy at Indra Market Bangkok?",
+        answer: "Buy clothes, accessories, shoes, bags and souvenirs. Ask for a lower price when you take more than two items; many Pratunam shops start the wholesale price at three pieces." },
+      { question: "Is Indra Market the same as Indra Square?",
+        answer: "Travellers use both names for the Indra mall in Pratunam. Pratunam Market is a different place: it is the street market around the mall, about 130 m away." },
+      { question: "What time does Indra Square open?",
+        answer: "Most guides list Indra Square as open daily from 10am to 9pm, and one lists 9am to 8:30pm. Come around midday, when all stalls have had time to open and the evening crowds are not there yet." },
+      { question: "How do I get to Indra Square?",
+        answer: "Take the Airport Rail Link to Ratchaprarop station, which serves the Pratunam area, then walk south along Ratchaprarop Road. From Suvarnabhumi Airport it is the last stop before Phaya Thai." },
+    ],
+  }],
   // SEO refresh 2026-12-09 (QB1): Singapore spot pages at GSC pos 7.9-11.2 (2026-11-10..12-08) with the generic title.
   ["39d9136c-ffc7-487b-a4c1-16ba59972f58", {
     title: "Bedok Mall, Singapore: MRT Link, Hours and Tips",
