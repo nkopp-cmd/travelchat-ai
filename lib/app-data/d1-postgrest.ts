@@ -4,6 +4,7 @@ import { GENERATED_SPECS } from "./d1-generated-specs";
 import { parseSpotCoordinates } from "@/lib/spots/coordinates";
 import { ewkbPoint } from "./ewkb";
 import { recomputeSpots } from "./d1-spot-derived";
+import { secondTryRead } from "./second-try-read";
 
 /**
  * Supabase exit step 3 (shared/plans/localley-decisions.md 2026-10-24): a PostgREST-compatible query builder over
@@ -719,7 +720,7 @@ class D1Query<T = Row[]> implements PromiseLike<PostgrestResult<T>> {
     const where = this.where("select");
     let count: number | null = null;
     if (this.countMode) {
-      const row = await this.db.prepare(`SELECT count(*) AS n FROM ${this.s.table} t${where.sql}`).bind(...where.params).first<{ n: number }>();
+      const row = await secondTryRead(() => this.db.prepare(`SELECT count(*) AS n FROM ${this.s.table} t${where.sql}`).bind(...where.params).first<{ n: number }>());
       count = row?.n ?? 0;
       if (this.head) return { data: null, error: null, count, status: 200 };
     }
@@ -727,8 +728,8 @@ class D1Query<T = Row[]> implements PromiseLike<PostgrestResult<T>> {
     const limit = this.limitCount !== null ? ` LIMIT ${this.limitCount} OFFSET ${this.offsetCount}` : this.offsetCount ? ` LIMIT -1 OFFSET ${this.offsetCount}` : "";
     const embedded = this.embeds.map((e) => this.embedProjection(e));
     const projection = [this.projection(names), ...embedded.map((e) => e.sql)].filter(Boolean).join(", ");
-    const { results } = await this.db.prepare(`SELECT ${projection} FROM ${this.s.table} t${where.sql}${order}${limit}`)
-      .bind(...embedded.flatMap((e) => e.params), ...where.params).all<Record<string, unknown>>();
+    const { results } = await secondTryRead(() => this.db.prepare(`SELECT ${projection} FROM ${this.s.table} t${where.sql}${order}${limit}`)
+      .bind(...embedded.flatMap((e) => e.params), ...where.params).all<Record<string, unknown>>());
     return this.shape(results.map((r) => this.decode(r, names)), count);
   }
 

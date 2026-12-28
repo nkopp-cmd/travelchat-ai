@@ -7,6 +7,7 @@ on:
       - 'package.json'
       - '__tests__/providers/query-provider-scope.test.ts'
       - '__tests__/focus-not-obscured.test.ts'
+      - '__tests__/lib/second-try-read.test.ts'
       - '__tests__/lib/auth-copy.test.ts'
       - '__tests__/lib/seo/spot-search-snippets.test.ts'
       - 'lib/seo/spot-search-snippets.ts'
