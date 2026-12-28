@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "app/**/*.{ts,tsx}",
+    "scripts/**/*.{ts,tsx,mts,mjs,js}",
+    "cloudflare/**/*.{ts,mts,mjs}",
+    "docs/*-preview.tsx",
+    "e2e/**/*.ts",
+    "public/sw.js"
+  ],
+  "ignore": ["lib/geography/cities.generated.ts", "components/ui/icon-glyphs/**"]
+}
