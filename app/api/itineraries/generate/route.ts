@@ -28,6 +28,7 @@ import {
   describeCoverageSuggestion,
   ensurePinnedSpot,
   keepPinnedDayNear,
+  pinnedPromptLine,
   type ItineraryGroundingPreferences,
   type ItineraryGroundingSpot,
 } from '@/lib/itineraries/grounded-generation';
@@ -312,8 +313,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
       ? `\n\nVERIFIED CANDIDATES — choose ONLY from this list and return its spotId for every activity:\n${buildItinerarySpotContext(groundedCandidateSpots)}`
       : '';
 
-    // The id is first in the candidate list below; ensurePinnedSpot adds it if the model leaves it out.
-    const pinnedLine = pinnedId ? `\n- Must include: the traveler chose spotId ${groundedCandidateSpots.findIndex(({ id }) => id === pinnedId) + 1}; put it in the plan.` : '';
+    const pinnedLine = pinnedPromptLine(groundedCandidateSpots, pinnedId);
 
     const userPrompt = `
 Create a ${days}-day itinerary for ${normalizedCity} with these preferences:

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseAndSanitizeItinerary } from "@/app/api/itineraries/generate/shared";
-import { buildItinerarySpotContext, type ItineraryGroundingSpot } from "@/lib/itineraries/grounded-generation";
+import { buildItinerarySpotContext, pinnedPromptLine, type ItineraryGroundingSpot } from "@/lib/itineraries/grounded-generation";
 
 const spot = (id: string, name: string) => ({
   id, name: { en: name }, description: { en: "" }, address: { en: "" }, localley_score: 5, location: "POINT(127 37.5)",
@@ -31,5 +31,14 @@ describe("candidate numbers in the trip prompt", () => {
       { spotId: "id-b", name: "Seongsu Roastery" }, { spotId: "4", name: "Huinnyeoul" }, { spotId: 99, name: "Somewhere Else" },
       { spotId: 0, name: "Nowhere Cafe" }, { spotId: 1.5, name: "Half Place" }, { name: "Mangwon Market" },
     ])).toEqual(["id-b", "id-d", undefined, undefined, undefined, "id-a"]);
+  });
+
+  it("names the chosen place by its number, and leaves the line out when the model cannot see it", () => {
+    expect(pinnedPromptLine(all, "id-c")).toContain("spotId 3;");
+    expect(pinnedPromptLine(all, "id-missing")).toBe("");
+    expect(pinnedPromptLine(all, undefined)).toBe("");
+    const many = Array.from({ length: 31 }, (_, index) => spot(`id-${index}`, `Place ${index}`));
+    expect(pinnedPromptLine(many, "id-29")).toContain("spotId 30;");
+    expect(pinnedPromptLine(many, "id-30")).toBe("");
   });
 });
