@@ -25,6 +25,16 @@ describe("spot search snippets", () => {
     expect(qs).toContain("what time does min buri market open?");
     expect(qs).toContain("what is near min buri market?");
   });
+  it("answers the Indra Square and Indra Market searches", () => {
+    const s = spotSearchSnippet("d2b8807f-0acc-4b19-8d8a-858be3935933")!;
+    expect(s.title).toContain("Indra Square");
+    expect(s.title).toContain("Indra Market");
+    expect(s.description.length).toBeGreaterThanOrEqual(140);
+    expect(s.description.length).toBeLessThanOrEqual(155);
+    const qs = s.faq!.map((f) => f.question.toLowerCase()).join(" ");
+    for (const q of ["indra square in bangkok", "buy at indra market bangkok", "time does indra square open"]) expect(qs).toContain(q);
+    for (const f of s.faq!) expect(bannedPhrases(`${f.question} ${f.answer}`)).toEqual([]);
+  });
   it("also answers the 'minburi market' spelling", () => {
     const s = spotSearchSnippet(MIN_BURI)!;
     expect(s.title.toLowerCase()).toContain("minburi");
