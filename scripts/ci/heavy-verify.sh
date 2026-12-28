@@ -147,6 +147,7 @@ VITEST_FILES=(
   __tests__/lib/blog.test.ts
   __tests__/lib/blog-related.test.ts
   __tests__/components/city-journal-links.test.tsx
+  __tests__/components/starter-guide-links.test.tsx
   __tests__/lib/blog-country-posts.test.ts
   __tests__/lib/blog-city-journal.test.ts
   __tests__/lib/spot-page-reads.test.ts
@@ -720,7 +721,9 @@ ESLINT_FILES=(
   __tests__/lib/blog.test.ts
   __tests__/lib/blog-related.test.ts
   components/blog/city-journal-links.tsx
+  components/blog/starter-guide-links.tsx
   __tests__/components/city-journal-links.test.tsx
+  __tests__/components/starter-guide-links.test.tsx
   __tests__/lib/blog-country-posts.test.ts
   __tests__/lib/blog-city-journal.test.ts
   __tests__/lib/spot-page-reads.test.ts

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Sparkles } from "@/components/ui/icons";
 import Link from "next/link";
 import { AppBackground } from "@/components/layout/app-background";
+import { StarterGuideLinks } from "@/components/blog/starter-guide-links";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 
 import type { Metadata } from "next";
@@ -64,6 +65,7 @@ export default function TemplatesPage() {
             </Link>
           </Button>
         </div>
+        <StarterGuideLinks className="mt-10 lg:max-w-[calc(100%-22rem)]" />
         <LocalleySignup source="templates" className="mt-10 lg:max-w-[calc(100%-22rem)]" />
       </PageShell>
     </AppBackground>

@@ -18,7 +18,9 @@ const SIGNED_IN_ROUTES = /^\/(dashboard|sign-in|sign-up|settings|itineraries(?!\
 describe("/templates free path", () => {
   it("sends every plan link to the free planner, never to a signed-in route", () => {
     const { container } = render(<TemplatesPage />);
-    const hrefs = [...container.querySelectorAll("a[href]")].map((a) => a.getAttribute("href") ?? "");
+    // The guide links (StarterGuideLinks) are public reading, not plan links.
+    const hrefs = [...container.querySelectorAll("a[href]")].filter((a) => !a.closest('[data-testid="starter-guides"]'))
+      .map((a) => a.getAttribute("href") ?? "");
     // /privacy and /newsletter (form fine print, push EK1) are public pages, not plan links.
     const internal = hrefs.filter((href) => href.startsWith("/") && href !== "/privacy" && href !== "/newsletter");
 
