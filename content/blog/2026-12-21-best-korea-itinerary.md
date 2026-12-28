@@ -43,7 +43,7 @@ For more Busan ideas, read [things to do in Busan](/blog/things-to-do-in-busan) 
 
 ## Seoul vs Busan vs Jeju: how to split your nights
 
-Give Seoul at least 3 nights on any route: it has the most to see, and most international flights land at Incheon. Busan needs 2 nights for the old port and the east coast. Jeju needs 3 nights, because transfers on the island are long.
+Give Seoul at least 3 nights on any route: it has the most to see, and most international flights land at Incheon. Busan needs 2 nights for the old port and the east coast. Jeju needs 3 nights, because transfers on the island are long. For the two big cities side by side, see [Seoul vs Busan](/blog/seoul-vs-busan-things-to-do).
 
 - **Choose Busan** for city beaches, seafood markets and a trip without flights.
 - **Choose Jeju** for volcanic coast, hiking and slow days with a car.
