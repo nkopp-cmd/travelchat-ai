@@ -47,7 +47,7 @@ Generate detailed itineraries that emphasize:
 - Authentic experiences at specific places from the candidate list
 - Practical local notes separated into itinerary-level insights
 
-You MUST return ONLY this valid JSON structure (no markdown formatting, no backticks, no extra text):
+You MUST return ONLY this valid JSON structure (no markdown formatting, no backticks, no extra text), written on ONE line without spaces or line breaks between the fields:
 {
   "title": "string (SHORT 3-5 words, e.g., 'Seoul Hidden Gems', 'Tokyo Food Adventure', 'Taipei with Baby')",
   "subtitle": "string (brief tagline, e.g., 'Exploring secret alleys and local favorites')",
@@ -69,7 +69,7 @@ You MUST return ONLY this valid JSON structure (no markdown formatting, no backt
       "theme": "string (e.g., 'Vintage Alleys & Coffee Culture')",
       "activities": [
         {
-          "spotId": "string (exact ID from the verified candidate list)",
+          "spotId": number (the spotId of the candidate),
           "time": "string (e.g., '09:00 AM')",
           "type": "morning" | "afternoon" | "evening",
           "name": "string (the candidate's name, copied exactly - NEVER generic like 'Location' or 'Lunch')",
@@ -89,7 +89,7 @@ TITLE RULES:
 
 EXAMPLE of a GOOD activity:
 {
-  "spotId": "the exact ID of this candidate",
+  "spotId": 7,
   "time": "12:00 PM",
   "type": "afternoon",
   "name": "Yongkang Beef Noodle",
@@ -110,12 +110,36 @@ EXAMPLE of a GOOD insight (separate from dailyPlans):
 }
 `;
 
-export function parseAndSanitizeItinerary(rawContent: string, provider: string) {
+type NumberedSpot = { id: string; name?: unknown };
+
+/** The model answers with the list number of a candidate (buildItinerarySpotContext); give the stop its real id.
+ * The name wins when it belongs to another candidate: a slipped number must not swap the place. */
+function restoreSpotIds(dailyPlans: unknown[], spots: NumberedSpot[]) {
+  const nameOf = (value: unknown) => {
+    const text = value && typeof value === "object" ? (value as { en?: unknown }).en : value;
+    return typeof text === "string" ? text.trim().toLowerCase() : "";
+  };
+  const same = (spot: NumberedSpot | undefined, name: string) => Boolean(name) && nameOf(spot?.name) === name;
+  for (const day of dailyPlans as Array<{ activities?: unknown }>) {
+    if (!Array.isArray(day?.activities)) continue;
+    for (const activity of day.activities as Array<{ spotId?: unknown; name?: unknown } | null>) {
+      if (!activity || typeof activity !== "object" || spots.some(({ id }) => id === activity.spotId)) continue;
+      const numbered = spots[Number(activity.spotId) - 1];
+      const name = nameOf(activity.name);
+      const spot = same(numbered, name) ? numbered : spots.find((item) => same(item, name)) ?? numbered;
+      if (spot) activity.spotId = spot.id;
+      else delete activity.spotId;
+    }
+  }
+}
+
+export function parseAndSanitizeItinerary(rawContent: string, provider: string, spots: NumberedSpot[] = []) {
   const itineraryData = parsePrivateItineraryJSON(rawContent);
 
   if (!itineraryData.title || !itineraryData.dailyPlans || !Array.isArray(itineraryData.dailyPlans)) {
     throw new Error(`Invalid itinerary structure from ${provider}`);
   }
+  restoreSpotIds(itineraryData.dailyPlans, spots);
 
   const normalized = normalizeDailyPlansForDisplay(
     sanitizeGeneratedDailyPlans(itineraryData.dailyPlans),
