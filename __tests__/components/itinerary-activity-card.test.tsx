@@ -83,14 +83,11 @@ describe("ItineraryActivityCard", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText("Kanda Jinbocho, Tokyo")).toBeNull();
-    expect(screen.getByText("Verified pin")).toBeTruthy();
-    expect(
-      screen.getByText("Matched with place data for a more exact map result."),
-    ).toBeTruthy();
-    expect(screen.getByText("Open pin")).toBeTruthy();
+    expect(screen.queryByText(/\bpin\b|place data|street address|check the place/i)).toBeNull();
+    expect(screen.getByText("Open map")).toBeTruthy();
   });
 
-  it("marks area-level stops as search-first when no matched place is available", () => {
+  it("asks to check the place when no matched place is available", () => {
     placePhotoMock.result = {
       photoUrl: null,
       rating: null,
@@ -115,12 +112,8 @@ describe("ItineraryActivityCard", () => {
       />,
     );
 
-    expect(screen.getByText("Confirm pin")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Only an area or name is available. Choose the correct map result before routing.",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText("Confirm map")).toBeTruthy();
+    expect(screen.getByText("Check the place")).toBeTruthy();
+    expect(screen.getByText("We know the area only. Check the place on the map before you go.")).toBeTruthy();
+    expect(screen.getByText("Check on map")).toBeTruthy();
   });
 });
