@@ -44,6 +44,7 @@ VITEST_FILES=(
   __tests__/components/template-card.test.tsx
   __tests__/components/city-quick-filters.test.tsx
   __tests__/components/city-image-avatar.test.tsx
+  __tests__/components/trip-hero-photo.test.tsx
   __tests__/components/auth-form-return.test.tsx
   __tests__/components/auth-checkout-resume.test.tsx
   __tests__/components/auth-reset-return.test.tsx
@@ -779,6 +780,9 @@ ESLINT_FILES=(
   __tests__/components/city-quick-filters.test.tsx
   components/ui/city-image.tsx
   __tests__/components/city-image-avatar.test.tsx
+  __tests__/components/trip-hero-photo.test.tsx
+  components/itinerary/hero-section.tsx
+  lib/city-images.ts
   e2e/spots-layout.spec.ts
   e2e/spots-locate.spec.ts
   components/spots/use-locate.ts

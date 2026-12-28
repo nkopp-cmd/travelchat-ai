@@ -1,11 +1,11 @@
 /**
  * City Images Utility
  *
- * Curated Unsplash images for known cities.
+ * Curated Unsplash and Pexels images for known cities. Look at the photo before you add one: it must show that city.
  * Used across itinerary cards, dashboard stories, and other city-related UI.
  */
 
-// Map of cities to their Unsplash photo URLs
+// Map of cities to their photo URLs
 const CITY_IMAGES: Record<string, string> = {
   // Asia
   "tokyo": "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf",
@@ -22,8 +22,8 @@ const CITY_IMAGES: Record<string, string> = {
   "hanoi": "https://images.unsplash.com/photo-1509030450996-dd1a26dda07a",
   "ho chi minh": "https://images.unsplash.com/photo-1583417319070-4a69db38a482",
   "kuala lumpur": "https://images.unsplash.com/photo-1596422846543-75c6fc197f07",
-  "manila": "https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86",
-  "busan": "https://images.unsplash.com/photo-1596178065887-1198b6148b2b",
+  "manila": "https://images.pexels.com/photos/36912704/pexels-photo-36912704.jpeg",
+  "busan": "https://images.pexels.com/photos/37448900/pexels-photo-37448900.jpeg",
   "jeju": "https://images.unsplash.com/photo-1616798249081-30877e213b16",
   "chiang mai": "https://images.unsplash.com/photo-1528181304800-259b08848526",
   "da nang": "https://images.unsplash.com/photo-1701396173275-835886dd72ce",
@@ -34,9 +34,9 @@ const CITY_IMAGES: Record<string, string> = {
   "sapporo": "https://images.unsplash.com/photo-1736156725121-027231636f9d",
   "okinawa": "https://images.unsplash.com/photo-1664888882993-5bc4b906db5e",
   "phuket": "https://images.unsplash.com/photo-1589394815804-964ed0be2eb5",
-  "siem reap": "https://images.unsplash.com/photo-1539650116574-8efeb43e2750",
-  "hoi an": "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b",
-  "luang prabang": "https://images.unsplash.com/photo-1583417267826-aebc4d1542e1",
+  "siem reap": "https://images.pexels.com/photos/15890602/pexels-photo-15890602.jpeg",
+  "hoi an": "https://images.pexels.com/photos/26491917/pexels-photo-26491917.jpeg",
+  "luang prabang": "https://images.pexels.com/photos/15003001/pexels-photo-15003001.jpeg",
   "ubud": "https://images.unsplash.com/photo-1555400038-63f5ba517a47",
   "canggu": "https://images.unsplash.com/photo-1724568834710-d5db3faab7e8",
   // Europe
@@ -55,7 +55,7 @@ const CITY_IMAGES: Record<string, string> = {
   "san francisco": "https://images.unsplash.com/photo-1501594907352-04cda38ebc29",
   "miami": "https://images.unsplash.com/photo-1533106497176-45ae19e68ba2",
   "chicago": "https://images.unsplash.com/photo-1494522855154-9297ac14b55f",
-  "toronto": "https://images.unsplash.com/photo-1517090504486-6c08a4dc119c",
+  "toronto": "https://images.unsplash.com/photo-1517935706615-2717063c2225",
   "mexico city": "https://images.unsplash.com/photo-1518659526054-190340b32735",
   // Oceania
   "sydney": "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9",
@@ -109,6 +109,20 @@ export function getCityImageUrl(
   }
 
   return null;
+}
+
+// Widths of the static trip hero files (scripts/build-city-hero-photos.mjs).
+export const CITY_HERO_WIDTHS = [750, 1600] as const;
+
+/**
+ * Static AVIF copies of a city photo for the trip hero, the largest paint of a shared trip. /_next/image resizes the
+ * photo again on every request (0.5-0.75 s on 2026-12-28); these files come from our own static assets.
+ *
+ * @returns srcset, or null when the city has no photo
+ */
+export function getCityHeroSrcSet(city: string): string | null {
+  const id = getCityImageUrl(city)?.match(/\/([\w-]+)(?:\.jpeg)?\?/)?.[1];
+  return id ? CITY_HERO_WIDTHS.map((width) => `/images/city-hero/v1-${id}-${width}.avif ${width}w`).join(", ") : null;
 }
 
 /**
