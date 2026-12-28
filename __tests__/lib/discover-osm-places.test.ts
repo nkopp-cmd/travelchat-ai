@@ -3,13 +3,13 @@ import { readFileSync } from "node:fs";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { D1Sqlite } from "@/__tests__/helpers/d1-sqlite";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { inferCityFromAddress } from "@/lib/cities";
 import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { BEAUTY_SIGNAL, isListed, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams, uniquePhotos, kindOf } from "../../scripts/discover-osm-places.mjs";
+import { BEAUTY_SIGNAL, isListed, isListedLandmark, mergeSameItem, run, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams, uniquePhotos, kindOf } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
 import { buildCandidateRows, candidateStatements, exactAddress, gateCandidate, parseCities, parseCopy } from "../../scripts/promote-candidates.mjs";
 // @ts-expect-error plain ESM script without types
@@ -331,5 +331,63 @@ describe("beauty pass guards (2026-12-12 Tokyo dry run)", () => {
   it("no longer takes hairdressers as beauty places", () => {
     expect(kindOf({ shop: "hairdresser" })).toBeNull();
     expect(kindOf({ amenity: "public_bath" })).toMatchObject({ beauty: true });
+  });
+});
+
+describe("landmarks without a house number (2026-12-28)", () => {
+  const city = (slug: string) => list[slug];
+  const rev = (slug: string, cc: string, address: object) => reverseAddress({ address: { country_code: cc, ...address } }, city(slug));
+
+  it("builds road + real postcode, and refuses made-up or missing postcodes", () => {
+    expect(rev("siem-reap", "kh", { road: "West Entrance Causeway;Wat Spean Harl", city: "Siem Reap", postcode: "171253" }))
+      .toBe("West Entrance Causeway, 171253, Siem Reap, Cambodia");
+    expect(rev("siem-reap", "kh", { road: "Grand Circuit / Petit Circuit", village: "ភូមិរហាល", postcode: "171253" }))
+      .toBe("Grand Circuit, 171253, Siem Reap, Cambodia");
+    for (const postcode of ["200040", "123456", "", undefined]) expect(rev("siem-reap", "kh", { road: "Grand Circuit", postcode })).toBe("");
+    expect(rev("siem-reap", "kh", { postcode: "171253" })).toBe("");
+    expect(rev("siem-reap", "th", { road: "Grand Circuit", postcode: "171253" })).toBe("");
+  });
+
+  it("uses the official Luang Prabang code only inside that district", () => {
+    expect(rev("luang-prabang", "la", { road: "Sisavangvong Road", city: "Luang Prabang", postcode: "10554" }))
+      .toBe("Sisavangvong Road, 06000, Luang Prabang, Laos");
+    expect(rev("luang-prabang", "la", { road: "Road 13", county: "Nan District", postcode: "10554" })).toBe("");
+  });
+
+  it("changes nothing for cities without the rule", () => {
+    expect(rev("bangkok", "th", { road: "Maha Rat Road", postcode: "10200" })).toBe("");
+  });
+
+  it("keeps one of two map objects of the same item", () => {
+    const at = (placeId: string, q: string, latitude: number) => ({ placeId, categories: [`wikidata:${q}`], latitude, longitude: 103.9 });
+    const out = mergeSameItem([at("a", "Q1", 13.4), at("b", "Q1", 13.401), at("c", "Q1", 13.5), at("d", "Q2", 13.4)]);
+    expect(out.map((c: { placeId: string }) => c.placeId)).toEqual(["a", "c", "d"]);
+  });
+
+  it("finds a listed landmark whose old pin is 2 km away, not 10 km away", () => {
+    const c = { name: "Tirta Empul", localName: "Pura Tirta Empul", latitude: -8.4157, longitude: 115.3153 };
+    expect(isListedLandmark(c, [{ name: "Tirta Empul Temple", lat: -8.4337, lng: 115.3153 }])).toBe(true);
+    expect(isListedLandmark(c, [{ name: "Tirta Empul Temple", lat: -8.5057, lng: 115.3153 }])).toBe(false);
+  });
+});
+
+describe("a refused Nominatim lookup (2026-12-28: status 629)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stops after the first refusal and reports it", async () => {
+    let lookups = 0;
+    const el = (id: number, q: string) => ({ type: "node", id, lat: 13.41 + id / 1000, lon: 103.86, tags: { name: `Temple ${id}`, wikidata: q, wikipedia: "en:T", tourism: "attraction" } });
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = String(url);
+      if (u.includes("nominatim")) { lookups++; return new Response("blocked", { status: 429 }); }
+      if (u.includes("overpass")) return Response.json({ elements: [el(1, "Q1"), el(2, "Q2")] });
+      if (u.includes("api.cloudflare.com")) return Response.json({ success: true, result: [{ results: [] }] });
+      return Response.json({ entities: Object.fromEntries([1, 2].map((n) => [`Q${n}`, { claims: {
+        P18: [{ mainsnak: { datavalue: { value: `T${n}.jpg` } } }],
+        P625: [{ mainsnak: { datavalue: { value: { latitude: 13.41 + n / 1000, longitude: 103.86 } } } }] } }])) });
+    });
+    const out = await run({ city: "siem-reap", log: () => {} });
+    expect(out.cities["siem-reap"]).toMatchObject({ withPhoto: 2, exact: 0, error: "nominatim 429" });
+    expect(lookups).toBe(1);
   });
 });

@@ -6,7 +6,7 @@ import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue, PUBLIC_SPOT_VISIBILITY_CACHE_VERSION } from "@/lib/spots/public-quality";
 // The promoter writes over the D1 REST API (outside the facade write hook): this runs the app's real rules on its rows.
 // @ts-expect-error plain ESM script without types
-import { buildCandidateRows, buildCopyPrompt, localNameEntry, sourceUrls, exactAddress, singaporeFallback, verifiedSeedFallback, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
+import { buildCandidateRows, buildCopyPrompt, localNameEntry, sourceUrls, exactAddress, singaporeFallback, verifiedSeedFallback, landmarkFallback, gateCandidate, parseCities, parseCopy, WATCH_CITIES, watchLine } from "../../scripts/promote-candidates.mjs";
 
 const cities = parseCities(readFileSync("lib/cities.ts", "utf8"));
 const candidate = {
@@ -89,6 +89,18 @@ describe("candidate promoter", () => {
         expect(verifiedSeedFallback({ ...seed, address: "2 Thnou Street, Phnom Penh, Cambodia" }, city)).toBe("");
         const copyOf = parseCopy(JSON.stringify({ spots: [{ ...copy, key: "cand-1", addressEn: "" }] }), [{ c: seed, city }]).get("cand-1");
         expect(copyOf).toMatchObject({ exactAddress: true, addressEn: "2 Thnou Street, Siem Reap, Cambodia" });
+    });
+
+    it("keeps an OSM landmark's road + real postcode when the copy model blanks it", () => {
+        const city = cities["siem-reap"], address = "Elephant Path, 171253, Siem Reap, Cambodia";
+        const c = { ...candidate, city_slug: "siem-reap", place_id: "osm:way/1", address, categories: JSON.stringify(["attraction", "wikipedia", "wikidata:Q1"]) };
+        expect(landmarkFallback(c, city)).toBe(address);
+        expect(landmarkFallback({ ...c, address: "Elephant Path, 123456, Siem Reap, Cambodia" }, city)).toBe("");
+        expect(landmarkFallback({ ...c, address: "171253, Siem Reap, Cambodia" }, city)).toBe("");
+        expect(landmarkFallback({ ...c, place_id: "ChIJx" }, city)).toBe("");
+        expect(landmarkFallback({ ...c, categories: "[]" }, city)).toBe("");
+        const out = parseCopy(JSON.stringify({ spots: [{ ...copy, key: "cand-1", addressEn: "" }] }), [{ c, city }]).get("cand-1");
+        expect(out).toMatchObject({ exactAddress: true, addressEn: address });
     });
 
     it("keeps a Singapore street + 6-digit postcode address when the copy model blanks it", () => {

@@ -66,11 +66,11 @@ export function watchLine(newByCity, pending) {
   return parts.length ? `Localley new places: ${parts.join("; ")}.` : "";
 }
 
-/** slug -> { name, country, lat, lng } parsed from lib/cities.ts (the app's single city list). */
+/** slug -> { slug, name, country, lat, lng } parsed from lib/cities.ts (the app's single city list). */
 export function parseCities(source) {
   const cities = {};
   const re = /slug:\s*"([a-z0-9-]+)",\s*name:\s*"([^"]+)",\s*country:\s*"([^"]+)"[\s\S]*?center:\s*\{\s*lat:\s*(-?[\d.]+),\s*lng:\s*(-?[\d.]+)\s*\}/g;
-  for (const m of source.matchAll(re)) cities[m[1]] = { name: m[2], country: m[3], lat: Number(m[4]), lng: Number(m[5]) };
+  for (const m of source.matchAll(re)) cities[m[1]] = { slug: m[1], name: m[2], country: m[3], lat: Number(m[4]), lng: Number(m[5]) };
   return cities;
 }
 
@@ -222,6 +222,32 @@ export function verifiedSeedFallback(c, city) {
   return exactAddress(cleanText(c.address, 200), city);
 }
 
+/** Cities whose landmarks (temples, viewpoints, palaces) have no house number: a road plus a real local postcode is the
+ * best public address, and the pin is the mapped place itself. The pattern refuses codes that OSM users made up
+ * (2026-12-28: "123456" and "200040" in Siem Reap, "10554" in Luang Prabang). `district` is the official code of the
+ * whole district (Wikidata P281), used only when the map answer names that district. */
+export const LANDMARK_POSTCODES = {
+  "siem-reap": { pattern: /^17\d{4}$/ },
+  "luang-prabang": { pattern: /^06\d{3}$/, district: { name: "Luang Prabang", postcode: "06000" } },
+  "bali-ubud": { pattern: /^8[0-2]\d{3}$/ },
+  "bali-canggu": { pattern: /^8[0-2]\d{3}$/ },
+};
+
+/** "<road>, [<area>,] <postcode>, <city>, <country>" when the postcode belongs to the city's region, else "". */
+export function landmarkAddress(address, city) {
+  const rule = LANDMARK_POSTCODES[city.slug], a = cleanText(address, 200), tail = `, ${city.name}, ${city.country}`;
+  if (!rule || !a.endsWith(tail)) return "";
+  const parts = a.slice(0, -tail.length).split(", ");
+  return parts.length >= 2 && /\p{L}/u.test(parts[0]) && rule.pattern.test(parts.at(-1)) ? a : "";
+}
+
+/** OSM landmark rows with a Wikidata id: the copy model blanks an address without a house number, so fall back to the
+ * discovery address when it meets the landmark rule. */
+export function landmarkFallback(c, city) {
+  if (!isOsmCandidate(c) || !parseList(c.categories).some((t) => /^wikidata:Q\d+$/.test(t))) return "";
+  return landmarkAddress(c.address, city);
+}
+
 /** Valid copy per candidate id; exactAddress false when the address is not exact (see exactAddress). */
 export function parseCopy(raw, items) {
   let data;
@@ -235,7 +261,7 @@ export function parseCopy(raw, items) {
     const category = parseList(item.c.categories).includes(BEAUTY_SIGNAL) ? BEAUTY_CATEGORY : s.category;
     const rawAddress = cleanText(s.addressEn, 200);
     const exact = exactAddress(rawAddress, item.city) || singaporeFallback(item.c.address, item.city)
-      || verifiedSeedFallback(item.c, item.city);
+      || verifiedSeedFallback(item.c, item.city) || landmarkFallback(item.c, item.city);
     const addressEn = exact || rawAddress;
     const nameEn = cleanText(s.nameEn, 80), descriptionEn = cleanText(s.descriptionEn, 400);
     const subcategories = beautySubcategories(category,

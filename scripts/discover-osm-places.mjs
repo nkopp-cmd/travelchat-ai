@@ -21,7 +21,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { BEAUTY_SIGNAL, compactName, distanceKm, MAX_CITY_KM, WATCH_CITIES, WATCH_DAYS } from "./promote-candidates.mjs";
+import { BEAUTY_SIGNAL, compactName, distanceKm, landmarkAddress, LANDMARK_POSTCODES, MAX_CITY_KM, WATCH_CITIES, WATCH_DAYS } from "./promote-candidates.mjs";
 import { parseCityList } from "./discover-new-places.mjs";
 import { commonsFileUrl, imageNear, p18Files } from "./photos/osm-spot-photo.mjs";
 
@@ -41,6 +41,7 @@ export const MAX_PER_CITY = 30; // inserts per city per run (the promoter cap)
 export const MAX_WORSHIP_PER_CITY = 6; // temples/shrines dominate OSM; keep variety
 export const MAX_REVERSE_PER_CITY = 90;
 export const SAME_PLACE_M = 300;
+export const LANDMARK_LISTED_M = 3000; // some old rows of the landmark cities sit up to 2.2 km from the real place
 
 /** OSM key -> values we list. Values outside this map are dropped. */
 export const KINDS = {
@@ -165,6 +166,28 @@ export function pickCities(cities, newByCity, lastQueried, now = new Date(), n =
     .sort((a, b) => a.n - b.n || a.i - b.i).slice(0, n).map((x) => x.c);
 }
 
+/** One candidate per Wikidata item: OSM often maps a landmark twice (area + node). A second one within 1 km is the same
+ * place; without this, uniquePhotos would drop both, because they share the item's photo. */
+export function mergeSameItem(list) {
+  const kept = [];
+  for (const c of list) {
+    const id = wikidataId(c), at = { lat: c.latitude, lng: c.longitude };
+    if (id && kept.some((k) => wikidataId(k) === id && distanceKm(at, { lat: k.latitude, lng: k.longitude }) <= 1)) continue;
+    kept.push(c);
+  }
+  return kept;
+}
+
+/** Landmark cities only: true when a spot within LANDMARK_LISTED_M already has this name (6+ characters). */
+export function isListedLandmark(c, spots) {
+  const names = [compactName(c.name), compactName(c.localName)].filter((w) => w.length >= 6);
+  return spots.some((s) => {
+    const have = compactName(s.name);
+    if (have.length < 6 || distanceKm({ lat: c.latitude, lng: c.longitude }, s) * 1000 > LANDMARK_LISTED_M) return false;
+    return names.some((w) => have.includes(w) || w.includes(have));
+  });
+}
+
 /** True when an existing spot has the same compact name (either contains the other) within SAME_PLACE_M. */
 export function isListed(c, spots) {
   const want = compactName(c.name), local = compactName(c.localName);
@@ -175,7 +198,18 @@ export function isListed(c, spots) {
   });
 }
 
-/** Nominatim reverse result -> local street address, or "" without house number + road. */
+function landmarkFromReverse(a, road, city) {
+  const { pattern, district } = LANDMARK_POSTCODES[city.slug];
+  let postcode = str(a.postcode);
+  if (!pattern.test(postcode) && district && [a.city, a.town, a.county, a.city_district].some((x) => str(x).startsWith(district.name))) postcode = district.postcode;
+  const area = str(a.village || a.suburb || a.city_district || a.neighbourhood);
+  const latin = /^[\p{Script=Latin}\p{M}\d\s.'’()-]+$/u;
+  const street = str(road.split(/[;/]/)[0]); // "Grand Circuit / Petit Circuit": two names of one road
+  if (!latin.test(street)) return "";
+  return landmarkAddress([street, latin.test(area) && area !== city.name && area !== street ? area : "", postcode, city.name, city.country].filter(Boolean).join(", "), city);
+}
+
+/** Nominatim reverse result -> local street address, or "" without house number + road (landmark cities: road + real postcode). */
 export function reverseAddress(data, city) {
   const a = data?.address ?? {};
   // Singapore's 20 km radius reaches Johor Bahru (2026-12-07 run: Johor Zoo, Bangunan Sultan Ibrahim): another country is never this city.
@@ -186,6 +220,7 @@ export function reverseAddress(data, city) {
       ward: a.suburb || a.city_district || a.city, postcode: a.postcode }, city);
   }
   if (!hn && city.countryCode === "SG") return singaporeAddress(road, a.postcode, city);
+  if (!hn && road && LANDMARK_POSTCODES[city.slug]) return landmarkFromReverse(a, road, city);
   if (!hn || !road) return "";
   const area = str(a.suburb || a.city_district || a.quarter || a.neighbourhood);
   return [`${hn} ${road}`, area, city.name, city.country].filter(Boolean).join(", ");
@@ -314,11 +349,15 @@ async function kakaoKeyword(c, city) {
   return response.ok ? kakaoKeywordAddress(await response.json(), c, city) : (await response.body?.cancel(), "");
 }
 
+/** Nominatim answered with an error status (429, 403, its 629 block page): stop asking, never read it as "no address". */
+export class LookupRefused extends Error { constructor(status) { super(`nominatim ${status}`); } }
+
 async function reverse(c, city) {
   await pause(1100); // Nominatim usage policy: max 1 request per second
   const u = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat=${c.latitude}&lon=${c.longitude}`;
   const response = await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) });
-  return response.ok ? reverseAddress(await response.json(), city) : "";
+  if (!response.ok) { await response.body?.cancel(); throw new LookupRefused(response.status); }
+  return reverseAddress(await response.json(), city);
 }
 
 /** Wikidata id of a normalized place ("wikidata:Q1" category), or null. */
@@ -367,7 +406,7 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
   const state = readState();
   const picked = onlyCity ? [cities[onlyCity]].filter(Boolean) : pickCities(cities, newByCity, state);
   const out = { date, cities: {}, inserted: 0 };
-  let runId = null;
+  let runId = null, refused = ""; // one refusal ends the Nominatim lookups of the whole run
   for (const city of picked) {
     const stat = { found: 0, fresh: 0, exact: 0, inserted: 0 };
     out.cities[city.slug] = stat;
@@ -379,12 +418,13 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       let n = r.name; try { n = JSON.parse(r.name)?.en ?? r.name; } catch { /* plain text name */ }
       return { name: n, lat: Number(r.lat), lng: Number(r.lng) };
     });
-    const fresh = list.filter((c) => !known.has(c.placeId) && !isListed({ ...c, lat: c.latitude, lng: c.longitude }, spots));
+    const fresh = list.filter((c) => !known.has(c.placeId) && !isListed({ ...c, lat: c.latitude, lng: c.longitude }, spots)
+      && !(LANDMARK_POSTCODES[city.slug] && isListedLandmark(c, spots)));
     stat.fresh = fresh.length;
     // A public spot needs a real photo: keep only places whose Wikidata item has an image (P18) and sits within 1 km. The promoter stores it in R2.
     const images = await p18Files(fresh.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata: ${e.message}`; return {}; });
     const imageOf = (c) => imageNear(images[wikidataId(c)], { lat: c.latitude, lng: c.longitude });
-    const withPhoto = uniquePhotos(fresh.filter(imageOf), imageOf);
+    const withPhoto = uniquePhotos(mergeSameItem(fresh.filter(imageOf)), imageOf);
     stat.withPhoto = withPhoto.length;
     const streets = city.countryCode === "JP"
       ? await wikidataStreetAddresses(withPhoto.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata P6375: ${e.message}`; return {}; })
@@ -393,7 +433,10 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
     for (const c of withPhoto) {
       if (stat.exact >= MAX_PER_CITY) break;
       if (!c.address && city.countryCode === "KR") c.address = await kakaoKeyword(c, city).catch(() => "");
-      if (!c.address && lookups < MAX_REVERSE_PER_CITY) { lookups++; c.address = await reverse(c, city).catch(() => ""); }
+      if (!c.address && !refused && lookups < MAX_REVERSE_PER_CITY) {
+        lookups++;
+        c.address = await reverse(c, city).catch((e) => { if (e instanceof LookupRefused) refused = e.message; return ""; });
+      }
       if (!c.address) c.address = wikidataAddress(streets[wikidataId(c)], city) || await kakaoReverse(c, city).catch(() => "");
       if (!c.address) continue;
       stat.exact++;
@@ -405,7 +448,8 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       if (!added) break;
       if (added.length) { stat.inserted++; out.inserted++; }
     }
-    if (apply) state[city.slug] = date;
+    if (refused) stat.error = refused; // not marked as queried: the next run asks again
+    else if (apply) state[city.slug] = date;
   }
   if (apply) { mkdirSync(dirname(STATE_FILE), { recursive: true }); writeFileSync(STATE_FILE, JSON.stringify(state)); }
   return out;
