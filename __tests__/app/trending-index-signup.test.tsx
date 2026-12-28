@@ -46,6 +46,8 @@ describe("/trending newsletter form", () => {
     events.list = [];
     const { container } = render(await TrendingPage());
     expect(container.querySelectorAll(formSelector)).toHaveLength(1);
-    expect(container.querySelector("ul")).toBeNull();
+    // Only the guide links (StarterGuideLinks) stay: no event list.
+    expect(container.querySelectorAll('ul:not([data-testid="starter-guides"] ul)')).toHaveLength(0);
+    expect(container.querySelector('a[href="/blog/seoul-hidden-gems"]')).not.toBeNull();
   });
 });

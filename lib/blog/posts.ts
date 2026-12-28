@@ -255,6 +255,16 @@ export function helpCountryPosts(slug: string, posts: readonly BlogPost[] = BLOG
   return countryPosts(HELP_COUNTRY_CODE[slug] ?? "", posts, limit);
 }
 
+/**
+ * Push 2026-12-28: guides that Google did not know yet (URL Inspection), linked from the indexed pages that had no guide
+ * link (/trending, /templates). Swap a slug when `scripts/seo/index-status.mjs` reports it as indexed.
+ */
+export const STARTER_GUIDE_SLUGS = ["seoul-hidden-gems", "bangkok-local-spots", "paying-in-seoul", "paying-in-singapore"] as const;
+
+export function starterGuides(posts: readonly BlogPost[] = BLOG_POSTS): BlogPost[] {
+  return STARTER_GUIDE_SLUGS.flatMap((slug) => posts.find((p) => p.slug === slug) ?? []);
+}
+
 /** Push EI2: every "paying-in" post, newest first (the indexed /help page links them all). */
 export function payingPosts(posts: readonly BlogPost[] = BLOG_POSTS): BlogPost[] {
   return posts.filter((p) => postSeries(p.slug) === "paying-in").sort((a, b) => b.published.localeCompare(a.published));
