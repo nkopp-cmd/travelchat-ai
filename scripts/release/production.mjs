@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { carryPrevious, listFiles, replaceArchive } from "./keep-static.mjs";
+import { busyReason, runKeepingStderr } from "./busy-reason.mjs";
 import { uploadFailure, uploadWithRetry } from "./upload-retry.mjs";
 import { promoteWithRetry } from "./promote-retry.mjs";
 import { readWithRetry } from "./cf-read.mjs";
@@ -130,7 +131,7 @@ if (stage === "build") {
   for (let attempt = 1; ; attempt++) {
     const leftSeconds = Math.floor((slotWaitMs - (Date.now() - waitStart)) / 1000);
     env.HEAVY_LOCK_WAIT_SECONDS = String(Math.max(0, leftSeconds));
-    const result = run(existsSync(RUN_HEAVY) ? [RUN_HEAVY, "npm", "run", "cf:build"] : ["npm", "run", "cf:build"], { env });
+    const result = await runKeepingStderr(existsSync(RUN_HEAVY) ? [RUN_HEAVY, "npm", "run", "cf:build"] : ["npm", "run", "cf:build"], { env });
     if (result.status === 0) {
       // The public probe travels with the Worker version and does not have to start an isolate.
       mkdirSync(path.dirname(VERSION_ASSET), { recursive: true });
@@ -152,8 +153,8 @@ if (stage === "build") {
     }
     if (result.status !== 75) fail(`build failed (exit ${result.status})`);
     const waited = Math.round((Date.now() - waitStart) / 1000);
-    if (Date.now() - waitStart + 30_000 >= slotWaitMs) fail(`host capacity unavailable: no build slot after ${waited} s, ${attempt} attempts (run-heavy 75)`, 75);
-    console.log(`[release] host busy (run-heavy 75) after ${waited} s, retry ${attempt} in 30 s`);
+    if (Date.now() - waitStart + 30_000 >= slotWaitMs) fail(`host capacity unavailable: ${busyReason(result.stderr)}; gave up after ${waited} s, ${attempt} attempts (run-heavy 75)`, 75);
+    console.log(`[release] run-heavy 75 after ${waited} s (${busyReason(result.stderr)}), retry ${attempt} in 30 s`);
     await new Promise((resolve) => setTimeout(resolve, 30_000));
   }
 }
