@@ -1,7 +1,7 @@
 // node --test scripts/business-metrics.checks.mjs — pure parts of the business-loop money + moat probe (no network).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bookMissesNote, conciergeStats, invoiceStats, INVOICES_SINCE, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, listingArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
+import { bookMissesNote, phoneOnlySteps, conciergeStats, invoiceStats, INVOICES_SINCE, FUNNEL_REAL_SINCE, PAID_PATH_LIVE_SINCE, authAttemptsNote, bookingClicksNote, bookingGapsNote, authLeadNote, externalArrivalsNote, listingArrivalsNote, moneyPagesNote, isDevHost, rumRetry, sliceEvents, landingGroup, generateCallsNote, gygGoClicksNote, gygGoD1Note, isLikelyHumanGo, isInternal, plannerErrorsNote, summarize, ugcFirstSignups, ugcQueries } from "./business-metrics.mjs";
 
 const now = Date.parse("2026-11-01T12:00:00Z");
 const users = [
@@ -270,6 +270,14 @@ test("auth attempts (Push CN1): real localley.io POSTs by kind, own checks and t
     miss("bot", { cf: false }), ev("https://evil.example/api/seoul/book/miss?q=a", { method: "GET" }),
     ev("https://www.localley.io/api/seoul/book/miss?q=post"),
   ]), "3 (top: hanilkwan 2, bada sikdang 1), own checks 1 excluded");
+  // B17: phone-only link steps; own checks, bots, unknown steps and other hosts left out.
+  const step = (s, opts = {}) => ev(`https://www.localley.io/api/seoul/book/step?s=${s}&v=x`, { method: "GET", ...opts });
+  const bot = step("view"); bot.$workers.event.request.cf.verifiedBotCategory = "Search Engine Crawler";
+  const steps = [step("view"), step("view"), step("click"), step("form"), step("constructor"), bot,
+    step("click", { headers: ["x-localley-check"] }), step("view", { method: "POST" }), ev("https://evil.example/api/seoul/book/step?s=view", { method: "GET" })];
+  assert.deepEqual(phoneOnlySteps(steps), { view: 2, click: 1, form: 1 });
+  assert.equal(phoneOnlySteps(null), null);
+  assert.match(summarize({ users, sessions: [], subscriptions: [], funnel: [], phoneOnly: steps }, now).notes, /phone-only results .*: views 2, link clicks 1, form starts 1; /);
   assert.equal(bookMissesNote(null), "unknown: Worker log unreadable");
   assert.equal(bookMissesNote([]), "0, own checks 0 excluded");
   assert.equal(authAttemptsNote(null), "unknown: Worker log unreadable");

@@ -9,6 +9,41 @@ export type BookFilterItem = {
   slug: string; nameEn: string; nameKo: string; district: string; category: string; method: BookingMethod; q: string;
 };
 
+/** B17: view / click of the paid link on a phone-only result. The 204 route stores nothing; the Worker log is the record. */
+const sendStep = (step: "view" | "click", slug: string) => {
+  void fetch(`/api/seoul/book/step?s=${step}&v=${encodeURIComponent(slug)}`, { keepalive: true }).catch(() => {});
+};
+
+/** B17: the paid booking link beside a result that takes bookings only by Korean phone call. */
+function PhoneOnlyBook({ venue, priceUsd, seen }: { venue: BookFilterItem; priceUsd: number; seen: Set<string> }) {
+  const box = useRef<HTMLDivElement>(null);
+  const { slug } = venue;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || seen.has(slug) || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (seen.has(slug)) return;
+      seen.add(slug); // one view per venue and page load, also when the filter removes and adds the card
+      sendStep("view", slug);
+    }, { threshold: 0.5 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [slug, seen]);
+  return (
+    <div ref={box} className="px-4 pb-4">
+      {/* Plain link: the form's inline scripts (prefill, count, Turnstile) only run on a full page load. */}
+      <a href={`/seoul/reservations?venue=${encodeURIComponent(venue.nameEn)}&from=phone-only`}
+        data-testid="book-phone-only" onClick={() => sendStep("click", slug)}
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-5 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto">
+        Book it for me (USD {priceUsd})<span className="sr-only">: {venue.nameEn}</span>
+      </a>
+      <p className="mt-2 text-xs text-muted-foreground">We call in Korean and confirm within 24 hours. Full refund if we cannot.</p>
+    </div>
+  );
+}
+
 const noSubscribe = () => () => {};
 const urlQuery = () => (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 80);
 
@@ -25,6 +60,7 @@ export function BookFilter({ items, priceUsd }: { items: BookFilterItem[]; price
   const needle = query.toLowerCase().trim();
   const shown = needle ? items.filter((item) => item.q.includes(needle)) : items;
   const sent = useRef(new Set<string>());
+  const [seen] = useState(() => new Set<string>());
   const miss = needle.length >= 2 && shown.length === 0 ? needle : "";
   useEffect(() => {
     // B6: a name we have not checked yet. One beacon per name, after typing stops; the Worker log is the record.
@@ -58,14 +94,15 @@ export function BookFilter({ items, priceUsd }: { items: BookFilterItem[]; price
 
       <ul className="mt-4 space-y-2" data-testid="book-list">
         {shown.map((v) => (
-          <li key={v.slug}>
-            <Link prefetch={false} href={`/seoul/book/${v.slug}`} className="block rounded-2xl bg-surface p-4 shadow-surface transition-colors hover:bg-surface/80">
+          <li key={v.slug} className="rounded-2xl bg-surface shadow-surface">
+            <Link prefetch={false} href={`/seoul/book/${v.slug}`} className="block rounded-2xl p-4 transition-colors hover:bg-accent/40">
               <span className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-semibold text-foreground">{v.nameEn} <span className="font-normal text-muted-foreground">{v.nameKo}</span></span>
                 <span className="text-xs text-muted-foreground">{v.district} · {v.category}</span>
               </span>
               <MethodBadge method={v.method} className="mt-2" />
             </Link>
+            {v.method === "phone-only" && <PhoneOnlyBook venue={v} priceUsd={priceUsd} seen={seen} />}
           </li>
         ))}
       </ul>

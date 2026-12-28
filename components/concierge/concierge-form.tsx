@@ -9,6 +9,8 @@ export const CONCIERGE_REQUEST_ACTION = "/api/concierge/request";
 const label = "text-sm font-medium";
 // The page is static: a spot-page link passes ?venue=<name>; fill the field in the browser (value, never HTML).
 const VENUE_PREFILL = `(()=>{const v=new URLSearchParams(location.search).get("venue"),i=document.getElementById("concierge-venue");if(v&&i&&!i.value)i.value=v.slice(0,300)})()`;
+// B17: count a started form (first input) for visitors from a phone-only result. The prefill above fires no input event.
+const FORM_START = `(()=>{const f=document.currentScript.closest("form");if(f&&new URLSearchParams(location.search).get("from")==="phone-only")f.addEventListener("input",()=>{fetch("/api/seoul/book/step?s=form",{keepalive:true}).catch(()=>{})},{once:true})})()`;
 const select = "flex h-12 w-full rounded-md bg-field text-field-foreground px-3 text-base shadow-xs outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]";
 
 /** CN1 request form: plain HTML (0 KB JS besides the lazy Turnstile loader), posts to Stripe Checkout via the API. */
@@ -60,6 +62,7 @@ export function ConciergeForm({ className }: { className?: string }) {
         Secure card payment by Stripe. Confirmed within 24 hours, or a full automatic refund after 48 hours.
       </p>
       <script dangerouslySetInnerHTML={{ __html: VENUE_PREFILL }} />
+      <script dangerouslySetInnerHTML={{ __html: FORM_START }} />
       <script dangerouslySetInnerHTML={{ __html: TURNSTILE_LOADER }} />
     </form>
   );
