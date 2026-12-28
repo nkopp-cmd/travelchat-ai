@@ -1,11 +1,13 @@
 "use client";
 
-import Image from "next/image";
+import { preload } from "react-dom";
 import { cn } from "@/lib/utils";
 import { MapPin, Calendar } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
-import { getCityImageUrl } from "@/lib/city-images";
+import { getCityHeroSrcSet, getCityImageUrl } from "@/lib/city-images";
 import { CityImageAvatar } from "@/components/ui/city-image";
+
+const HERO_SIZES = "(max-width: 768px) 100vw, 1024px";
 
 interface HeroSectionProps {
   title: string;
@@ -24,25 +26,29 @@ export function HeroSection({
   highlights,
   className,
 }: HeroSectionProps) {
-  const backgroundImage = getCityImageUrl(city, { width: 1800, quality: 92 });
-  // The photo is the largest paint on the trip page: quality 75 sends less than half the bytes of quality 90 and it lies
-  // under a gradient.
+  const heroSrcSet = getCityHeroSrcSet(city);
+  // A browser without AVIF gets the Unsplash JPEG.
+  const fallbackImage = getCityImageUrl(city, { width: 1200, quality: 75 });
+  if (heroSrcSet) {
+    // The photo is the largest paint of the page: the browser asks for it before it reaches the picture.
+    preload(heroSrcSet.split(" ")[0], { as: "image", type: "image/avif", imageSrcSet: heroSrcSet, imageSizes: HERO_SIZES, fetchPriority: "high" });
+  }
 
   return (
     <div className={cn("relative w-full rounded-2xl overflow-hidden", className)}>
       {/* Background image or gradient fallback */}
       <div className="relative h-[280px] sm:h-[320px] md:h-[400px] w-full overflow-hidden">
-        {backgroundImage ? (
-          <Image
-            src={backgroundImage}
-            alt={`${city} itinerary`}
-            fill
-            priority
-            fetchPriority="high"
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, 1024px"
-            quality={75}
-          />
+        {heroSrcSet && fallbackImage ? (
+          <picture>
+            <source type="image/avif" srcSet={heroSrcSet} sizes={HERO_SIZES} />
+            <img
+              src={fallbackImage}
+              alt={`${city} itinerary`}
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </picture>
         ) : (
           <div className="absolute inset-0 bg-raised" />
         )}

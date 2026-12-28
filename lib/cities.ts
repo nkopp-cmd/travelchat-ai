@@ -294,7 +294,7 @@ const RING_2_CITIES: CityConfig[] = [
         currency: "KRW",
         center: { lat: 35.1796, lng: 129.0756 },
         vibe: "Beaches & seafood",
-        heroImage: "https://images.unsplash.com/photo-1596178065887-1198b6148b2b?w=1200&q=90&auto=format&fit=crop",
+        heroImage: "https://images.pexels.com/photos/37448900/pexels-photo-37448900.jpeg?w=1200&q=90&auto=format&fit=crop",
     },
     {
         slug: "jeju",
@@ -684,7 +684,7 @@ const RING_3_CITIES: CityConfig[] = [
         currency: "PHP",
         center: { lat: 14.5995, lng: 120.9842 },
         vibe: "Street food & nightlife",
-        heroImage: "https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?w=1200&q=90&auto=format&fit=crop",
+        heroImage: "https://images.pexels.com/photos/36912704/pexels-photo-36912704.jpeg?w=1200&q=90&auto=format&fit=crop",
     },
     // Thailand (South)
     {
@@ -732,7 +732,7 @@ const RING_3_CITIES: CityConfig[] = [
         currency: "KHR",
         center: { lat: 13.3671, lng: 103.8448 },
         vibe: "Temples & local cuisine",
-        heroImage: "https://images.unsplash.com/photo-1539650116574-8efeb43e2750?w=1200&q=90&auto=format&fit=crop",
+        heroImage: "https://images.pexels.com/photos/15890602/pexels-photo-15890602.jpeg?w=1200&q=90&auto=format&fit=crop",
     },
     // Vietnam (Central)
     {
@@ -756,7 +756,7 @@ const RING_3_CITIES: CityConfig[] = [
         currency: "VND",
         center: { lat: 15.8801, lng: 108.3380 },
         vibe: "Lanterns & local cooking",
-        heroImage: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=1200&q=90&auto=format&fit=crop",
+        heroImage: "https://images.pexels.com/photos/26491917/pexels-photo-26491917.jpeg?w=1200&q=90&auto=format&fit=crop",
     },
     // Laos
     {
@@ -780,7 +780,7 @@ const RING_3_CITIES: CityConfig[] = [
         currency: "LAK",
         center: { lat: 19.8857, lng: 102.1347 },
         vibe: "Monks & Mekong sunsets",
-        heroImage: "https://images.unsplash.com/photo-1583417267826-aebc4d1542e1?w=1200&q=90&auto=format&fit=crop",
+        heroImage: "https://images.pexels.com/photos/15003001/pexels-photo-15003001.jpeg?w=1200&q=90&auto=format&fit=crop",
     },
 ];
 
