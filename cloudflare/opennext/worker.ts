@@ -18,6 +18,7 @@ import { serveFlight, withSplitFlight } from "./flight-split";
 import { loadCriticalCss, withCriticalCss } from "./critical-css";
 import { withHostRobots } from "./robots-host";
 import { dropSharedPage, type SharedPagesEnv, writeSharedPage } from "./shared-pages";
+import { withAppVersion } from "./shared-trip";
 import { signedOutRedirect } from "./signed-out-redirect";
 import { versionResponse } from "./version-route";
 import { spotRoomSocket, type SpotRoomEnv } from "./spot-room-route";
@@ -48,7 +49,7 @@ const worker = {
     const flight = await serveFlight(request, cache);
     if (flight) return flight;
     const versionId = env.CF_VERSION_METADATA?.id;
-    return withHostRobots(request, await serveWithEdgeCache(
+    return withHostRobots(request, withAppVersion(request, await serveWithEdgeCache(
       request,
       versionId,
       cache,
@@ -61,7 +62,7 @@ const worker = {
         stored: (page, entry) => writeSharedPage(page, entry, versionId, env, cache),
         gone: (page, status) => dropSharedPage(page, status, versionId, env),
       } : undefined,
-    ));
+    ), versionId));
   },
   async scheduled(controller: ScheduledController, env: ScheduledEnv, ctx: WorkerExecutionContext) {
     ctx.waitUntil(runScheduledRoute(controller, env));

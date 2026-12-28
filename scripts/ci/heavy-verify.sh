@@ -313,6 +313,7 @@ VITEST_FILES=(
   __tests__/lib/social-spot-submissions.test.ts
   __tests__/cloudflare-cron-routes.test.ts
   __tests__/cloudflare-edge-html-cache.test.ts
+  __tests__/cloudflare-shared-trip.test.ts
   __tests__/gravity-release-smoke.test.ts
   __tests__/lib/credits.test.ts
   __tests__/cloudflare-edge-cache-per-visitor-guard.test.ts
@@ -967,6 +968,8 @@ ESLINT_FILES=(
   cloudflare/opennext/worker.ts
   cloudflare/opennext/edge-html-cache.ts
   cloudflare/opennext/shared-pages.ts
+  cloudflare/opennext/shared-trip.ts
+  cloudflare/opennext/cache-front.ts
   cloudflare/opennext/robots-host.ts
   cloudflare/opennext/version-route.ts
   cloudflare/opennext/tag-cache-filter.ts
@@ -974,6 +977,7 @@ ESLINT_FILES=(
   cloudflare/opennext/critical-css.ts
   __tests__/cloudflare-critical-css.test.ts
   __tests__/cloudflare-edge-html-cache.test.ts
+  __tests__/cloudflare-shared-trip.test.ts
   __tests__/gravity-release-smoke.test.ts
   __tests__/cloudflare-edge-cache-per-visitor-guard.test.ts
   cloudflare/opennext/signed-out-redirect.ts

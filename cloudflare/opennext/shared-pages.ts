@@ -70,19 +70,19 @@ const PLAIN_VARY = /^(?:rsc|next-router-[a-z-]+|next-url|accept-encoding)$/;
 const ERROR_MARK = /id="__next_error__"|data-dgst="(?!BAILOUT_TO_CLIENT_SIDE_RENDERING")/;
 const FLIGHT_NAME = /<script>self\.__llF="([^"]+)"<\/script>/;
 
-function isPlainAnswer(response: Response): boolean {
+export function isPlainAnswer(response: Response): boolean {
   return response.status === 200 && !response.headers.has("set-cookie")
     && (response.headers.get("content-type") ?? "").startsWith("text/html")
     && (response.headers.get("vary") ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean).every((name) => PLAIN_VARY.test(name));
 }
-const isCompleteHtml = (html: string) => /^\s*<!doctype html/i.test(html) && html.trimEnd().endsWith("</html>") && !ERROR_MARK.test(html);
+export const isCompleteHtml = (html: string) => /^\s*<!doctype html/i.test(html) && html.trimEnd().endsWith("</html>") && !ERROR_MARK.test(html);
 
 // The build version is part of the key: a release or a rollback never reads the copies of another build.
 const kvKey = (version: string, pathname: string) => `page:1:${version}:${pathname}`;
 const claimKey = (key: string) => new Request(`https://${CANONICAL_HOST}/__shared-claim?key=${encodeURIComponent(key)}`);
 
-const gzip = (text: string) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
-const gunzip = (bytes: ArrayBuffer) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+export const gzip = (text: string) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+export const gunzip = (bytes: ArrayBuffer) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
 
 const isOn = (env: SharedPagesEnv) => env.SHARED_PAGES === "on";
 

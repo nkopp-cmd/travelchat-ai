@@ -288,6 +288,10 @@
  ],
  "cacheFrontBindings": [
   {
+   "name": "APP_DB",
+   "type": "d1"
+  },
+  {
    "name": "ORIGIN",
    "type": "service"
   },
