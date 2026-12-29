@@ -298,6 +298,7 @@ VITEST_FILES=(
   __tests__/api/generate-plan-cache.test.ts
   __tests__/lib/plan-cache.test.ts
   __tests__/scripts/warm-free-plans.test.ts
+  __tests__/scripts/make-thumbs.test.ts
   __tests__/scripts/a11y-money-pages.test.ts
   __tests__/lib/hub-city.test.tsx
   __tests__/components/kept-trip-line.test.tsx
@@ -754,6 +755,9 @@ ESLINT_FILES=(
   __tests__/components/kept-trip-line.test.tsx
   __tests__/api/generate-plan-cache.test.ts
   __tests__/scripts/warm-free-plans.test.ts
+  __tests__/scripts/make-thumbs.test.ts
+  scripts/photos/make-thumbs.mjs
+  scripts/photos/make-thumbs-lib.mjs
   scripts/warm-free-plans.mjs
   __tests__/scripts/a11y-money-pages.test.ts
   scripts/a11y-money-pages.mjs
