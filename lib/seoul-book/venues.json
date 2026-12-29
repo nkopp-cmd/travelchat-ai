@@ -205,20 +205,21 @@
    "koreanPhoneRequired": "no",
    "releaseRule": "First day of each month. Basement Speakeasy bookings open one month ahead. Second-floor and third-floor bookings open two months ahead.",
    "deposit": "Regular bookings have no cancellation fee eight days ahead. Changes or cancellations one to seven days ahead cost 50% of the deposit. Same-day cancellations receive nothing.",
-   "walkIn": null,
+   "walkIn": "Book ahead for casual or private dining. Neither accepts same-day bookings.",
    "tips": [
     "Select the New Building and the correct floor before booking.",
-    "The restaurant requires a minimum order equivalent to two adult portions.",
+    "Casual and private dining require at least two adult portions. The Speakeasy accepts solo diners.",
     "Send booking questions through WhatsApp at +82-10-4983-5005 or reservation@bandb.co.kr."
    ],
-   "priceLevel": "₩380,000 Speakeasy / ₩230,000–280,000 private dining. Casual dining is à la carte.",
+   "priceLevel": "₩380,000 Speakeasy / ₩230,000–280,000 private dining / ₩190,000 casual tasting menu",
    "sourceUrls": [
     "https://www.catchtable.net/shop/bandb?lang=en-US",
     "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/born-and-bred",
     "https://linktr.ee/bornandbredkorea",
-    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988",
+    "https://app.catchtable.co.kr/ct/shop/bandb?from=share&type=DINING"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "muoki",
@@ -311,9 +312,10 @@
     "https://www.catchtable.net/shop/Goldpig?ct-referrer=google-maps",
     "https://guide.michelin.com/us/en/seoul-capital-area/kr-seoul/restaurant/geumdwaeji-sikdang",
     "https://hantabi.org/en/korea/articles/seoul-geumdwaeji",
-    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988",
+    "https://korealocalnotes.com/geumdwaeji-sikdang-seoul/"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "yeongdong-sogeumgui-nonhyeon",
@@ -483,9 +485,9 @@
    "bookingMethod": "mixed",
    "bookingUrl": "https://www.catchtable.net/shop/artistbakery?lang=en-US",
    "koreanPhoneRequired": "no",
-   "releaseRule": "Catchtable's on-site notices give different opening times of 07:00 and 07:30 KST. The priority booking release time is unconfirmed.",
+   "releaseRule": "Priority bookings open daily at midnight KST for visits within the next seven days.",
    "deposit": null,
-   "walkIn": "Use the on-site Catchtable queue or check for priority entry online. Groups of five or more must wait on site.",
+   "walkIn": "Join the on-site Catchtable queue from 07:00 KST. Groups of five or more must wait on site. For the remote queue, check the app. The two notices give different start times, 08:00 and 09:00 KST.",
    "tips": [
     "Choose dine-in if you also want takeaway bread.",
     "Return within 10 minutes of the notification.",
@@ -496,9 +498,10 @@
     "https://www.catchtable.net/shop/artistbakery?lang=en-US",
     "https://www.catchtable.net/shop/artistbakery/news",
     "https://www.catchtable.net/discovery/koreas-10-famous-cafe-dessert-restaurants-in-anguk.html",
-    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988"
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=219&vcontsId=1590988",
+    "https://app.catchtable.co.kr/ct/shop/artistbakery"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "cafe-onion-anguk",
@@ -527,9 +530,10 @@
    "sourceUrls": [
     "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=352&vcontsId=191156",
     "https://www.filternotes.com/seoul/cafe-onion-anguk",
-    "https://korealocaltaste.com/restaurants/cafe-onion-anguk"
+    "https://korealocaltaste.com/restaurants/cafe-onion-anguk",
+    "https://www.tripadvisor.com/Restaurant_Review-g294197-d17202019-Reviews-Onion_Anguk-Seoul.html"
    ],
-   "checkedAt": "2026-12-17",
+   "checkedAt": "2026-12-29",
    "spotId": "8f1029cf-e3bd-458a-9972-87b45ba33234"
   },
   {
@@ -743,9 +747,10 @@
     "https://www.hadongkwan.com/",
     "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/hadongkwan",
     "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=211&vcontsId=192949",
-    "https://koreaplate.com/restaurants/hadongkwan/"
+    "https://koreaplate.com/restaurants/hadongkwan/",
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=192949"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "gohyang-kalguksu-gwangjang",
@@ -775,9 +780,10 @@
    "sourceUrls": [
     "https://gwangjangmarket.org/netflix-noodle-stall/",
     "https://dokorearight.com/en/places/seoul/gwangjang-market-guide/",
-    "https://seoulfoodtour.com/gwangjang-market-netflix-stall-reviews"
+    "https://seoulfoodtour.com/gwangjang-market-netflix-stall-reviews",
+    "https://southkoreahallyu.com/netflix-knife-cut-noodle-lady-gwangjang-market-seoul/"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "gwangjang-market-chapssal-kkwabaegi",
@@ -806,9 +812,10 @@
    "sourceUrls": [
     "https://dokorearight.com/en/places/seoul/gwangjang-market-guide/",
     "https://seoulspotkr.tistory.com/entry/Gwangjang-Market-Food-Guide-2026-5-Local-Stalls-Exact-Prices-Card-vs-Cash-Tips",
-    "https://www.tabling.co.kr/place/677ccc9f66de5f06987f7247"
+    "https://www.tabling.co.kr/place/677ccc9f66de5f06987f7247",
+    "https://www.diningcode.com/profile.php?rid=hFGRQwlMytgV"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "okdongsik-seoul",
@@ -904,7 +911,7 @@
     "https://www.guide-korea.com/seoul/gukbap/",
     "https://www.tabling.co.kr/place/677ccb3866de5f06987cdc5b"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "hwangsaengga-kalguksu",
@@ -961,9 +968,10 @@
    "sourceUrls": [
     "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/mijin",
     "https://www.tabling.co.kr/restaurant/10851",
-    "https://triedlog.com/en/food/gwanghwamun-mijin/"
+    "https://triedlog.com/en/food/gwanghwamun-mijin/",
+    "https://triedlog.com/"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "halmaejip-seochon",
@@ -983,6 +991,7 @@
    "walkIn": "Join the physical line at the alley entrance. There is no remote queue.",
    "tips": [
     "Come with at least one other diner because both dishes start at two servings.",
+    "Everyone in your group must be present before you can enter.",
     "Tuesday service starts at 17:00.",
     "Choose the softer foreleg or richer hind leg when ordering pork trotters."
    ],
@@ -990,9 +999,10 @@
    "sourceUrls": [
     "https://guide.michelin.com/en/seoul-capital-area/kr-seoul/restaurant/halmaejip",
     "https://www.guide-korea.com/seoul/local-food/",
-    "https://www.tabling.co.kr/place/677cc7a566de5f0698751b96"
+    "https://www.tabling.co.kr/place/677cc7a566de5f0698751b96",
+    "https://www.diningcode.com/profile.php?rid=4ztapD5xQCMR"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "nanpo-hannam",
@@ -1337,7 +1347,7 @@
     "https://www.diningcode.com/profile.php?rid=kQL6xtAqDBy6",
     "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "standard-bread-seongsu",
@@ -1399,9 +1409,10 @@
     "https://app.catchtable.co.kr/ct/shop/flower_blossom_on_the_rice",
     "https://www.catchtable.net/discovery/koreas-10-best-korean-restaurants-in-insadong.html",
     "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=177188",
-    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778",
+    "https://www.goodbab.co.kr/store_insadong_reservation"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "kyubangdogam-house",
@@ -1529,7 +1540,7 @@
     "https://gajaseoul.com/en/store/cafe_pepper",
     "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1589778"
    ],
-   "checkedAt": "2026-12-17"
+   "checkedAt": "2026-12-29"
   },
   {
    "slug": "evett",
