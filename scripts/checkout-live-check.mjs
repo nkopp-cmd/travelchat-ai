@@ -41,13 +41,19 @@ export function checkApi({ status, contract, body }) {
   return faults;
 }
 
-/** Pure: visible Stripe page text -> list of faults (Pro trial and nothing due today). */
+/** Pure: visible Stripe page text -> list of faults (Pro trial and nothing due today).
+ * Since 2026-12-21 Stripe shows the local currency (the check runs in the EU: €8.76 for the $9.00 price). Dollars must
+ * match exactly; euros must lie in a band around $9, because the rate moves. Any other currency is a fault with its text. */
 export function checkStripePage(text) {
   const t = text.replace(/\s+/g, " ");
   const faults = [];
   if (!/7 days free/i.test(t)) faults.push('Stripe page lacks "7 days free"');
-  if (!/Total due today \$0\.00/i.test(t)) faults.push('Stripe page lacks "Total due today $0.00"');
-  if (!/\$9\.00/.test(t)) faults.push("Stripe page lacks the $9.00 Pro price");
+  const due = t.match(/Total due today ([$€])(\d+\.\d{2})(?!\d)/i);
+  if (!due) faults.push(`Stripe page lacks "Total due today" in $ or € (found: ${t.match(/Total due today.{0,20}/i)?.[0] ?? "nothing"})`);
+  else if (Number(due[2]) !== 0) faults.push(`Stripe page asks for ${due[1]}${due[2]} today, expected 0.00`);
+  const price = t.match(/([$€])(\d+\.\d{2}) (?:per|\/) month/i);
+  const good = price && (price[1] === "$" ? price[2] === "9.00" : Number(price[2]) >= 6 && Number(price[2]) <= 12);
+  if (!good) faults.push(`Stripe page lacks the $9.00 Pro price or its euro value (found: ${price ? price[1] + price[2] : "nothing"})`);
   return faults;
 }
 
