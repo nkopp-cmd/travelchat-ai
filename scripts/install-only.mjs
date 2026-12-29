@@ -6,7 +6,11 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export function partialLock(lock, names) {
+export function partialLock(lock, names, manifest) {
+  // As `npm ci`: package.json and the lock file must ask for the same version.
+  for (const name of names) for (const kind of ['dependencies', 'devDependencies']) {
+    if (manifest?.[kind]?.[name] !== lock.packages['']?.[kind]?.[name]) throw new Error(`${name}: package.json and package-lock.json do not agree`);
+  }
   const packages = {}, versions = {}, todo = [...names];
   for (const name of todo) {
     const key = `node_modules/${name}`, entry = lock.packages[key];
@@ -25,7 +29,8 @@ export function partialLock(lock, names) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const { manifest, lock } = partialLock(JSON.parse(await readFile('package-lock.json', 'utf8')), process.argv.slice(2));
+  const json = async file => JSON.parse(await readFile(file, 'utf8'));
+  const { manifest, lock } = partialLock(await json('package-lock.json'), process.argv.slice(2), await json('package.json'));
   const dir = await mkdtemp(path.resolve('.install-only-'));
   try {
     await writeFile(path.join(dir, 'package.json'), JSON.stringify(manifest));

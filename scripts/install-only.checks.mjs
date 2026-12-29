@@ -20,7 +20,13 @@ test('stops for an unknown package, a package without a checksum and a second co
   assert.throws(() => partialLock({ packages }, ['a']), /own copy of b/);
 });
 
+test('stops when package.json asks for another version than the lock file', () => {
+  const packages = { '': { devDependencies: { a: '^1' } }, 'node_modules/a': entry('1.0.0') };
+  assert.doesNotThrow(() => partialLock({ packages }, ['a'], { devDependencies: { a: '^1' } }));
+  assert.throws(() => partialLock({ packages }, ['a'], { devDependencies: { a: '^2' } }), /do not agree/);
+});
+
 test('the packages of the border check are in the real lock file', async () => {
-  const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'));
-  assert.ok(Object.keys(partialLock(lock, ['typescript', 'postcss']).lock.packages).length < 12);
+  const [lock, manifest] = await Promise.all(['../package-lock.json', '../package.json'].map(async file => JSON.parse(await readFile(new URL(file, import.meta.url), 'utf8'))));
+  assert.ok(Object.keys(partialLock(lock, ['typescript', 'postcss'], manifest).lock.packages).length < 12);
 });
