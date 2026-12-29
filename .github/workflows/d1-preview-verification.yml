@@ -909,6 +909,7 @@ on:
       - '__tests__/api/generate-plan-cache.test.ts'
       - '__tests__/lib/plan-cache.test.ts'
       - '__tests__/scripts/warm-free-plans.test.ts'
+      - '__tests__/scripts/make-thumbs.test.ts'
       - 'scripts/warm-free-plans.mjs'
       - '__tests__/scripts/a11y-money-pages.test.ts'
       - 'scripts/a11y-money-pages.mjs'
