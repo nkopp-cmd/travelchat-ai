@@ -18,6 +18,8 @@ on:
       - 'scripts/check-design-tokens.mjs'
       - 'scripts/check-design-tokens.checks.mjs'
       - 'scripts/design-token-baseline.json'
+      - 'scripts/install-only.mjs'
+      - 'scripts/install-only.checks.mjs'
       - '.github/workflows/borderless-guard.yml'
   push:
     branches: [main]
@@ -34,6 +36,8 @@ on:
       - 'scripts/check-design-tokens.mjs'
       - 'scripts/check-design-tokens.checks.mjs'
       - 'scripts/design-token-baseline.json'
+      - 'scripts/install-only.mjs'
+      - 'scripts/install-only.checks.mjs'
       - '.github/workflows/borderless-guard.yml'
 
 # ci-1 runs one job at a time: a newer push to a PR cancels that PR's older run
@@ -45,9 +49,7 @@ concurrency:
 jobs:
   borderless:
     runs-on: [ci-1]  # build/test only, no secrets: ci-1 CI server (2026-10-22)
-    timeout-minutes: 70  # up to 60 min heavy admission + guard time
-    env:
-      HEAVY_LOCK_WAIT_SECONDS: '3600'
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,14 +57,14 @@ jobs:
           node-version: '22'
       - name: Reject new decorative borders and legacy colours
         run: |
-          /home/dev/projects/CyberLink/shared/scripts/run-heavy.sh bash -lc '
-            set -e
-            npm_cache_dir=$(mktemp -d "$RUNNER_TEMP/localley-npm.XXXXXX")
-            trap "rm -rf -- \"$npm_cache_dir\"" EXIT
-            export npm_config_cache="$npm_cache_dir"
-            npm ci --ignore-scripts
-            node scripts/check-borderless.mjs
-            node --test scripts/check-embedded-borders.checks.mjs
-            node scripts/check-design-tokens.mjs
-            node --test scripts/check-design-tokens.checks.mjs
-          '
+          # The checks read text and need 2 packages, so they take no heavy slot (all packages: 2 min in a slot).
+          set -e
+          npm_config_cache=$(mktemp -d "$RUNNER_TEMP/localley-npm.XXXXXX")
+          export npm_config_cache
+          trap 'rm -rf -- "$npm_config_cache"' EXIT
+          node scripts/install-only.mjs typescript postcss
+          node --test scripts/install-only.checks.mjs
+          node scripts/check-borderless.mjs
+          node --test scripts/check-embedded-borders.checks.mjs
+          node scripts/check-design-tokens.mjs
+          node --test scripts/check-design-tokens.checks.mjs
