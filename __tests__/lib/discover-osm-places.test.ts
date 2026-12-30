@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { D1Sqlite } from "@/__tests__/helpers/d1-sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { ewkbPoint } from "@/lib/app-data/ewkb";
 import { listingPlaceFor } from "@/lib/spots/listing-place";
 import { getPublicSpotQualityIssue } from "@/lib/spots/public-quality";
 // @ts-expect-error plain ESM script without types
-import { BEAUTY_SIGNAL, isListed, isListedLandmark, mergeSameItem, run, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_CONSIDER, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams, uniquePhotos, kindOf } from "../../scripts/discover-osm-places.mjs";
+import { BEAUTY_SIGNAL, isListed, isListedLandmark, mergeSameItem, run, kakaoAddress, singaporeAddress, kakaoKeywordAddress, CITIES_PER_RUN, wikidataAddress, wikidataId, MAX_WORSHIP_PER_CITY, normalizeOsm, osmAddress, overpassElements, overpassQuery, pickCities, rankCandidates, uniquePlaces, reverseAddress, SOURCE_TYPE, INSERT_CANDIDATE_SQL, candidateParams, uniquePhotos, kindOf } from "../../scripts/discover-osm-places.mjs";
 // @ts-expect-error plain ESM script without types
 import { buildCandidateRows, candidateStatements, exactAddress, gateCandidate, parseCities, parseCopy } from "../../scripts/promote-candidates.mjs";
 // @ts-expect-error plain ESM script without types
@@ -101,10 +101,10 @@ describe("discover-osm-places", () => {
     it("keeps variety: places of worship are capped and come last", () => {
         const mk = (id: number, kind: string) => ({ placeId: `osm:node/${id}`, categories: [kind, "wikipedia"] });
         const temples = Array.from({ length: 20 }, (_, i) => mk(i, "place_of_worship"));
-        const out = rankCandidates([...temples, mk(100, "museum"), mk(100, "museum"), null, mk(101, "park")]);
+        const out = rankCandidates(uniquePlaces([...temples, mk(100, "museum"), mk(100, "museum"), null, mk(101, "park")]));
         expect(out.slice(0, 2).map((c: { placeId: string }) => c.placeId)).toEqual(["osm:node/100", "osm:node/101"]);
         expect(out).toHaveLength(2 + MAX_WORSHIP_PER_CITY);
-        expect(rankCandidates(Array.from({ length: 500 }, (_, i) => mk(i, "museum")))).toHaveLength(MAX_CONSIDER);
+        expect(rankCandidates(Array.from({ length: 500 }, (_, i) => mk(i, "museum")))).toHaveLength(500); // no silent cut
     });
 
     it("picks the watch cities with the fewest new spots, skipping recent queries", () => {
@@ -389,5 +389,74 @@ describe("a refused Nominatim lookup (2026-12-28: status 629)", () => {
     const out = await run({ city: "siem-reap", log: () => {} });
     expect(out.cities["siem-reap"]).toMatchObject({ withPhoto: 2, exact: 0, error: "nominatim 429" });
     expect(lookups).toBe(1);
+  });
+});
+
+describe("big cities get past the places we already know (2026-12-30)", () => {
+  const dirs: string[] = [];
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })); });
+
+  /** One Bangkok run. Places 1..total; `known` ids are listed already; ids in `noHouse` have no exact address. */
+  async function week(dir: string, now: string, o: { total: number; known: Set<number>; noHouse?: (id: number) => boolean; worship?: boolean; status?: number; asked?: number[] }) {
+    vi.useFakeTimers({ shouldAdvanceTime: false, toFake: ["setTimeout"] });
+    const inserted: number[] = [];
+    const el = (id: number) => ({ type: "node", id, lat: 13.7 + id / 10000, lon: 100.5, tags: { name: `Place ${id}`, wikidata: `Q${id}`, wikipedia: "en:T",
+      ...(o.worship ? { amenity: "place_of_worship" } : { tourism: "museum" }) } });
+    vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
+      const u = new URL(String(url));
+      if (u.host.includes("nominatim")) {
+        const id = Math.round((Number(u.searchParams.get("lat")) - 13.7) * 10000);
+        o.asked?.push(id);
+        if (o.status) return new Response("busy", { status: o.status });
+        return Response.json({ address: o.noHouse?.(id) ? { country_code: "th", road: "Rama I Road" } : { country_code: "th", house_number: String(id), road: "Rama I Road" } });
+      }
+      if (u.host.includes("overpass")) return Response.json({ elements: Array.from({ length: o.total }, (_, i) => el(i + 1)) });
+      if (u.host === "api.cloudflare.com") {
+        const { sql, params } = JSON.parse(init!.body!);
+        let results: object[] = [];
+        if (sql.startsWith("SELECT place_id")) results = params.filter((p: string) => o.known.has(Number(p.split("/")[1]))).map((id: string) => ({ id }));
+        if (sql.startsWith("INSERT INTO apify_spot_candidates")) { inserted.push(Number(params[2].split("/")[1])); results = [{ id: "x" }]; }
+        return Response.json({ success: true, result: [{ results }] });
+      }
+      const ids = u.searchParams.get("ids")!.split("|");
+      return Response.json({ entities: Object.fromEntries(ids.map((q) => [q, { claims: { P18: [{ mainsnak: { datavalue: { value: `${q}.jpg` } } }],
+        P625: [{ mainsnak: { datavalue: { value: { latitude: 13.7 + Number(q.slice(1)) / 10000, longitude: 100.5 } } } }] } }])) });
+    });
+    const done = run({ apply: true, city: "bangkok", now: new Date(now), log: () => {}, stateDir: dir });
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    const out = await done;
+    inserted.forEach((id) => o.known.add(id));
+    return { stat: out.cities.bangkok, inserted };
+  }
+  const tmp = () => { const d = mkdtempSync(path.join(tmpdir(), "osm-places-")); dirs.push(d); return d; };
+  const upTo = (n: number) => new Set(Array.from({ length: n }, (_, i) => i + 1));
+
+  it("adds new places although the first 200 are known", async () => {
+    const { stat, inserted } = await week(tmp(), "2026-12-31T04:30:00Z", { total: 260, known: upTo(200) });
+    expect(stat).toMatchObject({ found: 260, fresh: 60, exact: 30, inserted: 30 });
+    expect(inserted[0]).toBe(201);
+  });
+
+  it("does not ask again for places without an address, until 90 days later", async () => {
+    const dir = tmp(), asked: number[] = [], o = { total: 150, known: new Set<number>(), noHouse: (id: number) => id <= 100, asked };
+    expect((await week(dir, "2026-12-31T04:30:00Z", o)).inserted).toHaveLength(0); // 90 lookups, all without a house number
+    expect(asked).toHaveLength(90);
+    expect((await week(dir, "2027-01-07T04:30:00Z", o)).inserted).toHaveLength(30); // the next ones get their turn
+    expect(asked.slice(90)[0]).toBe(91);
+    asked.length = 0;
+    await week(dir, "2027-04-10T04:30:00Z", o);
+    expect(asked[0]).toBe(1);
+  });
+
+  it("moves on to other temples when six are done", async () => {
+    const dir = tmp(), known = upTo(6);
+    const { inserted } = await week(dir, "2026-12-31T04:30:00Z", { total: 40, known, worship: true });
+    expect(inserted).toEqual([7, 8, 9, 10, 11, 12]);
+  });
+
+  it("a refused lookup is not remembered as no address", async () => {
+    const dir = tmp(), known = new Set<number>();
+    expect((await week(dir, "2026-12-31T04:30:00Z", { total: 5, known, status: 429 })).inserted).toHaveLength(0);
+    expect((await week(dir, "2027-01-01T04:30:00Z", { total: 5, known })).inserted).toHaveLength(5);
   });
 });
