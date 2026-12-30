@@ -111,6 +111,7 @@ on:
       - 'migrations/app-preview/0052_spot_live_community.sql'
       - 'migrations/app-preview/0053_reservation_requests.sql'
       - 'migrations/app-preview/0054_billing_invoices.sql'
+      - 'migrations/app-preview/0055_spots_city_index.sql'
       - 'lib/concierge/**'
       - 'lib/billing/**'
       - 'app/api/concierge/**'

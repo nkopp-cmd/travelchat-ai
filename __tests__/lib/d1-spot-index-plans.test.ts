@@ -56,6 +56,16 @@ describe("D1 spot query plans", () => {
     expect(detail.some((line) => /TEMP B-TREE/.test(line))).toBe(false);
   });
 
+  it("the list of one city reads through spots_city, not the whole table", async () => {
+    const rows = await d1FilteredSpotKeys({ city: "seoul", category: null, score: null, sortBy: "score", search: null, page: 1, limit: 24 });
+    // The rows here have no city column value: the address match still finds them.
+    expect(rows.map((row) => row.id)).toEqual([id(1), id(2), id(3), id(4), id(6), id(7)]);
+    const { sql, params } = sent.at(-1)!;
+    const detail = plan(sql, params);
+    expect(detail.filter((line) => /USING INDEX spots_city \(city=\?\)/.test(line))).toHaveLength(2);
+    expect(detail.some((line) => /^SCAN s\b/.test(line))).toBe(false);
+  });
+
   // Each name pattern parses the name JSON again. Behind the city test they run for one city, not for every spot.
   it("tests city, category and score before the name patterns", async () => {
     await d1FilteredSpotKeys({ city: "seoul", category: "Market", score: 4, sortBy: "score", search: null, page: 1, limit: 24 });
