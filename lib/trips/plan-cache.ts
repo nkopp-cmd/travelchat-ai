@@ -116,3 +116,43 @@ export async function writeCachedPlan(
   try { await kv.put(key, JSON.stringify({ ...plan, freshUntil }), { expirationTtl: ttl }); }
   catch { console.error("[plan-cache] KV write failed"); }
 }
+
+/**
+ * The free trip of the month is counted before the 10-30 s model call. When the visitor reloaded in that time, the
+ * plan was finished and cached but the same request then said "Free trip used this month". This note names the plan
+ * the account spent its trip on, so the same inputs return that plan and are not counted again.
+ */
+const SPENT_WAIT_MS = 25_000;
+const SPENT_POLL_MS = 1_500;
+async function spentKey(userId: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(userId));
+  return "spent:v1:" + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function noteSpentPlan(userId: string, planKey: string, kv: DraftKv | null = previewDraftKv(), now = Date.now()): Promise<void> {
+  if (!kv) return;
+  try { await kv.put(await spentKey(userId), JSON.stringify({ planKey, at: now }), { expirationTtl: PLAN_CACHE_TTL_SECONDS }); }
+  catch { console.error("[plan-cache] spent note write failed"); }
+}
+
+/** The plan this account already spent its trip on, "running" while the first request still makes it, or null. */
+export async function readSpentPlan(
+  userId: string, planKey: string, days: number, kv: DraftKv | null = previewDraftKv(),
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<CachedPlan | "running" | null> {
+  if (!kv) return null;
+  let at: number;
+  try {
+    const note = JSON.parse(await kv.get(await spentKey(userId)) ?? "null") as { planKey?: unknown; at?: unknown } | null;
+    if (note?.planKey !== planKey || typeof note.at !== "number") return null;
+    at = note.at;
+  } catch { return null; }
+  for (;;) {
+    const plan = await readCachedPlan(planKey, days, kv);
+    if (plan) return plan;
+    // The first request can run 30 s after its visitor left; an older note without a plan is a failed one.
+    if (Date.now() - at > 60_000) return null;
+    if (Date.now() - at > SPENT_WAIT_MS) return "running";
+    await sleep(SPENT_POLL_MS);
+  }
+}

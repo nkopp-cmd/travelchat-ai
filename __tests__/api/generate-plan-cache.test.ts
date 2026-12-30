@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { generateItineraryTextWithFallback } from "@/app/api/itineraries/generate/provider-fallback";
 import { itinerarySpotPoolQuery } from "@/app/api/itineraries/generate/spot-pool";
-import { checkAndIncrementUsage } from "@/lib/usage-tracking";
+import { checkAndIncrementUsage, checkUsageLimit } from "@/lib/usage-tracking";
 
 const DRAFT_ID = "3f2b8c4e-9a1d-4c6e-8b7a-1d2e3f4a5b6c";
 const state = vi.hoisted(() => ({
@@ -185,5 +185,51 @@ describe("POST /api/itineraries/generate plan cache", () => {
     expect(generateItineraryTextWithFallback).toHaveBeenCalledTimes(2);
     expect(state.kvReads).toBe(0);
     expect(state.kv.size).toBe(0);
+  });
+
+  describe("a reload while the free plan is made (10WH)", () => {
+    const body = { city: "Seoul", days: 2, interests: ["food"] };
+    const atLimit = () => vi.mocked(checkUsageLimit).mockResolvedValueOnce({ allowed: false, currentUsage: 1, limit: 1, periodResetAt: "2027-01-01T00:00:00Z" } as never);
+    beforeEach(() => { state.userId = "user_1"; vi.mocked(checkUsageLimit).mockClear(); });
+
+    it("returns the plan the account already spent its trip on, without a second model call or trip", async () => {
+      const { POST } = await import("@/app/api/itineraries/generate/route");
+      const first = await (await POST(post(body))).json(); // the visitor never saw this answer
+      atLimit();
+      const again = await POST(post(body));
+      expect(again.status).toBe(200);
+      expect((await again.json()).itinerary).toEqual(first.itinerary);
+      expect(generateItineraryTextWithFallback).toHaveBeenCalledTimes(1);
+      expect(checkAndIncrementUsage).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits for the first request when it still runs", async () => {
+      const { POST } = await import("@/app/api/itineraries/generate/route");
+      const answer = await vi.mocked(generateItineraryTextWithFallback)({} as never, {} as never);
+      vi.mocked(generateItineraryTextWithFallback).mockClear();
+      let finish!: () => void;
+      vi.mocked(generateItineraryTextWithFallback).mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(answer); }));
+      const first = POST(post(body));
+      await vi.waitFor(() => expect(generateItineraryTextWithFallback).toHaveBeenCalledTimes(1));
+      atLimit();
+      const again = POST(post(body));
+      setTimeout(finish, 100);
+      expect((await again).status).toBe(200);
+      expect((await first).status).toBe(200);
+      expect(generateItineraryTextWithFallback).toHaveBeenCalledTimes(1);
+    });
+
+    it("still refuses another trip, another account and a plan that was never made", async () => {
+      const { POST } = await import("@/app/api/itineraries/generate/route");
+      atLimit();
+      expect((await POST(post(body))).status).toBe(429);
+      await POST(post(body));
+      atLimit();
+      expect((await POST(post({ ...body, days: 3 }))).status).toBe(429);
+      state.userId = "user_2";
+      atLimit();
+      expect((await POST(post(body))).status).toBe(429);
+      expect(generateItineraryTextWithFallback).toHaveBeenCalledTimes(1);
+    });
   });
 });
