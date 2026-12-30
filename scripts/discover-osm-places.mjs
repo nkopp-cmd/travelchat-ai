@@ -28,7 +28,7 @@ import { commonsFileUrl, imageNear, p18Files } from "./photos/osm-spot-photo.mjs
 const ACCOUNT = "664f242340bcec2f32daaeee15f58bde";
 const APP_DB = "f1cc916b-5606-443f-9c4f-695c4ccc4a63"; // localley-app (production)
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const STATE_FILE = join(homedir(), ".local/state/localley/osm-discovery.json");
+const STATE_DIR = join(homedir(), ".local/state/localley");
 const UA = "localley-new-places/1.0 (+https://localley.io)";
 
 export const SOURCE_TYPE = "map_discovery"; // D1 CHECK (source_type IN ('map_discovery', 'social_trend'))
@@ -36,10 +36,11 @@ export const ACTOR_ID = "osm-overpass";
 export const RADIUS_M = 15000;
 export const CITIES_PER_RUN = 5; // 30 cities / 7 days
 export const REQUERY_DAYS = 7;
-export const MAX_CONSIDER = 200; // ranked places looked at per city
+export const RETRY_DAYS = 90; // a place without an exact address is asked again after this time
 export const MAX_PER_CITY = 30; // inserts per city per run (the promoter cap)
 export const MAX_WORSHIP_PER_CITY = 6; // temples/shrines dominate OSM; keep variety
 export const MAX_REVERSE_PER_CITY = 90;
+export const START_LIMIT_MS = 1_100_000; // no new city after this: one can take 5 minutes, the cron line allows 25
 export const SAME_PLACE_M = 300;
 export const LANDMARK_LISTED_M = 3000; // some old rows of the landmark cities sit up to 2.2 km from the real place
 
@@ -144,15 +145,20 @@ export function normalizeOsm(el, city) {
   };
 }
 
-/** Variety first: beauty places (few, and the current top goal), every other non-worship place, then at most
- * MAX_WORSHIP_PER_CITY places of worship; MAX_CONSIDER total. */
-export function rankCandidates(list) {
+/** Every place once; empty entries out. */
+export function uniquePlaces(list) {
   const seen = new Set();
-  const uniq = list.filter((c) => c && !seen.has(c.placeId) && seen.add(c.placeId));
+  return list.filter((c) => c && !seen.has(c.placeId) && seen.add(c.placeId));
+}
+
+/** Variety first: beauty places (few, and the current top goal), every other non-worship place, then at most
+ * MAX_WORSHIP_PER_CITY places of worship. Rank only places that can still become a spot: until 2026-12-30 the job cut
+ * to 200 places and 6 temples BEFORE it removed the known ones, so big cities got the same 200 every week and 0 new. */
+export function rankCandidates(uniq) {
   const beauty = (c) => c.categories.includes(BEAUTY_SIGNAL);
   const worship = uniq.filter((c) => c.categories[0] === "place_of_worship").slice(0, MAX_WORSHIP_PER_CITY);
   const rest = uniq.filter((c) => c.categories[0] !== "place_of_worship");
-  return [...rest.filter(beauty), ...rest.filter((c) => !beauty(c)), ...worship].slice(0, MAX_CONSIDER);
+  return [...rest.filter(beauty), ...rest.filter((c) => !beauty(c)), ...worship];
 }
 
 /** All cities (watch cities first, then lib/cities.ts order) sorted by fewest new spots in WATCH_DAYS, skipping cities
@@ -331,22 +337,22 @@ async function wikidataStreetAddresses(qids) {
   return out;
 }
 
-/** Kakao Local coord2address (free key, Korea only); "" without KAKAO_REST_API_KEY or on any error. */
+/** Kakao Local coord2address (free key, Korea only); "" without KAKAO_REST_API_KEY; throws on an error status. */
 async function kakaoReverse(c, city) {
   const key = process.env.KAKAO_REST_API_KEY;
   if (!key || city.countryCode !== "KR") return "";
   const u = `https://dapi.kakao.com/v2/local/geo/coord2address.json?x=${c.longitude}&y=${c.latitude}`;
   const response = await fetch(u, { headers: { authorization: `KakaoAK ${key}` }, signal: AbortSignal.timeout(15000) });
-  return response.ok ? kakaoAddress(await response.json(), city) : (await response.body?.cancel(), "");
+  return response.ok ? kakaoAddress(await response.json(), city) : (await response.body?.cancel(), Promise.reject(new Error(`kakao ${response.status}`)));
 }
 
-/** Kakao Local keyword search by the local name around the place (free key, Korea only); "" without key or on error. */
+/** Kakao Local keyword search by the local name around the place (free key, Korea only); "" without key; throws on an error status. */
 async function kakaoKeyword(c, city) {
   const key = process.env.KAKAO_REST_API_KEY;
   if (!key || city.countryCode !== "KR") return "";
   const q = new URLSearchParams({ query: c.localName || c.name, x: String(c.longitude), y: String(c.latitude), radius: String(SAME_PLACE_M), sort: "distance", size: "5" });
   const response = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?${q}`, { headers: { authorization: `KakaoAK ${key}` }, signal: AbortSignal.timeout(15000) });
-  return response.ok ? kakaoKeywordAddress(await response.json(), c, city) : (await response.body?.cancel(), "");
+  return response.ok ? kakaoKeywordAddress(await response.json(), c, city) : (await response.body?.cancel(), Promise.reject(new Error(`kakao ${response.status}`)));
 }
 
 /** Nominatim answered with an error status (429, 403, its 629 block page): stop asking, never read it as "no address". */
@@ -394,24 +400,36 @@ export async function dayRunId(date) {
   return id;
 }
 
-function readState() { try { return JSON.parse(readFileSync(STATE_FILE, "utf8")); } catch { return {}; } }
+function readJson(file) { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return {}; } }
 
-export async function run({ apply = false, city: onlyCity = null, now = new Date(), log = console.log } = {}) {
+export async function run({ apply = false, city: onlyCity = null, now = new Date(), log = console.log, stateDir = STATE_DIR } = {}) {
   const date = now.toISOString().slice(0, 10);
   const cities = parseCityList(readFileSync(join(ROOT, "lib/cities.ts"), "utf8"));
   const since = new Date(now.getTime() - WATCH_DAYS * 86400000).toISOString();
   const names = Object.values(cities).map((c) => c.name); // 30 cities: under the 100 bind-variable limit
   const newByCity = Object.fromEntries((await d1(`SELECT city, count(*) n FROM spots WHERE visible = 1 AND created_at >= ?
     AND city IN (${names.map(() => "?").join(", ")}) GROUP BY city`, [since, ...names])).map((r) => [r.city, r.n]));
-  const state = readState();
+  const stateFile = join(stateDir, "osm-discovery.json"), triedFile = join(stateDir, "osm-no-address.json");
+  const state = readJson(stateFile);
+  // Places without an exact address, with the day we asked: they must not use up the lookups of every later run.
+  const retryAfter = new Date(now.getTime() - RETRY_DAYS * 86400000).toISOString().slice(0, 10);
+  const noAddress = Object.fromEntries(Object.entries(readJson(triedFile)).filter(([, day]) => day > retryAfter));
   const picked = onlyCity ? [cities[onlyCity]].filter(Boolean) : pickCities(cities, newByCity, state);
   const out = { date, cities: {}, inserted: 0 };
   let runId = null, refused = ""; // one refusal ends the Nominatim lookups of the whole run
+  // After every city, so a run that reaches the time limit of its cron line keeps the lookups it made.
+  const saveState = () => {
+    mkdirSync(stateDir, { recursive: true });
+    writeFileSync(stateFile, JSON.stringify(state));
+    writeFileSync(triedFile, JSON.stringify(noAddress));
+  };
+  const started = Date.now();
   for (const city of picked) {
+    if (Date.now() - started > START_LIMIT_MS) { out.later = picked.slice(picked.indexOf(city)).map((c) => c.slug); break; }
     const stat = { found: 0, fresh: 0, exact: 0, inserted: 0 };
     out.cities[city.slug] = stat;
     let list;
-    try { list = rankCandidates((await overpass(city)).map((el) => normalizeOsm(el, city))); } catch (e) { stat.error = e.message; continue; }
+    try { list = uniquePlaces((await overpass(city)).map((el) => normalizeOsm(el, city))); } catch (e) { stat.error = e.message; continue; }
     stat.found = list.length;
     const known = await knownIds(list.map((c) => c.placeId));
     const spots = (await d1("SELECT name, latitude lat, longitude lng FROM spots WHERE city = ?", [city.name])).map((r) => {
@@ -422,23 +440,30 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       && !(LANDMARK_POSTCODES[city.slug] && isListedLandmark(c, spots)));
     stat.fresh = fresh.length;
     // A public spot needs a real photo: keep only places whose Wikidata item has an image (P18) and sits within 1 km. The promoter stores it in R2.
-    const images = await p18Files(fresh.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata: ${e.message}`; return {}; });
+    let photosFailed = false;
+    const images = await p18Files(fresh.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata: ${e.message}`; photosFailed = true; return {}; });
     const imageOf = (c) => imageNear(images[wikidataId(c)], { lat: c.latitude, lng: c.longitude });
     const withPhoto = uniquePhotos(mergeSameItem(fresh.filter(imageOf)), imageOf);
     stat.withPhoto = withPhoto.length;
+    let streetsFailed = false;
     const streets = city.countryCode === "JP"
-      ? await wikidataStreetAddresses(withPhoto.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata P6375: ${e.message}`; return {}; })
+      ? await wikidataStreetAddresses(withPhoto.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata P6375: ${e.message}`; streetsFailed = true; return {}; })
       : {};
     let lookups = 0;
-    for (const c of withPhoto) {
+    const open = withPhoto.filter((c) => c.address || !noAddress[c.placeId]);
+    stat.open = open.length; // has an address, never asked for an address, or asked more than RETRY_DAYS ago
+    for (const c of rankCandidates(open)) {
       if (stat.exact >= MAX_PER_CITY) break;
-      if (!c.address && city.countryCode === "KR") c.address = await kakaoKeyword(c, city).catch(() => "");
-      if (!c.address && !refused && lookups < MAX_REVERSE_PER_CITY) {
+      let sure = !streetsFailed && !(city.countryCode === "KR" && !process.env.KAKAO_REST_API_KEY); // every source answered: only then "no address" is remembered
+      const unsure = () => { sure = false; return ""; };
+      if (!c.address && city.countryCode === "KR") c.address = await kakaoKeyword(c, city).catch(unsure);
+      if (!c.address && (refused || lookups >= MAX_REVERSE_PER_CITY)) sure = false; // not asked this time
+      else if (!c.address) {
         lookups++;
-        c.address = await reverse(c, city).catch((e) => { if (e instanceof LookupRefused) refused = e.message; return ""; });
+        c.address = await reverse(c, city).catch((e) => { if (e instanceof LookupRefused) refused = e.message; return unsure(); });
       }
-      if (!c.address) c.address = wikidataAddress(streets[wikidataId(c)], city) || await kakaoReverse(c, city).catch(() => "");
-      if (!c.address) continue;
+      if (!c.address) c.address = wikidataAddress(streets[wikidataId(c)], city) || await kakaoReverse(c, city).catch(unsure);
+      if (!c.address) { if (sure) noAddress[c.placeId] = date; continue; }
       stat.exact++;
       const image = commonsFileUrl(imageOf(c));
       if (!apply) { log(`would insert: ${city.name} | ${c.name} | ${c.categoryName} | ${c.address} | ${image}`); continue; }
@@ -449,9 +474,9 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       if (added.length) { stat.inserted++; out.inserted++; }
     }
     if (refused) stat.error = refused; // not marked as queried: the next run asks again
-    else if (apply) state[city.slug] = date;
+    else if (apply && !photosFailed) state[city.slug] = date; // no photo answer: ask this city again tomorrow
+    if (apply) saveState();
   }
-  if (apply) { mkdirSync(dirname(STATE_FILE), { recursive: true }); writeFileSync(STATE_FILE, JSON.stringify(state)); }
   return out;
 }
 
