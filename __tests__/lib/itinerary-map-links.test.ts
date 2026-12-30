@@ -154,4 +154,31 @@ describe("itinerary map links", () => {
 
     expect(url).toBe(`https://map.kakao.com/link/search/${encodeURIComponent("을지로 노가리 골목")}`);
   });
+
+  const seoulDay = [
+    { name: "Gwangjang Market", nameKo: "광장시장", lat: 37.57, lng: 126.9996 },
+    { name: "Ikseon-dong, Hanok Lanes", lat: 37.5743, lng: 126.9898 },
+    { name: "Stop without a pin", address: "Jongno-gu, Seoul" },
+    { name: "Euljiro", nameKo: "을지로", lat: 37.5662, lng: 126.991 },
+  ];
+
+  it("opens a Korean day as one walking route with every pinned stop in order", () => {
+    expect(buildDayRouteUrl(seoulDay, "Seoul")).toBe(
+      `https://map.kakao.com/link/by/walk/${encodeURIComponent("광장시장")},37.57,126.9996/`
+      + `Ikseon-dong%20%20Hanok%20Lanes,37.5743,126.9898/${encodeURIComponent("을지로")},37.5662,126.991`,
+    );
+  });
+
+  it("drives when two stops are too far apart, and keeps to Kakao's limit of 7 stops", () => {
+    expect(buildDayRouteUrl([seoulDay[0], { name: "Suwon Hwaseong", lat: 37.2871, lng: 127.0119 }], "Seoul"))
+      .toContain("/link/by/car/");
+    const long = Array.from({ length: 10 }, (_, i) => ({ name: `S${i}`, lat: 37.56 + i / 1000, lng: 126.99 }));
+    const url = buildDayRouteUrl(long, "Seoul");
+    expect(url.split("/link/by/walk/")[1].split("/")).toHaveLength(7);
+  });
+
+  it("falls back to the search when fewer than two stops have a pin in Korea", () => {
+    expect(buildDayRouteUrl([seoulDay[0], { name: "Wrong pin", lat: 0, lng: 0 }], "Seoul"))
+      .toBe(`https://map.kakao.com/link/search/${encodeURIComponent("광장시장")}`);
+  });
 });
