@@ -42,20 +42,48 @@ function parseJson(value: unknown): unknown {
 
 type Where = { sql: string[]; params: (string | number)[] };
 
+/** Patterns without a wildcard are plain names: one NOCASE list compares like LIKE (ASCII letters in any case). */
+const EXACT_NAMES = PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS.filter((pattern) => !/[%_]/.test(pattern));
+const LIKE_PATTERNS = PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS.filter((pattern) => /[%_]/.test(pattern));
+
 /**
- * `first` holds the cheap tests (city, category, score). SQLite tests in this order, so they must stand before the
- * name patterns: each pattern parses the name JSON again (Seoul list on D1 2026-12-26: 64 ms after, 19 ms before).
+ * True for a row with an English name that matches none of the patterns; NULL without an English name.
+ * The name JSON is read once per row: one `NOT (json_extract(...) LIKE ?)` per pattern read it again for each of the
+ * 41 patterns. The LIMIT keeps SQLite from merging the inner SELECT, which would copy the read into every LIKE.
+ */
+const NAME_ALLOWED = `(SELECT 1 FROM (SELECT ${NAME_EN} AS name_en LIMIT 1) n
+      WHERE n.name_en COLLATE NOCASE NOT IN (${EXACT_NAMES.map(() => "?").join(", ")})
+        AND NOT (${LIKE_PATTERNS.map(() => "n.name_en LIKE ?").join(" OR ")}))`;
+
+/**
+ * `first` holds the cheap tests (city, category, score, position). SQLite tests in this order, so they must stand
+ * before the name test, which parses the name JSON (Seoul list on D1 2026-12-26: 64 ms after, 19 ms before).
  */
 function visibilityWhere(first: Where = { sql: [], params: [] }): Where {
   return {
-    sql: ["s.visible = 1", ...first.sql, ...PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS.map(() => `NOT (${NAME_EN} LIKE ?)`)],
-    params: [...first.params, ...PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS],
+    sql: ["s.visible = 1", ...first.sql, NAME_ALLOWED],
+    params: [...first.params, ...EXACT_NAMES, ...LIKE_PATTERNS],
   };
+}
+
+/**
+ * The same name test for reads that return every row with its name (no LIMIT in SQL): one pattern in the Worker
+ * instead of 41 LIKE tests per row in D1, which answers one query at a time.
+ */
+const EXCLUDED_NAME = new RegExp(PUBLIC_SPOT_NAME_EXCLUSION_PATTERNS.map((pattern) => {
+  const text = pattern.replace(/^%|%$/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return `${pattern.startsWith("%") ? "" : "^"}${text}${pattern.endsWith("%") ? "" : "$"}`;
+}).join("|"), "i");
+
+/** False for an excluded name and for a row without an English name, as NAME_ALLOWED. */
+export function isAllowedSpotName(nameEn: unknown): boolean {
+  return typeof nameEn === "string" && !EXCLUDED_NAME.test(nameEn);
 }
 
 function orderBy(sortBy: SpotsFilterState["sortBy"]): string {
   const column = sortBy === "trending" ? "trending_score" : sortBy === "local" ? "local_percentage" : "localley_score";
-  return `s.${column} DESC NULLS FIRST, s.id ASC`;
+  // The plus keeps SQLite off spots_related_order: these reads need most rows, and walking that index seeks each one.
+  return `+s.${column} DESC NULLS FIRST, s.id ASC`;
 }
 
 /** Ordered key rows for one filter state (the Supabase list query without pagination). */
@@ -76,7 +104,7 @@ export async function d1FilteredSpotKeys(filters: SpotsFilterState): Promise<D1S
     first.sql.push("s.localley_score >= ?");
     first.params.push(filters.score);
   }
-  const where = visibilityWhere(first);
+  const where: Where = { sql: ["s.visible = 1", ...first.sql], params: first.params };
   if (filters.search) {
     const term = `%${filters.search.replace(/[\\%_]/g, "\\$&")}%`;
     where.sql.push(`(${NAME_EN} LIKE ? ESCAPE '\\' OR ${DESCRIPTION_EN} LIKE ? ESCAPE '\\' OR s.address LIKE ? ESCAPE '\\')`);
@@ -88,9 +116,8 @@ export async function d1FilteredSpotKeys(filters: SpotsFilterState): Promise<D1S
 
 /** Every public candidate row, for the filter counts. */
 export async function d1PublicSpotKeys(): Promise<D1SpotKeyRow[]> {
-  const where = visibilityWhere();
   return keyRows(`SELECT s.id, s.name, s.address, s.category, s.localley_score, s.city, s.latitude, s.longitude FROM spots s
-    WHERE ${where.sql.join(" AND ")} ORDER BY s.id ASC`, where.params);
+    WHERE s.visible = 1 ORDER BY s.id ASC`, []);
 }
 
 /** Visible spots with a photo, counted per city. Rows without a city come per English address (spotMatchesCity places them). */
@@ -109,11 +136,13 @@ export async function d1CityCounts(): Promise<D1CityCount[]> {
   }));
 }
 
+/** Key rows without the excluded names (isAllowedSpotName); the SQL must not have a LIMIT. */
 async function keyRows(sql: string, params: (string | number)[]): Promise<D1SpotKeyRow[]> {
   const { results } = await appDataDb().prepare(sql).bind(...params).all<Record<string, unknown>>();
-  return results.map((row) => ({
+  const named = results.map((row) => ({ row, name: parseJson(row.name) as RawSpot["name"] }));
+  return named.filter(({ name }) => isAllowedSpotName(name && typeof name === "object" ? name.en : null)).map(({ row, name }) => ({
     id: String(row.id),
-    name: parseJson(row.name) as RawSpot["name"],
+    name,
     address: (row.address ?? "") as RawSpot["address"],
     category: (row.category ?? null) as string | null,
     localley_score: typeof row.localley_score === "number" ? row.localley_score : null,
@@ -286,13 +315,14 @@ export async function d1CityRelatedCandidates(city: string, minimumScore: number
 
 /** Card rows of visible spots inside a coordinate window (helper 5 "open nearby"); callers sort by exact distance. */
 export async function d1SpotsInBox(box: { minLat: number; maxLat: number; minLng: number; maxLng: number }, limit: number): Promise<RawSpot[]> {
-  const where = visibilityWhere();
+  const where = visibilityWhere({ sql: ["s.latitude BETWEEN ? AND ?", "s.longitude BETWEEN ? AND ?"],
+    params: [box.minLat, box.maxLat, box.minLng, box.maxLng] });
   const { results } = await appDataDb().prepare(`SELECT s.*,
       (SELECT p.place_id FROM spot_listing_places p WHERE p.spot_id = s.id AND p.provider = 'google' LIMIT 1) AS google_place_id,
       (SELECT json_array(json_object('k', ph.r2_key, 's', ph.source, 'l', ph.licence, 'a', ph.author, 'u', ph.source_url)) FROM spot_photos ph WHERE ph.spot_id = s.id ORDER BY ph.position LIMIT 1) AS own_photo_json
     FROM spots s
-    WHERE ${where.sql.join(" AND ")} AND s.latitude BETWEEN ? AND ? AND s.longitude BETWEEN ? AND ?
-    LIMIT ?`).bind(...where.params, box.minLat, box.maxLat, box.minLng, box.maxLng, limit).all<Record<string, unknown>>();
+    WHERE ${where.sql.join(" AND ")}
+    LIMIT ?`).bind(...where.params, limit).all<Record<string, unknown>>();
   return results.map(toRawSpot);
 }
 
@@ -326,7 +356,6 @@ export type D1SitemapSpot = {
  * and the page's noindex decision agree (lib/seo/spot-indexable.ts).
  */
 export async function d1SitemapSpots(): Promise<D1SitemapSpot[]> {
-  const where = visibilityWhere();
   const { results } = await appDataDb().prepare(`SELECT s.id, ${NAME_EN} AS name_en, s.address, s.city, s.latitude, s.longitude,
       (SELECT p.place_id FROM spot_listing_places p WHERE p.spot_id = s.id AND p.provider = 'google' LIMIT 1) AS google_place_id,
       CASE json_type(l.payload, '$.description') WHEN 'object' THEN json_extract(l.payload, '$.description.en')
@@ -339,8 +368,8 @@ export async function d1SitemapSpots(): Promise<D1SitemapSpot[]> {
       COALESCE((SELECT MAX(substr(ph.approved_at, 1, 19)) FROM spot_photos ph WHERE ph.spot_id = s.id), ''),
       COALESCE((SELECT MAX(substr(t.created_at, 1, 19)) FROM spot_tips t WHERE t.spot_id = s.id AND t.status = 'visible'), '')), '') AS lastmod
     FROM spots s LEFT JOIN legacy_spot_source l ON l.spotId = s.id
-    WHERE ${where.sql.join(" AND ")} ORDER BY ${orderBy("score")}`).bind(...where.params).all<Record<string, unknown>>();
-  return results.map((row) => {
+    WHERE s.visible = 1 ORDER BY ${orderBy("score")}`).bind().all<Record<string, unknown>>();
+  return results.filter((row) => isAllowedSpotName(row.name_en)).map((row) => {
     const address = parseJson(row.address);
     return {
       id: String(row.id),
