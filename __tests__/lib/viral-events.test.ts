@@ -70,4 +70,22 @@ describe("viral events reader", () => {
     }
     expect(mocks.d1SpotCardsByIds).not.toHaveBeenCalled();
   });
+
+  it("a request never waits for the read of another request, and a failed read is tried again", async () => {
+    let reads = 0;
+    const { bucket, readViralFeed } = await load(() => {
+      reads += 1;
+      if (reads === 1) return new Promise(() => undefined); // the visitor left: this read never ends
+      if (reads === 2) throw new Error("R2 down");
+      return { json: async () => feed };
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const settled = () => Promise.race([readViralFeed(), new Promise((resolve) => setTimeout(() => resolve("hangs"), 50))]);
+    void readViralFeed();
+    expect(await settled()).toBeNull();
+    expect(await settled()).toMatchObject({ events: [{ slug: "justin-bieber-seoul-2026-10" }] });
+    expect(await settled()).toMatchObject({ events: [{ slug: "justin-bieber-seoul-2026-10" }] });
+    expect(bucket.get).toHaveBeenCalledTimes(3);
+    error.mockRestore();
+  });
 });

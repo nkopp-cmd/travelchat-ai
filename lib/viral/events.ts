@@ -13,23 +13,23 @@ function bucket(): Bucket | null {
 
 // One R2 read per isolate every 5 minutes; the scout writes the file every 2 hours.
 const TTL_MS = 5 * 60 * 1000;
-let cached: { at: number; value: Promise<ViralFeed | null> } | null = null;
+// Only the finished value is shared, never the promise: a promise belongs to the request that started it, and when that
+// visitor leaves early every other request that waits on it answers 500. A failed read is not kept.
+let cached: { at: number; value: ViralFeed | null } | null = null;
 
-export function readViralFeed(): Promise<ViralFeed | null> {
+export async function readViralFeed(): Promise<ViralFeed | null> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.value;
-  const value = (async () => {
-    const media = dataBackend() === "d1" ? bucket() : null;
-    if (!media) return null;
-    try {
-      const object = await media.get(VIRAL_EVENTS_KEY);
-      return object ? parseViralFeed(await object.json()) : null;
-    } catch (error) {
-      console.error("[viral] feed unavailable:", error instanceof Error ? error.message : error);
-      return null;
-    }
-  })();
-  cached = { at: Date.now(), value };
-  return value;
+  const media = dataBackend() === "d1" ? bucket() : null;
+  if (!media) return null;
+  try {
+    const object = await media.get(VIRAL_EVENTS_KEY);
+    const value = object ? parseViralFeed(await object.json()) : null;
+    cached = { at: Date.now(), value };
+    return value;
+  } catch (error) {
+    console.error("[viral] feed unavailable:", error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 export async function fetchSpotViralMentions(spotId: string): Promise<SpotViralMention[]> {

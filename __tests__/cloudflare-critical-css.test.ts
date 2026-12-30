@@ -49,6 +49,17 @@ describe("spot critical CSS", () => {
     expect(await loadCriticalCss(undefined)).toBeNull();
   });
 
+  it("a request never waits for the load of another request (that visitor may have left)", async () => {
+    vi.resetModules();
+    const { loadCriticalCss: load } = await import("@/cloudflare/opennext/critical-css");
+    const fetch = vi.fn(async () => Response.json(critical)).mockImplementationOnce(() => new Promise<Response>(() => undefined));
+    void load({ fetch });
+    const second = await Promise.race([load({ fetch }), new Promise((resolve) => setTimeout(() => resolve("hangs"), 50))]);
+    expect(second).toEqual(critical);
+    expect(await load({ fetch })).toEqual(critical);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps the original bytes without critical CSS or on a mismatch", async () => {
     const res = () => new Response(spot.replace(A, "/x.css"), { headers: { "content-type": "text/html", "content-length": "9" } });
     const same = res();
