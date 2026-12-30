@@ -2,6 +2,7 @@ import type { ImgHTMLAttributes } from "react";
 import type { PhotoGalleryResponse } from "@/lib/spots/photo-contract";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { usePlacePhoto } from "@/hooks/use-place-photo";
 import { ItineraryActivityCard } from "@/components/activities/itinerary-activity-card";
 
 vi.mock("next/image", () => ({ default: ({ src, alt, onLoad, onError, unoptimized }: ImgHTMLAttributes<HTMLImageElement> & { unoptimized?: boolean }) =>
@@ -37,6 +38,18 @@ vi.mock("@/components/ui/city-image", () => ({
 }));
 
 describe("ItineraryActivityCard", () => {
+  it("shows the real place photo before a stored AI picture, and the AI picture when there is no photo", () => {
+    const before = placePhotoMock.result;
+    const ai = "/media/activity/abc123.png";
+    placePhotoMock.result = { ...before, photoUrl: "/api/places/photo?name=places/real/photos/1" as unknown as null };
+    const { unmount } = render(<ItineraryActivityCard activity={{ name: "Gyeongbokgung", image: ai }} city="Seoul" />);
+    expect(screen.getByRole("img", { name: "Gyeongbokgung" }).getAttribute("src")).toContain("places/real");
+    expect(vi.mocked(usePlacePhoto)).toHaveBeenLastCalledWith("Gyeongbokgung", "Seoul", expect.objectContaining({ existingImage: undefined }));
+    unmount();
+    placePhotoMock.result = before;
+    render(<ItineraryActivityCard activity={{ name: "Gyeongbokgung", image: ai, aiGenerated: true }} city="Seoul" />);
+    expect(screen.getByRole("img", { name: "Gyeongbokgung" }).getAttribute("src")).toBe(ai);
+  });
   it("resolves a fresh attributed image by grounded spot ID without rendering the expired URL", () => {
     const old = "/api/places/photo?name=places/owned/photos/expired";
     render(<ItineraryActivityCard activity={{ name: "Owned venue", spotId: "550e8400-e29b-41d4-a716-446655440000", image: old }} city="Seoul" />);

@@ -9,6 +9,14 @@
 
 export type SubscriptionTier = "free" | "pro" | "premium";
 
+/** One AI story picture (Gemini) uses 3 credits of `aiImagesPerMonth`. That limit counts credits, not pictures. */
+export const AI_PICTURE_CREDITS = 3;
+
+/** Full AI story pictures that a number of credits pays for. Customer text shows this, never the credits. */
+export function aiPictures(credits: number): number {
+    return Math.floor(Math.max(credits, 0) / AI_PICTURE_CREDITS);
+}
+
 export interface SubscriptionLimits {
     itinerariesPerMonth: number;
     chatMessagesPerDay: number;
@@ -234,95 +242,6 @@ export function canSeeFullAddress(tier: SubscriptionTier): boolean {
  */
 export function canSeeMapPins(tier: SubscriptionTier): boolean {
     return TIER_CONFIGS[tier].features.addressDisplay === "full-with-map";
-}
-
-/**
- * Get upgrade prompt message based on what feature user tried to access
- */
-export function getUpgradePrompt(feature: keyof SubscriptionFeatures): {
-    title: string;
-    description: string;
-    suggestedTier: SubscriptionTier;
-} {
-    const prompts: Record<keyof SubscriptionFeatures, { title: string; description: string; suggestedTier: SubscriptionTier }> = {
-        activityImages: {
-            title: "Unlock AI-Generated Images",
-            description: "See beautiful AI-generated photos of every activity and spot",
-            suggestedTier: "pro",
-        },
-        addressDisplay: {
-            title: "Get Full Addresses",
-            description: "See exact addresses and directions to every location",
-            suggestedTier: "pro",
-        },
-        bookingLinks: {
-            title: "Book Activities",
-            description: "Book tours and activities directly from your itinerary",
-            suggestedTier: "free", // Everyone has this
-        },
-        bookingDeals: {
-            title: "Exclusive Deals",
-            description: "Access special discounts on tours and hotels",
-            suggestedTier: "pro",
-        },
-        pdfExport: {
-            title: "Clean PDF Export",
-            description: "Download professional PDFs without watermarks",
-            suggestedTier: "pro",
-        },
-        emailExport: {
-            title: "Email Itineraries",
-            description: "Send your itinerary directly to your inbox",
-            suggestedTier: "pro",
-        },
-        aiBackgrounds: {
-            title: "AI Story Backgrounds",
-            description: "Generate stunning AI backgrounds for your travel stories",
-            suggestedTier: "pro",
-        },
-        smartScheduling: {
-            title: "Smart Scheduling",
-            description: "AI-optimized activity order based on location and time",
-            suggestedTier: "premium",
-        },
-        weatherIntegration: {
-            title: "Weather Forecast",
-            description: "See weather predictions for your trip dates",
-            suggestedTier: "pro",
-        },
-        collaborativeTrips: {
-            title: "Plan Together",
-            description: "Invite friends to collaborate on your itinerary",
-            suggestedTier: "premium",
-        },
-        prioritySupport: {
-            title: "Priority Support",
-            description: "Get faster responses from our support team",
-            suggestedTier: "premium",
-        },
-        showAds: {
-            title: "Ad-Free Experience",
-            description: "Enjoy Localley without any advertisements",
-            suggestedTier: "pro",
-        },
-        imageProvider: {
-            title: "AI Image Generation",
-            description: "Generate beautiful AI images for your travel stories",
-            suggestedTier: "pro",
-        },
-        storyRetentionDays: {
-            title: "Extended Story Storage",
-            description: "Keep your story slides saved longer in the cloud",
-            suggestedTier: "pro",
-        },
-        mapProvider: {
-            title: "Google Maps & Kakao Maps",
-            description: "Get premium map providers with place photos, ratings, and rich info panels",
-            suggestedTier: "pro",
-        },
-    };
-
-    return prompts[feature];
 }
 
 /**

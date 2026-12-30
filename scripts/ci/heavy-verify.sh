@@ -9,6 +9,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 
 VITEST_FILES=(
+  __tests__/lib/place-real-photo.test.ts
+  __tests__/lib/plan-promises.test.ts
   __tests__/layout-chrome-bundle.test.ts
   __tests__/components/icon-sprite.test.tsx
   __tests__/providers/query-provider-scope.test.ts
@@ -605,6 +607,11 @@ VITEST_FILES=(
 )
 
 ESLINT_FILES=(
+  lib/place-real-photo.ts
+  lib/activity-images.ts
+  app/pricing/pricing-plans.tsx
+  __tests__/lib/place-real-photo.test.ts
+  __tests__/lib/plan-promises.test.ts
   components/itineraries/story-dialog.tsx
   lib/story-slide-loader.ts
   __tests__/components/story-dialog-slides.test.tsx

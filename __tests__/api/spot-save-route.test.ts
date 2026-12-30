@@ -116,7 +116,8 @@ describe('Spot save API', () => {
         expect(await response.json()).toEqual({ success: true, saved: true, message: 'Spot saved successfully' });
         expect(lookup.eq.mock.calls).toEqual([['clerk_user_id', 'user-owner'], ['spot_id', spotId]]);
         expect(insert.insert).toHaveBeenCalledWith({ clerk_user_id: 'user-owner', spot_id: spotId });
-        expect(checkUsageLimit).toHaveBeenCalledWith('user-owner', 'spots_saved', 'free');
+        // Saving is free on every plan: no limit is read.
+        expect(checkUsageLimit).not.toHaveBeenCalled();
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -129,16 +130,6 @@ describe('Spot save API', () => {
         expect(from).toHaveBeenCalledTimes(1);
         expect(checkUsageLimit).not.toHaveBeenCalled();
         expect(admin).not.toHaveBeenCalled();
-        expect(fetchMock).not.toHaveBeenCalled();
-    });
-
-    it('POST still rejects new saves at the quota limit', async () => {
-        query({ data: null, error: null });
-        checkUsageLimit.mockResolvedValue({ allowed: false, currentUsage: 10, limit: 10 });
-        const response = await POST(request('POST'));
-        expect(response.status).toBe(429);
-        expect((await response.json()).error.code).toBe('limit_exceeded');
-        expect(from).toHaveBeenCalledTimes(1);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 

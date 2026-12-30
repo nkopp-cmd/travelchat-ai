@@ -3,7 +3,6 @@ import { savedSpotsWithSpots } from "@/lib/app-data/saved-spots";
 import { auth } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { createSupabaseAdmin } from "@/lib/supabase";
-import { checkUsageLimit, getUserTier } from "@/lib/usage-tracking";
 import { Errors, handleApiError } from "@/lib/api-errors";
 import { trackEngagement } from "@/lib/engagement-tracking";
 import { createPreviewSavedSpot, deletePreviewSavedSpot, isPreviewSavedSpotCandidate,
@@ -70,19 +69,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Check the limit only for a new save, not an idempotent retry.
-    const tier = await getUserTier(userId);
-    const usage = await checkUsageLimit(userId, "spots_saved", tier);
-
-    if (!usage.allowed) {
-      return Errors.limitExceeded(
-        "saved spots",
-        usage.currentUsage,
-        usage.limit,
-        usage.periodResetAt
-      );
-    }
-
+    // Saving is free on every plan: no limit is checked here.
     // Save the spot
     const { error } = await supabase
       .from("saved_spots")

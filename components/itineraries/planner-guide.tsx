@@ -26,7 +26,7 @@ export function plannerFaq(cities: PlannerCity[] | null): PlannerFaq[] {
   return [
     {
       question: "Is the trip planner really free?",
-      answer: `Yes. Your first plan needs no account and no card. A free account then plans ${FREE.itinerariesPerMonth} trip a month and saves up to ${FREE.savedSpotsLimit} spots.`,
+      answer: `Yes. Your first plan needs no account and no card. A free account then plans ${FREE.itinerariesPerMonth} trip a month. Saving spots is free, with no limit.`,
     },
     {
       question: "Which cities can I plan?",
@@ -44,7 +44,7 @@ export function plannerFaq(cities: PlannerCity[] | null): PlannerFaq[] {
     },
     {
       question: "What does Pro add?",
-      answer: `Pro plans every trip you want, shows full addresses for taxis and exports a clean PDF or email. It costs $${PRO.price} a month or $${PRO.yearlyPrice} a year.`,
+      answer: `Pro plans every trip you want, shows full addresses for taxis and gives you ${PRO.limits.chatMessagesPerDay} chat questions a day. It costs $${PRO.price} a month or $${PRO.yearlyPrice} a year.`,
     },
   ];
 }
@@ -134,14 +134,14 @@ export function PlannerGuide({ cities }: { cities: PlannerCity[] | null }) {
         <li className="rounded-2xl bg-raised p-4">
           <span className="block font-semibold">Free</span>
           <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-            First plan with no account. Then {FREE.itinerariesPerMonth} plan a month, {FREE.savedSpotsLimit} saved spots and{" "}
+            First plan with no account. Then {FREE.itinerariesPerMonth} plan a month, free saved spots and{" "}
             {FREE.chatMessagesPerDay} questions a day to a local guide.
           </span>
         </li>
         <li className="rounded-2xl bg-raised p-4">
           <span className="block font-semibold">Pro, ${PRO.price} a month</span>
           <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-            Plans for every trip, full addresses to show a taxi driver, clean PDF and email export.{" "}
+            Plans for every trip, full addresses to show a taxi driver, {PRO.limits.chatMessagesPerDay} chat questions a day.{" "}
             <Link href="/pricing" prefetch={false} className="font-semibold text-foreground underline underline-offset-2">Compare plans</Link>
           </span>
         </li>

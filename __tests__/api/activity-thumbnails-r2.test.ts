@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const mocks = vi.hoisted(() => ({ generate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ generate: vi.fn(), realPhoto: vi.fn() }));
+vi.mock("@/lib/place-real-photo", () => ({ hasRealPlacePhoto: mocks.realPhoto }));
 vi.mock("@/lib/imagen", () => ({ isImagenAvailable: () => true, generateActivityThumbnail: mocks.generate }));
 vi.mock("@/lib/image-library", () => ({ isRetiredLibraryPath: () => false, libraryActivityThumbnail: (category?: string) => category === "cafe" ? "/media/activity/0000caf0.webp" : null }));
 vi.mock("@/lib/supabase", () => { throw new Error("activity thumbnails must not touch Supabase (exit 8b)"); });
@@ -25,6 +26,7 @@ beforeEach(() => {
   };
   (globalThis as Record<symbol, unknown>)[context] = { env: { STORY_MEDIA_R2: bucket } };
   mocks.generate.mockClear();
+  mocks.realPhoto.mockReset().mockResolvedValue("no");
   mocks.generate.mockResolvedValue(png.toString("base64"));
 });
 afterEach(() => { delete (globalThis as Record<symbol, unknown>)[context]; vi.restoreAllMocks(); });
@@ -78,6 +80,21 @@ describe("AI activity thumbnails in R2 (Supabase exit 8a)", () => {
     expect(mocks.generate).toHaveBeenCalledTimes(1);
     expect(mocks.generate).toHaveBeenCalledWith("Gyeongbokgung", "temple", "Seoul");
     expect(plans[0].activities[0]).not.toHaveProperty("image");
+  });
+
+  it.each(["yes", "unknown"])("pays for no AI picture when the real photo answer is %s", async (answer) => {
+    mocks.realPhoto.mockResolvedValue(answer);
+    const [day] = await addAIThumbnailsToItinerary([{ day: 1, theme: "t", activities: [{ name: "Gyeongbokgung", category: "temple" }] }], "Seoul");
+    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(day.activities[0].image).toBeUndefined();
+    expect(day.activities[0].aiGenerated).toBeUndefined();
+  });
+
+  it("asks about each stop in the city of its own day", async () => {
+    const day = { day: 2, theme: "t", city: "Busan", activities: [{ name: "Haeundae", category: "park" }] };
+    await addAIThumbnailsToItinerary([day], "Seoul");
+    expect(mocks.realPhoto).toHaveBeenCalledWith("Haeundae", "Busan");
+    expect(mocks.generate).toHaveBeenCalledWith("Haeundae", "park", "Busan");
   });
 });
 

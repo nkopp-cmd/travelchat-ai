@@ -157,7 +157,7 @@ export default function LandingPage() {
               Built for people with a ticket booked.
             </h2>
             <p className="mt-4 text-lg leading-8 text-muted-foreground">
-              Your first trip plan is free with no sign-up. Pro saves and edits your trips, with full addresses and exports.
+              Your first trip plan is free with no sign-up. Pro plans every trip you want, with the full address of every stop.
             </p>
           </div>
 

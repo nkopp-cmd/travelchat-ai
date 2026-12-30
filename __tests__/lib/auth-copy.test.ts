@@ -10,10 +10,10 @@ describe("authCopy", () => {
         expect(copy.title).toBe("Join Localley");
         expect(copy.subtitle).toBe(FREE_ACCOUNT_SUBTITLE);
         // Numbers come from the tier config, so copy and limits cannot drift.
-        expect(copy.subtitle).toContain(`save ${free.savedSpotsLimit} spot`);
+        expect(copy.subtitle).toContain("save your spots");
         expect(copy.subtitle).toContain(`plan ${free.itinerariesPerMonth} trip`);
         expect(copy.subtitle).toContain(`${free.chatMessagesPerDay} question`);
-        expect(copy.subtitle).toBe("Free, no card: save 10 spots, plan 1 trip a month and ask a local 10 questions a day.");
+        expect(copy.subtitle).toBe("Free, no card: save your spots, plan 1 trip a month and ask a local 10 questions a day.");
         // Free accounts get no paid features: never promise Pro, a trial or images.
         expect(copy.subtitle).not.toMatch(/pro|trial|image/i);
     });
@@ -89,7 +89,7 @@ describe("authCopy", () => {
     });
 
     it("speaks to the spot when a signed-out Save tap sent the visitor (Push AG2)", () => {
-        expect(authCopy("sign-up", "/spots/abc-123")).toEqual({ title: "Save this spot", subtitle: "Create a free account and keep up to 10 spots in your trip list." });
+        expect(authCopy("sign-up", "/spots/abc-123")).toEqual({ title: "Save this spot", subtitle: "Create a free account and keep this spot in your trip list." });
         expect(authCopy("sign-up", "/spots/abc-123?from=map").title).toBe("Save this spot");
         expect(authCopy("sign-in", "/spots/abc-123").title).toBe("Sign in to save this spot");
         expect(JSON.stringify(authCopy("sign-up", "/spots/abc-123"))).not.toMatch(/unlimited|trial/i);
@@ -149,7 +149,8 @@ describe("authCopy", () => {
 
     it("prints limits and prices only from TIER_CONFIGS, never as hard-coded numbers (Push BG3)", () => {
         const { free, pro } = TIER_CONFIGS;
-        expect(authCopy("sign-up", "/spots/abc-123").subtitle).toContain(`up to ${free.limits.savedSpotsLimit} spots`);
+        // Saving is free and not counted, so the copy names no number of spots.
+        expect(authCopy("sign-up", "/spots/abc-123").subtitle).not.toMatch(/\d/);
         // Copy strings in these files must not carry a limit or price as a literal number.
         const literal = /["'`>][^"'`<]*?(\b\d+ (saved )?spots?\b|\b\d+ (chat )?(messages|questions)\b|\b\d+ trips? (a|per) month|\$\d+\/month)/;
         for (const file of ["lib/auth/auth-copy.ts", "app/pricing/pricing-page.tsx", "app/pricing/pricing-plans.tsx", "app/itineraries/preview/preview-client.tsx", "lib/seo/pricing-line.ts"]) {

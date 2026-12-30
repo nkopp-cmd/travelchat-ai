@@ -84,7 +84,7 @@ export const VS_WANDERLOG = {
     faq: [
         {
             question: "Is Localley free like Wanderlog?",
-            answer: `Your first trip plan is free and needs no account. A free account plans ${free.limits.itinerariesPerMonth} trip a month and saves ${free.limits.savedSpotsLimit} spots. Wanderlog's free plan has unlimited trips and stops, but you build each day yourself.`,
+            answer: `Your first trip plan is free and needs no account. A free account plans ${free.limits.itinerariesPerMonth} trip a month and saves spots for free. Wanderlog's free plan has unlimited trips and stops, but you build each day yourself.`,
         },
         {
             question: "Is Localley cheaper than Wanderlog Pro?",

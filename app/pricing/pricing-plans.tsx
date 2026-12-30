@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePricingSubscription } from "@/hooks/use-pricing-subscription";
 import { useToast } from "@/hooks/use-toast";
-import { maxYearlySavingPercent, PRO_TRIAL_DAYS, TIER_CONFIGS, yearlyMonthlyEquivalent } from "@/lib/subscription";
+import { aiPictures, maxYearlySavingPercent, PRO_TRIAL_DAYS, TIER_CONFIGS, yearlyMonthlyEquivalent } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 import { checkoutSignUpUrl, formatResetDay, parseCheckoutIntent, parsePlannerLimit, withoutCheckoutParam, type PlannerLimitNotice } from "@/lib/pricing-checkout";
 import { currentPagePath, signInGateHref } from "@/lib/auth/gate-href";
@@ -27,32 +27,29 @@ const PLAN_COPY = {
     pro: {
         title: "Pro",
         eyebrow: "For real trips",
-        description: "Save a Seoul trip, move Gwangjang Market to another day, and export the updated route with full addresses.",
+        description: "Save a Seoul trip, move Gwangjang Market to another day, and see the exact address of every stop.",
         badge: "Most useful",
         accent: "violet",
         icon: Sparkles,
         features: [
             "Unlimited itinerary generation",
             `${TIER_CONFIGS.pro.limits.chatMessagesPerDay} chat messages per day`,
-            "Local-first route planning",
-            "Full addresses and cleaner exports",
-            "Weather-aware planning",
-            "No ads",
+            "Exact addresses and place photos on every trip",
+            `${aiPictures(TIER_CONFIGS.pro.limits.aiImagesPerMonth)} AI story pictures a month, no Localley mark`,
         ],
     },
     premium: {
         title: "Premium",
         eyebrow: "For power planning",
-        description: "Everything in Pro, plus map pins with directions, richer route maps and unlimited chat.",
+        description: "Everything in Pro, with unlimited chat and more trip stories to share.",
         badge: "Full access",
         accent: "indigo",
         icon: Crown,
         features: [
             "Everything in Pro",
-            "Unlimited chat and saved spots",
-            "Richer maps and route context",
-            "Map pins and directions",
-            "Priority support",
+            "Unlimited chat with your local guide",
+            `${aiPictures(TIER_CONFIGS.premium.limits.aiImagesPerMonth)} AI story pictures a month (Pro: ${aiPictures(TIER_CONFIGS.pro.limits.aiImagesPerMonth)})`,
+            `Trip stories stay online ${TIER_CONFIGS.premium.features.storyRetentionDays} days (Pro: ${TIER_CONFIGS.pro.features.storyRetentionDays})`,
         ],
     },
 } as const;
