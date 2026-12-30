@@ -8,7 +8,7 @@ import { createSupabaseAdmin } from '@/lib/supabase';
 import { addThumbnailsToItinerary, addAIThumbnailsToItinerary } from '@/lib/activity-images';
 import { hasFeature, SubscriptionTier } from '@/lib/subscription';
 import { generateCorridorItinerarySchema, generateItinerarySchema } from '@/lib/validations';
-import { checkAndIncrementUsage, checkUsageLimit, getUserTier } from '@/lib/usage-tracking';
+import { checkAndIncrementUsage, checkUsageLimit, getUserTier, giveBackUsage } from '@/lib/usage-tracking';
 import { validateCityForItinerary } from '@/lib/cities';
 import { isCheckTraffic } from '@/lib/check-traffic';
 import { cookies } from 'next/headers';
@@ -72,6 +72,11 @@ export async function POST(req: NextRequest) {
 }
 
 async function generate(req: NextRequest, outcome: GenerateOutcome) {
+  // Set when a trip of the plan was counted. A request that ends without a trip gives it back.
+  let tripTaken: { userId: string; at: Date } | null = null;
+  const giveTripBack = async () => {
+    if (tripTaken) await giveBackUsage(tripTaken.userId, "itineraries_created", tripTaken.at);
+  };
   try {
     const limited = await rateLimiters.strict(req);
     if (limited) { outcome.reason = "rate_limited"; return limited; }
@@ -125,6 +130,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
         preferences,
         userId,
         isAnonymous,
+        onTripTaken: (at) => { tripTaken = { userId: userId!, at }; },
       });
       if (isAnonymous && corridorResponse.status < 400) {
         const currentUsage = await getAnonymousUsage();
@@ -183,6 +189,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
     const consumeQuota = async () => {
       if (isAnonymous || quotaSpent) return null;
       quotaSpent = true;
+      const at = new Date();
       const { allowed, usage, tier: userTier } = await checkAndIncrementUsage(userId!, "itineraries_created");
       tier = userTier;
       outcome.tier = tier === "free" ? "free" : "paid";
@@ -195,6 +202,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
           usage.periodResetAt
         );
       }
+      tripTaken = { userId: userId!, at };
       return null;
     };
 
@@ -387,6 +395,7 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
       )
     ) {
       outcome.reason = "no_spots";
+      await giveTripBack();
       return NextResponse.json({
         error: "insufficient_verified_spots",
         message: `Localley could not build a full ${normalizedCity} plan from its verified spots for this mix. Try fewer days, a slower pace, or broader interests.`,
@@ -491,6 +500,7 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
       primaryConfigured: aiResponse.primaryConfigured,
     });
   } catch {
+    await giveTripBack();
     logItineraryRequestFailure();
     outcome.reason = "error";
     return Errors.internalError();
