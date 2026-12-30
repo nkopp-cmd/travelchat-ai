@@ -397,10 +397,11 @@ describe("big cities get past the places we already know (2026-12-30)", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })); });
 
   /** One Bangkok run. Places 1..total; `known` ids are listed already; ids in `noHouse` have no exact address. */
-  async function week(dir: string, now: string, o: { total: number; known: Set<number>; noHouse?: (id: number) => boolean; worship?: boolean; status?: number; asked?: number[] }) {
+  async function week(dir: string, now: string, o: { total: number; known: Set<number>; noHouse?: (id: number) => boolean; worship?: boolean; status?: number; asked?: number[]; tagged?: boolean; photoFails?: boolean }) {
     vi.useFakeTimers({ shouldAdvanceTime: false, toFake: ["setTimeout"] });
     const inserted: number[] = [];
     const el = (id: number) => ({ type: "node", id, lat: 13.7 + id / 10000, lon: 100.5, tags: { name: `Place ${id}`, wikidata: `Q${id}`, wikipedia: "en:T",
+      ...(o.tagged ? { "addr:housenumber": String(id), "addr:street": "Rama I Road" } : {}),
       ...(o.worship ? { amenity: "place_of_worship" } : { tourism: "museum" }) } });
     vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
       const u = new URL(String(url));
@@ -418,6 +419,7 @@ describe("big cities get past the places we already know (2026-12-30)", () => {
         if (sql.startsWith("INSERT INTO apify_spot_candidates")) { inserted.push(Number(params[2].split("/")[1])); results = [{ id: "x" }]; }
         return Response.json({ success: true, result: [{ results }] });
       }
+      if (o.photoFails) return new Response("busy", { status: 429 });
       const ids = u.searchParams.get("ids")!.split("|");
       return Response.json({ entities: Object.fromEntries(ids.map((q) => [q, { claims: { P18: [{ mainsnak: { datavalue: { value: `${q}.jpg` } } }],
         P625: [{ mainsnak: { datavalue: { value: { latitude: 13.7 + Number(q.slice(1)) / 10000, longitude: 100.5 } } } }] } }])) });
@@ -458,5 +460,23 @@ describe("big cities get past the places we already know (2026-12-30)", () => {
     const dir = tmp(), known = new Set<number>();
     expect((await week(dir, "2026-12-31T04:30:00Z", { total: 5, known, status: 429 })).inserted).toHaveLength(0);
     expect((await week(dir, "2027-01-01T04:30:00Z", { total: 5, known })).inserted).toHaveLength(5);
+  });
+
+  it("takes a place whose address was added to the map later", async () => {
+    const dir = tmp(), known = new Set<number>();
+    expect((await week(dir, "2026-12-31T04:30:00Z", { total: 20, known, noHouse: () => true })).inserted).toHaveLength(0);
+    expect((await week(dir, "2027-01-07T04:30:00Z", { total: 20, known, tagged: true })).inserted).toHaveLength(20);
+  });
+
+  it("asks a city again the next day when the photo service failed, and saves the state per city", async () => {
+    const dir = tmp(), known = new Set<number>();
+    await week(dir, "2026-12-31T04:30:00Z", { total: 5, known, photoFails: true });
+    expect(JSON.parse(readFileSync(path.join(dir, "osm-discovery.json"), "utf8"))).toEqual({});
+    await week(dir, "2027-01-01T04:30:00Z", { total: 5, known });
+    expect(JSON.parse(readFileSync(path.join(dir, "osm-discovery.json"), "utf8"))).toEqual({ bangkok: "2027-01-01" });
+  });
+
+  it("Korea without the Kakao key is never remembered as no address", () => {
+    expect(readFileSync("scripts/discover-osm-places.mjs", "utf8")).toContain('city.countryCode === "KR" && !process.env.KAKAO_REST_API_KEY');
   });
 });

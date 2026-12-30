@@ -40,6 +40,7 @@ export const RETRY_DAYS = 90; // a place without an exact address is asked again
 export const MAX_PER_CITY = 30; // inserts per city per run (the promoter cap)
 export const MAX_WORSHIP_PER_CITY = 6; // temples/shrines dominate OSM; keep variety
 export const MAX_REVERSE_PER_CITY = 90;
+export const START_LIMIT_MS = 1_100_000; // no new city after this: one can take 5 minutes, the cron line allows 25
 export const SAME_PLACE_M = 300;
 export const LANDMARK_LISTED_M = 3000; // some old rows of the landmark cities sit up to 2.2 km from the real place
 
@@ -416,7 +417,15 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
   const picked = onlyCity ? [cities[onlyCity]].filter(Boolean) : pickCities(cities, newByCity, state);
   const out = { date, cities: {}, inserted: 0 };
   let runId = null, refused = ""; // one refusal ends the Nominatim lookups of the whole run
+  // After every city, so a run that reaches the time limit of its cron line keeps the lookups it made.
+  const saveState = () => {
+    mkdirSync(stateDir, { recursive: true });
+    writeFileSync(stateFile, JSON.stringify(state));
+    writeFileSync(triedFile, JSON.stringify(noAddress));
+  };
+  const started = Date.now();
   for (const city of picked) {
+    if (Date.now() - started > START_LIMIT_MS) { out.later = picked.slice(picked.indexOf(city)).map((c) => c.slug); break; }
     const stat = { found: 0, fresh: 0, exact: 0, inserted: 0 };
     out.cities[city.slug] = stat;
     let list;
@@ -431,7 +440,8 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       && !(LANDMARK_POSTCODES[city.slug] && isListedLandmark(c, spots)));
     stat.fresh = fresh.length;
     // A public spot needs a real photo: keep only places whose Wikidata item has an image (P18) and sits within 1 km. The promoter stores it in R2.
-    const images = await p18Files(fresh.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata: ${e.message}`; return {}; });
+    let photosFailed = false;
+    const images = await p18Files(fresh.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata: ${e.message}`; photosFailed = true; return {}; });
     const imageOf = (c) => imageNear(images[wikidataId(c)], { lat: c.latitude, lng: c.longitude });
     const withPhoto = uniquePhotos(mergeSameItem(fresh.filter(imageOf)), imageOf);
     stat.withPhoto = withPhoto.length;
@@ -440,11 +450,11 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       ? await wikidataStreetAddresses(withPhoto.map(wikidataId).filter(Boolean)).catch((e) => { stat.error = `wikidata P6375: ${e.message}`; streetsFailed = true; return {}; })
       : {};
     let lookups = 0;
-    const open = withPhoto.filter((c) => !noAddress[c.placeId]);
-    stat.open = open.length; // never asked for an address, or asked more than RETRY_DAYS ago
+    const open = withPhoto.filter((c) => c.address || !noAddress[c.placeId]);
+    stat.open = open.length; // has an address, never asked for an address, or asked more than RETRY_DAYS ago
     for (const c of rankCandidates(open)) {
       if (stat.exact >= MAX_PER_CITY) break;
-      let sure = !streetsFailed; // every source answered: only then "no address" is remembered
+      let sure = !streetsFailed && !(city.countryCode === "KR" && !process.env.KAKAO_REST_API_KEY); // every source answered: only then "no address" is remembered
       const unsure = () => { sure = false; return ""; };
       if (!c.address && city.countryCode === "KR") c.address = await kakaoKeyword(c, city).catch(unsure);
       if (!c.address && (refused || lookups >= MAX_REVERSE_PER_CITY)) sure = false; // not asked this time
@@ -464,12 +474,8 @@ export async function run({ apply = false, city: onlyCity = null, now = new Date
       if (added.length) { stat.inserted++; out.inserted++; }
     }
     if (refused) stat.error = refused; // not marked as queried: the next run asks again
-    else if (apply) state[city.slug] = date;
-  }
-  if (apply) {
-    mkdirSync(stateDir, { recursive: true });
-    writeFileSync(stateFile, JSON.stringify(state));
-    writeFileSync(triedFile, JSON.stringify(noAddress));
+    else if (apply && !photosFailed) state[city.slug] = date; // no photo answer: ask this city again tomorrow
+    if (apply) saveState();
   }
   return out;
 }
