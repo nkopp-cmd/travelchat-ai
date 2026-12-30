@@ -25,7 +25,7 @@ export function logItineraryRequestFailure(logger: Pick<Console, 'error'> = cons
 }
 
 export type GenerateTierClass = 'anon' | 'free' | 'paid' | 'unknown';
-export type GenerateReason = 'rate_limited' | 'anon_limit' | 'monthly_limit' | 'invalid_input' | 'no_spots' | 'corridor' | 'error';
+export type GenerateReason = 'rate_limited' | 'anon_limit' | 'monthly_limit' | 'in_progress' | 'invalid_input' | 'no_spots' | 'corridor' | 'error';
 // Push CG3: `city` is the slug of a supported city (fixed list, never the submitted text); `check` marks our own
 // scripted checks; `suggestion` says whether a no_spots answer offered a smaller plan. The money probe counts
 // planner errors per city from this line (funnel_events_daily cannot take a new step without a table rebuild).

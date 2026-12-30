@@ -14,6 +14,7 @@ import { default as handler } from "../../.open-next/worker.js";
 // evaluates it. The eager import (#1091) made every cold isolate pay it at startup: cached /sign-up HITs 3-5 s and
 // /api/version 2-3 s TTFB on 2026-11-27 (guard: __tests__/cloudflare-edge-html-cache.test.ts).
 import { EDGE_STALE_SECONDS, edgeTtlSeconds, serveWithEdgeCache } from "./edge-html-cache";
+import { finishStartedWork } from "./finish-started-work";
 import { serveFlight, withSplitFlight } from "./flight-split";
 import { loadCriticalCss, withCriticalCss } from "./critical-css";
 import { withHostRobots } from "./robots-host";
@@ -54,7 +55,7 @@ const worker = {
       versionId,
       cache,
       (promise) => ctx.waitUntil(promise),
-      (forwarded) => handler.fetch(forwarded, env, ctx),
+      (forwarded) => finishStartedWork(forwarded, handler.fetch(forwarded, env, ctx), (promise) => ctx.waitUntil(promise)),
       async (response) => withSplitFlight(await withCriticalCss(response, await loadCriticalCss(env.ASSETS)), cache,
         new URL(request.url).origin, SPOT_FLIGHT_LIFETIME_SECONDS),
       Date.now,

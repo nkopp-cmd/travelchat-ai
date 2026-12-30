@@ -1,7 +1,7 @@
 import { rateLimiters } from "@/lib/rate-limit";
 import { logGenerateOutcome, logItineraryFormatFailure, logItineraryRequestFailure, type GenerateOutcome } from "./diagnostics";
 import { DRAFT_COOKIE, draftCookieOptions, keepServerDraft, previewDraftKv } from "@/lib/trips/preview-draft-store";
-import { isPresetPlanInput, planCacheKey, readCachedPlan, writeCachedPlan } from "@/lib/trips/plan-cache";
+import { type CachedPlan, isPresetPlanInput, noteSpentPlan, planCacheKey, readCachedPlan, readSpentPlan, writeCachedPlan } from "@/lib/trips/plan-cache";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { createSupabaseAdmin } from '@/lib/supabase';
@@ -156,18 +156,22 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
     }
 
     // Load tier without consuming quota while candidate coverage is validated.
+    let refused: NextResponse | null = null;
     if (!isAnonymous) {
       tier = await getUserTier(userId!);
       outcome.tier = tier === "free" ? "free" : "paid";
       const allowance = await checkUsageLimit(userId!, "itineraries_created", tier);
       if (!allowance.allowed) {
-        outcome.reason = "monthly_limit";
-        return Errors.limitExceeded(
+        refused = Errors.limitExceeded(
           "itineraries",
           allowance.currentUsage,
           allowance.limit,
           allowance.periodResetAt,
         );
+        if (tier !== "free") {
+          outcome.reason = "monthly_limit";
+          return refused;
+        }
       }
     }
 
@@ -203,6 +207,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
         );
       }
       tripTaken = { userId: userId!, at };
+      if (tier === "free" && planKey) await noteSpentPlan(userId!, planKey, planKv);
       return null;
     };
 
@@ -258,18 +263,35 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
     const planKv = isAnonymous || tier === "free" ? previewDraftKv() : null;
     const planInput = { city: normalizedCity, days, interests, budget, localnessLevel, pace, groupType, templatePrompt, spotId };
     const planKey = planKv ? await planCacheKey(planInput) : null;
+    const cachedResponse = (plan: CachedPlan) => {
+      outcome.provider = plan.provider;
+      return previewResponse(structuredClone(plan.itineraryData), undefined, {
+        provider: plan.provider, model: plan.model, fallbackUsed: false, fallbackReason: undefined,
+        primaryProvider: plan.provider, primaryModel: plan.model, primaryConfigured: true, cached: true,
+      });
+    };
+    // At the limit: the plan this account spent its trip on opens again (reload or closed tab during the wait).
+    const spentPlanOr = async (refusal: NextResponse) => {
+      const spent = userId && planKey && tier === "free" ? await readSpentPlan(userId, planKey, days, planKv) : null;
+      if (spent === "running") {
+        outcome.reason = "in_progress";
+        return NextResponse.json({ error: "plan_in_progress", message: "Your plan is almost ready. Try again in a moment." }, { status: 409 });
+      }
+      if (!spent) {
+        outcome.reason = "monthly_limit";
+        return refusal;
+      }
+      outcome.reason = undefined;
+      outcome.cache = "hit";
+      return cachedResponse(spent);
+    };
+    if (refused) return await spentPlanOr(refused);
     const cachedPlan = planKey ? await readCachedPlan(planKey, days, planKv) : null;
     if (planKv) outcome.cache = cachedPlan ? "hit" : "miss";
     if (cachedPlan) {
       const quotaDeniedForCache = await consumeQuota();
-      if (quotaDeniedForCache) return quotaDeniedForCache;
-      if (tier === "free" || isAnonymous) {
-        outcome.provider = cachedPlan.provider;
-        return await previewResponse(structuredClone(cachedPlan.itineraryData), undefined, {
-          provider: cachedPlan.provider, model: cachedPlan.model, fallbackUsed: false, fallbackReason: undefined,
-          primaryProvider: cachedPlan.provider, primaryModel: cachedPlan.model, primaryConfigured: true, cached: true,
-        });
-      }
+      if (quotaDeniedForCache) return await spentPlanOr(quotaDeniedForCache);
+      if (tier === "free" || isAnonymous) return await cachedResponse(cachedPlan);
       // The account turned paid between the two reads: generate the full plan below (quota already spent).
     }
 
@@ -315,7 +337,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
 
     // Consume quota only after the request can be fulfilled with grounded spots.
     const quotaDenied = await consumeQuota();
-    if (quotaDenied) return quotaDenied;
+    if (quotaDenied) return await spentPlanOr(quotaDenied);
 
     const spotsContext = groundedCandidateSpots.length > 0
       ? `\n\nVERIFIED CANDIDATES — choose ONLY from this list and return its spotId for every activity:\n${buildItinerarySpotContext(groundedCandidateSpots)}`
