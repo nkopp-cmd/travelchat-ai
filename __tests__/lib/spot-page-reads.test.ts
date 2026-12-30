@@ -21,10 +21,11 @@ describe("spot page reads (EM1)", () => {
 
   it("the page reuses the cached id-only reads", () => {
     const page = source.slice(source.indexOf("export default async function SpotPage"));
-    for (const read of ["spotGuide(spot.id)", "spotViralMentions(spot.id)", "indexRows()", "plannerCityNames()"]) {
+    for (const read of ["spotGuide(spot.id)", "spotViralMentions(spot.id)", "indexTest()", "plannerCityNames()"]) {
       expect(page).toContain(read);
     }
-    expect(page).not.toContain("sitemapSpotRows()");
+    // The rows of all cities (about 390 KB) stay out of the spot page; it reads the short id list only.
+    expect(source).not.toContain("sitemapSpotRows");
     expect(page).not.toContain("fetchSpotViralMentions(");
   });
 });
