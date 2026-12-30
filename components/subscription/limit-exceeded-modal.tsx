@@ -22,7 +22,7 @@ import {
     ArrowRight,
     Check,
 } from "@/components/ui/icons";
-import { TIER_CONFIGS } from "@/lib/subscription";
+import { aiPictures, TIER_CONFIGS } from "@/lib/subscription";
 import { useSubscriptionContext } from "@/providers/subscription-provider";
 
 export type LimitType =
@@ -188,7 +188,7 @@ export function LimitExceededModal({
                             <li className="flex items-center gap-2">
                                 <Check className="h-4 w-4 text-green-500" />
                                 <span>
-                                    {suggestedTierConfig.limits.aiImagesPerMonth} AI story pictures/month
+                                    {aiPictures(suggestedTierConfig.limits.aiImagesPerMonth)} AI story pictures/month
                                 </span>
                             </li>
                             <li className="flex items-center gap-2">

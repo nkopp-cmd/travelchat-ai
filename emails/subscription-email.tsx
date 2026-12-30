@@ -12,7 +12,7 @@ import {
     Text,
 } from "@react-email/components";
 import { accountEmailLink } from "./links";
-import { TIER_CONFIGS } from "@/lib/subscription";
+import { aiPictures, TIER_CONFIGS } from "@/lib/subscription";
 
 type SubscriptionEventType =
     | "upgrade"
@@ -151,13 +151,13 @@ export function SubscriptionEmail(props: SubscriptionEmailProps) {
                                     <Text style={featureItem}>✓ Unlimited itineraries</Text>
                                     <Text style={featureItem}>✓ Full spot addresses</Text>
                                     <Text style={featureItem}>✓ {TIER_CONFIGS.pro.limits.chatMessagesPerDay} chat messages/day</Text>
-                                    <Text style={featureItem}>✓ {TIER_CONFIGS.pro.limits.aiImagesPerMonth} AI story pictures/month</Text>
+                                    <Text style={featureItem}>✓ {aiPictures(TIER_CONFIGS.pro.limits.aiImagesPerMonth)} AI story pictures/month</Text>
                                 </>
                             ) : newTier === "Premium" ? (
                                 <>
                                     <Text style={featureItem}>✓ Everything in Pro</Text>
                                     <Text style={featureItem}>✓ Unlimited chat messages</Text>
-                                    <Text style={featureItem}>✓ {TIER_CONFIGS.premium.limits.aiImagesPerMonth} AI story pictures/month</Text>
+                                    <Text style={featureItem}>✓ {aiPictures(TIER_CONFIGS.premium.limits.aiImagesPerMonth)} AI story pictures/month</Text>
                                     <Text style={featureItem}>✓ Trip stories stay online {TIER_CONFIGS.premium.features.storyRetentionDays} days</Text>
                                 </>
                             ) : null}

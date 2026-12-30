@@ -9,6 +9,14 @@
 
 export type SubscriptionTier = "free" | "pro" | "premium";
 
+/** One AI story picture (Gemini) uses 3 credits of `aiImagesPerMonth`. That limit counts credits, not pictures. */
+export const AI_PICTURE_CREDITS = 3;
+
+/** Full AI story pictures that a number of credits pays for. Customer text shows this, never the credits. */
+export function aiPictures(credits: number): number {
+    return Math.floor(Math.max(credits, 0) / AI_PICTURE_CREDITS);
+}
+
 export interface SubscriptionLimits {
     itinerariesPerMonth: number;
     chatMessagesPerDay: number;

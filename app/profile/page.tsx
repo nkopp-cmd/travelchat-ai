@@ -20,7 +20,7 @@ import { redirect } from "next/navigation";
 import { signInGateHref } from "@/lib/auth/gate-href";
 import Link from "next/link";
 import Image from "next/image";
-import { SubscriptionTier, TIER_CONFIGS, planBillingDisplay } from "@/lib/subscription";
+import { aiPictures, SubscriptionTier, TIER_CONFIGS, planBillingDisplay } from "@/lib/subscription";
 import { EditProfileDialog } from "@/components/profile/edit-profile-dialog";
 import { AppBackground } from "@/components/layout/app-background";
 import { CityImageAvatar } from "@/components/ui/city-image";
@@ -500,13 +500,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                                 <div className="flex items-center gap-2">
                                     <ImageIcon className="h-4 w-4 text-primary" />
                                     <span>
-                                        {usage.aiImagesThisMonth === 0
+                                        {aiPictures(usage.aiImagesThisMonth) === 0
                                             ? "Create AI images of your trips"
-                                            : `${usage.aiImagesThisMonth} ${usage.aiImagesThisMonth === 1 ? "image" : "images"} created`}
+                                            : `${aiPictures(usage.aiImagesThisMonth)} ${aiPictures(usage.aiImagesThisMonth) === 1 ? "image" : "images"} created`}
                                     </span>
                                 </div>
                                 <span className="text-xs text-muted-foreground">
-                                    {remainingCount(usage.aiImagesThisMonth, tierConfig.limits.aiImagesPerMonth)} left
+                                    {aiPictures(remainingCount(usage.aiImagesThisMonth, tierConfig.limits.aiImagesPerMonth))} left
                                 </span>
                             </div>
                             <Progress

@@ -69,8 +69,8 @@ and friends planning one trip together.
 
 - Browse the map, spots and phrase cards free, without an account.
 - Pro, $9 per month or $79 per year: unlimited itineraries, 100 chats per day, exact
-  addresses and place photos, each day as one map route, 50 AI story pictures a month.
-- Premium, $19 per month or $159 per year: everything in Pro, plus unlimited chat, 200 AI
+  addresses and place photos, 16 AI story pictures a month.
+- Premium, $19 per month or $159 per year: everything in Pro, plus unlimited chat, 66 AI
   story pictures a month and trip stories that stay online 90 days. Saving spots is free on every plan.
 
 Yearly plans save up to 30%. Payments run through Stripe; manage or cancel in the Stripe billing
@@ -119,8 +119,8 @@ and `localley-icon.svg` (from `public/icons/icon.svg`). Word mark: "Localley", v
 | Plan | Monthly | Yearly | Includes |
 |---|---|---|---|
 | Browse | Free | Free | Map, spots, phrase cards, no account |
-| Pro | $9 | $79 | Unlimited itineraries, 100 chats/day, exact addresses and place photos, each day as one map route, 50 AI story pictures a month |
-| Premium | $19 | $159 | Pro plus unlimited chat, 200 AI story pictures a month, trip stories stay online 90 days (Pro: 30) |
+| Pro | $9 | $79 | Unlimited itineraries, 100 chats/day, exact addresses and place photos, 16 AI story pictures a month |
+| Premium | $19 | $159 | Pro plus unlimited chat, 66 AI story pictures a month, trip stories stay online 90 days (Pro: 30) |
 
 ## FAQ
 

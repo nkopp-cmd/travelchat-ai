@@ -6,7 +6,7 @@
  */
 
 import type { ImageProvider } from "@/lib/image-provider";
-import type { SubscriptionTier } from "@/lib/subscription";
+import { AI_PICTURE_CREDITS, type SubscriptionTier } from "@/lib/subscription";
 import { isImagenAvailable } from "@/lib/imagen";
 
 export interface ModelInfo {
@@ -18,7 +18,7 @@ export interface ModelInfo {
 export const MODEL_CREDITS: Record<ImageProvider, ModelInfo> = {
     flux: { credits: 1, label: "FLUX", description: "Fast, high-quality" },
     seedream: { credits: 2, label: "Seedream", description: "Rich detail, vivid colors" },
-    gemini: { credits: 3, label: "AI backgrounds", description: "Custom travel backgrounds" },
+    gemini: { credits: AI_PICTURE_CREDITS, label: "AI backgrounds", description: "Custom travel backgrounds" },
 };
 
 /** Which models each tier can access */

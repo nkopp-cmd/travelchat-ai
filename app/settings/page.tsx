@@ -13,7 +13,7 @@ import { auth, currentUser } from "@/lib/auth/server";
 import { withLifetimePremium } from "@/lib/lifetime-premium";
 import { redirect } from "next/navigation";
 import { createSupabaseAdmin } from "@/lib/supabase";
-import { SubscriptionTier, TIER_CONFIGS, planBillingDisplay } from "@/lib/subscription";
+import { aiPictures, SubscriptionTier, TIER_CONFIGS, planBillingDisplay } from "@/lib/subscription";
 import Link from "next/link";
 import { BillingPortalButton } from "@/components/subscription/billing-portal-button";
 import { EmailPreferencesSection } from "@/components/settings/email-preferences";
@@ -313,13 +313,13 @@ export default async function SettingsPage({ searchParams }: {
                                 </div>
                                 <div className="flex items-center gap-2 text-sm">
                                     <Check className="h-4 w-4 text-[rgb(var(--ll-success))]" />
-                                    <span>{tierConfig.limits.aiImagesPerMonth} AI images/month</span>
+                                    <span>{aiPictures(tierConfig.limits.aiImagesPerMonth)} AI story pictures/month</span>
                                 </div>
                                 <div className="flex items-center gap-2 text-sm">
                                     <Check className="h-4 w-4 text-[rgb(var(--ll-success))]" />
                                     <span>Saved spots, free on every plan</span>
                                 </div>
-                                {tierConfig.features.activityImages !== "placeholder" && (
+                                {tierConfig.features.activityImages === "ai-generated" && (
                                     <div className="flex items-center gap-2 text-sm">
                                         <Check className="h-4 w-4 text-[rgb(var(--ll-success))]" />
                                         <span>Pictures for stops without a place photo</span>
@@ -430,7 +430,7 @@ export default async function SettingsPage({ searchParams }: {
                                     <span className="font-medium">AI Images Generated</span>
                                 </div>
                                 <span className="text-muted-foreground">
-                                    {usage.aiImagesThisMonth} / {tierConfig.limits.aiImagesPerMonth}
+                                    {aiPictures(usage.aiImagesThisMonth)} / {aiPictures(tierConfig.limits.aiImagesPerMonth)}
                                 </span>
                             </div>
                             <Progress
