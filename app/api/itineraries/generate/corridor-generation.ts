@@ -63,12 +63,15 @@ export async function handleCorridorGeneration({
   preferences,
   userId,
   isAnonymous,
+  onTripTaken,
 }: {
   req: NextRequest;
   corridor: CorridorInput;
   preferences: CorridorPreferences;
   userId: string | null;
   isAnonymous: boolean;
+  /** Called when the trip was counted, so the caller can give it back when this function throws. */
+  onTripTaken?: (at: Date) => void;
 }): Promise<NextResponse> {
   if (process.env.MULTI_CITY_PREVIEW_API !== "on") {
     return notFound();
@@ -155,6 +158,7 @@ export async function handleCorridorGeneration({
   }
 
   if (!isAnonymous && userId) {
+    const at = new Date();
     const { allowed, usage, tier: userTier } = await checkAndIncrementUsage(userId, "itineraries_created");
     tier = userTier;
     if (!allowed) {
@@ -165,6 +169,7 @@ export async function handleCorridorGeneration({
         usage.periodResetAt,
       );
     }
+    onTripTaken?.(at);
   }
 
   // One number range over all cities, in the order of the candidate lists below.

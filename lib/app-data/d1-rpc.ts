@@ -45,6 +45,30 @@ async function checkAndIncrementUsageWeighted(db: PreviewAppDataReader, args: Ar
   return [{ allowed: false, new_count: count, was_at_limit: count >= limit }];
 }
 
+/**
+ * give_back_usage: return the units of a failed paid call. First one atomic statement claims a place in an own counter
+ * row (`<usage type>_failed`, never lowered); only a claimed place lowers the usage. A crash in between keeps the units
+ * counted, so paid calls in a period stay at or below limit + cap. The counter row is D1-only, like help_menu_scans.
+ */
+async function giveBackUsage(db: PreviewAppDataReader, args: Args) {
+  const owner = text(args, "p_clerk_user_id"), usageType = text(args, "p_usage_type"), periodType = text(args, "p_period_type");
+  const start = text(args, "p_period_start"), amount = integer(args, "p_amount"), cap = integer(args, "p_cap");
+  if (amount < 1 || cap < 1) return false;
+  const now = nowTimestamptz();
+  const claimed = await db.prepare(`INSERT INTO legacy_usage (id, ownerId, usageType, periodStart, periodType, count, createdAt, updatedAt)
+    SELECT ?, id, ?, ?, ?, 1, ?, ? FROM owners WHERE id = ?
+    ON CONFLICT (ownerId, usageType, periodStart, periodType) DO UPDATE SET count = legacy_usage.count + 1, updatedAt = excluded.updatedAt
+    WHERE legacy_usage.count < ?
+    RETURNING count`).bind(crypto.randomUUID(), `${usageType}_failed`, start, periodType, now, now, owner, cap).first<{ count: number }>();
+  if (!claimed) return false;
+  await db.batch([
+    db.prepare(`UPDATE legacy_usage SET count = MAX(count - ?, 0), updatedAt = ?
+      WHERE ownerId = ? AND usageType = ? AND periodType = ? AND periodStart = ?`).bind(amount, now, owner, usageType, periodType, start),
+    journal(db, "usage_tracking", "upsert", { clerk_user_id: owner, usage_type: usageType, period_start: start, period_type: periodType }),
+  ]);
+  return true;
+}
+
 /** increment_usage: unconditional +1 upsert, returns the new count. */
 async function incrementUsage(db: PreviewAppDataReader, args: Args) {
   const owner = text(args, "p_clerk_user_id"), usageType = text(args, "p_usage_type");
@@ -167,6 +191,7 @@ async function calculateMonthlyEarnings(db: PreviewAppDataReader, args: Args) {
 export const D1_RPCS: Record<string, (db: PreviewAppDataReader, args: Args) => Promise<unknown>> = {
   check_and_increment_usage_weighted: checkAndIncrementUsageWeighted,
   increment_usage: incrementUsage,
+  give_back_usage: giveBackUsage,
   track_content_engagement: trackContentEngagement,
   replace_weekly_city_spot_rankings: replaceWeeklyCitySpotRankings,
   award_social_submission_tokens_v1: awardSocialSubmissionTokens,
@@ -174,7 +199,7 @@ export const D1_RPCS: Record<string, (db: PreviewAppDataReader, args: Args) => P
   ...SOCIAL_MEDIA_RPCS,
 };
 
-const USAGE_RPCS = { check_and_increment_usage_weighted: true, increment_usage: true };
+const USAGE_RPCS = { check_and_increment_usage_weighted: true, increment_usage: true, give_back_usage: true };
 
 /** PostgREST-shaped rpc() result. Only the service role calls these functions today. */
 export async function d1Rpc(db: PreviewAppDataReader, name: string, args: Args = {}): Promise<PostgrestResult<unknown>> {

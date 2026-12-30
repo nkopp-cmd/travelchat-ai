@@ -20,7 +20,7 @@ export const maxDuration = 60;
 import { getStoryCachePath, putStoryCachePath, putStoryMedia } from "@/lib/story-media-r2";
 import { rateLimit } from "@/lib/rate-limit";
 import { libraryStoryBackground } from "@/lib/image-library";
-import { getUserTier, checkAndIncrementUsageWeighted } from "@/lib/usage-tracking";
+import { getUserTier, checkAndIncrementUsageWeighted, giveBackUsage } from "@/lib/usage-tracking";
 import { isPreviewStoryCandidate } from "@/lib/app-data/preview-story-candidate";
 import { previewUserTier } from "@/lib/app-data/preview-user-tier";
 import { previewBackgroundOwner, readPreviewBackgroundBody, backgroundCacheHash, cachedPreviewBackground, savePreviewBackground, PreviewBackgroundUnavailable } from "@/lib/app-data/preview-story-background-cache";
@@ -150,13 +150,29 @@ async function storyBackgroundPost(req: NextRequest) {
             }
         }
 
+        // Check the per-user R2 slide cache before the credits: a picture that exists costs nothing
+        if (cacheKey && !candidate) {
+            const cachedPath = await getStoryCachePath(userId, cacheKey);
+            if (cachedPath) {
+                console.log("[STORY_BG] Returning cached image URL");
+                return NextResponse.json({
+                    success: true,
+                    image: cachedPath,
+                    source: "cache",
+                    cached: true,
+                });
+            }
+        }
+
         // Determine credit cost based on provider
         const creditCost = getModelCredits("gemini");
 
         // Check AI usage quota before attempting generation
         // Refuse paid generation when the atomic usage check cannot complete.
+        let creditsTakenAt: Date | null = null;
         if (canUseAI && !candidate) {
             try {
+                const now = new Date();
                 const { allowed, usage } = await checkAndIncrementUsageWeighted(userId, "ai_images_generated", creditCost);
                 if (!allowed) {
                     console.log("[STORY_BG] AI quota exceeded, branded gradient will be used", {
@@ -165,6 +181,8 @@ async function storyBackgroundPost(req: NextRequest) {
                         creditCost,
                     });
                     canUseAI = false;
+                } else {
+                    creditsTakenAt = now;
                 }
             } catch (usageError) {
                 console.error("[STORY_BG] Usage tracking unavailable");
@@ -186,20 +204,6 @@ async function storyBackgroundPost(req: NextRequest) {
             imageProvider,
             tier,
         });
-
-        // Check the per-user R2 slide cache first if cacheKey provided
-        if (cacheKey && !candidate) {
-            const cachedPath = await getStoryCachePath(userId, cacheKey);
-            if (cachedPath) {
-                console.log("[STORY_BG] Returning cached image URL");
-                return NextResponse.json({
-                    success: true,
-                    image: cachedPath,
-                    source: "cache",
-                    cached: true,
-                });
-            }
-        }
 
         let imageUrl: string | null = null;
         const source = "ai";
@@ -312,6 +316,7 @@ async function storyBackgroundPost(req: NextRequest) {
         // NO IMAGE — branded gradient fallback will be used by story renderer
         // =====================================================================
         if (!imageUrl) {
+            if (creditsTakenAt) await giveBackUsage(userId, "ai_images_generated", creditsTakenAt, creditCost);
             const reason = "Background generation failed — branded gradient will be used";
             console.error("[STORY_BG] No image:", {
                 reason,

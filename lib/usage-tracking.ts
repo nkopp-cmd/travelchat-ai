@@ -1,4 +1,5 @@
 import { createSupabaseAdmin } from "@/lib/supabase";
+import { periodStart } from "@/lib/app-data/d1-rpc";
 import { SubscriptionTier, TIER_CONFIGS } from "@/lib/subscription";
 import { isBetaMode, isEarlyAdopter } from "@/lib/early-adopters";
 import { unstable_cache } from "next/cache";
@@ -156,6 +157,32 @@ export async function atomicCheckAndIncrement(
         return deniedAtomicUsage();
     }
     return parseAtomicUsage(data, limit);
+}
+
+/** Failed paid calls that are given back per user, usage type and period. Later failures stay counted. */
+export const FAILED_CALLS_GIVEN_BACK = 5;
+
+/**
+ * Give the units of a failed call back: the customer got nothing for them. The database keeps a separate count of
+ * give-backs, so a loop of failing calls still ends (limit + FAILED_CALLS_GIVEN_BACK paid calls in a period).
+ * `takenAt` is the time of the reservation: a call that fails after midnight lowers the period it was counted in.
+ * Never throws, so it cannot hide the error of the call.
+ */
+export async function giveBackUsage(clerkUserId: string, usageType: UsageType, takenAt: Date, amount: number = 1): Promise<void> {
+    try {
+        const { periodType } = usageTypeConfig[usageType];
+        const { error } = await createSupabaseAdmin().rpc("give_back_usage", {
+            p_clerk_user_id: clerkUserId,
+            p_usage_type: usageType,
+            p_period_type: periodType,
+            p_period_start: periodStart(periodType, takenAt),
+            p_amount: amount,
+            p_cap: FAILED_CALLS_GIVEN_BACK,
+        });
+        if (error) console.error("[usage-tracking] Give-back failed:", error);
+    } catch (error) {
+        console.error("[usage-tracking] Give-back failed:", error);
+    }
 }
 
 /**

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { chatSchema, validateBody } from "@/lib/validations";
-import { checkAndIncrementUsage } from "@/lib/usage-tracking";
+import { checkAndIncrementUsage, giveBackUsage } from "@/lib/usage-tracking";
 import { Errors, handleApiError } from "@/lib/api-errors";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import {
@@ -245,6 +245,7 @@ export async function POST(req: NextRequest) {
         const { messages, city: explicitCity } = validation.data;
 
         // Atomic check and increment - prevents race conditions
+        const takenAt = new Date();
         const { allowed, usage } = await checkAndIncrementUsage(userId, "chat_messages");
 
         if (!allowed) {
@@ -275,6 +276,9 @@ export async function POST(req: NextRequest) {
             messages,
             maxTokens: 2048,
             temperature: 0.7,
+        }).catch(async (error: unknown) => {
+            await giveBackUsage(userId, "chat_messages", takenAt);
+            throw error;
         });
 
         return NextResponse.json({
