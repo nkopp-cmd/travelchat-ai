@@ -69,22 +69,22 @@ interface AssetFetcher {
   fetch(request: Request): Promise<Response>;
 }
 
-let loaded: Promise<CriticalCss | null> | undefined;
+// The finished value only, never the promise: a promise belongs to the request that started it, and when that visitor
+// leaves early every other request that waits on it answers 500.
+let loaded: CriticalCss | undefined;
 
 /** Reads the build's critical CSS from the static assets once per isolate (a failed read retries on the next miss). */
-export function loadCriticalCss(assets: AssetFetcher | undefined): Promise<CriticalCss | null> {
-  if (!assets) return Promise.resolve(null);
-  loaded ??= assets.fetch(new Request(`https://assets.local${SPOT_CRITICAL_CSS_PATH}`))
-    .then(async (response) => {
-      const body: unknown = response.ok ? await response.json() : null;
-      return isCriticalCss(body) ? body : null;
-    })
-    .catch(() => null)
-    .then((value) => {
-      if (!value) loaded = undefined;
-      return value;
-    });
-  return loaded;
+export async function loadCriticalCss(assets: AssetFetcher | undefined): Promise<CriticalCss | null> {
+  if (!assets) return null;
+  if (loaded) return loaded;
+  try {
+    const response = await assets.fetch(new Request(`https://assets.local${SPOT_CRITICAL_CSS_PATH}`));
+    const body: unknown = response.ok ? await response.json() : null;
+    if (isCriticalCss(body)) loaded = body;
+    return loaded ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
