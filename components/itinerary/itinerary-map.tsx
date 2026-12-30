@@ -10,7 +10,7 @@ import { isKoreanCity, useMapProvider } from "@/hooks/use-map-provider";
 import { getCityBySlug, getCityByName } from "@/lib/cities";
 import { distanceKm } from "@/lib/geocoding";
 import type { SubscriptionTier } from "@/lib/subscription";
-import { buildDayRouteUrl, getActivitySearchText } from "@/lib/itineraries/map-links";
+import { buildDayRouteUrl } from "@/lib/itineraries/map-links";
 import { buildItineraryPins } from "@/lib/itineraries/itinerary-pins";
 
 // OpenStreetMap path: the photo-pin map (shared/plans/map-photo-pins.md). Paid tiers keep Kakao/Google.
@@ -324,27 +324,20 @@ export function ItineraryMap({ city, dailyPlans, className, userTier }: Itinerar
                             className="gap-1.5 text-foreground hover:bg-overlay"
                             onClick={(e) => {
                                 e.stopPropagation();
-                                const locs = filteredLocations;
-                                let url = "";
-                                if (isKoreanCity(city)) {
-                                    const first = locs[0];
-                                    const query =
-                                        first.titleKo ||
-                                        getActivitySearchText(
-                                            { name: first.activityName || first.title || city, address: first.address },
-                                            city
-                                        );
-                                    url = `https://map.kakao.com/link/search/${encodeURIComponent(query)}`;
-                                } else {
-                                    url = buildDayRouteUrl(
-                                        locs.map((loc) => ({
-                                            name: loc.activityName || loc.title || city,
-                                            nameKo: loc.titleKo,
-                                            address: loc.address,
-                                        })),
-                                        city
-                                    );
-                                }
+                                // Kakao takes 7 stops: with all days shown, open the first day, not a mix of days.
+                                const locs = selectedDay === null && isKoreanCity(city)
+                                    ? filteredLocations.filter((loc) => loc.day === filteredLocations[0].day)
+                                    : filteredLocations;
+                                const url = buildDayRouteUrl(
+                                    locs.map((loc) => ({
+                                        name: loc.activityName || loc.title || city,
+                                        nameKo: loc.titleKo,
+                                        address: loc.address,
+                                        lat: loc.lat,
+                                        lng: loc.lng,
+                                    })),
+                                    city
+                                );
                                 if (url) window.open(url, "_blank", "noopener,noreferrer");
                             }}
                         >

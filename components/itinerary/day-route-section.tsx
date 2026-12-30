@@ -10,7 +10,6 @@ import {
   getDayRouteAddressSummary,
   type DayRouteAddressSummary,
 } from "@/lib/itineraries/map-links";
-import { isKoreanCity } from "@/hooks/use-map-provider";
 import type { SubscriptionTier } from "@/lib/subscription";
 import { Clock, MapPinned, Navigation, Route } from "@/components/ui/icons";
 
@@ -22,6 +21,8 @@ export interface DayRouteActivity {
   duration?: string;
   cost?: string;
   address?: string;
+  lat?: number;
+  lng?: number;
   type?: string;
   category?: string;
   localleyScore?: number;
@@ -89,7 +90,8 @@ export function DayRouteSection({
   const activities = dayPlan.activities || [];
   const timingSummary = getDayTimingSummary(activities);
   const routeUrl = buildDayRouteUrl(activities, city);
-  const isKakaoRoute = isKoreanCity(city);
+  // Without pins a Korean day can only open a search for its first place, and the button says so.
+  const isKakaoSearch = routeUrl.includes("map.kakao.com/link/search/");
   const routeAddressSummary = getDayRouteAddressSummary(activities);
   const routeHint = activities.length > 0 ? getRouteHint(routeAddressSummary) : null;
   const stopPreview = getStopPreview(activities);
@@ -156,7 +158,7 @@ export function DayRouteSection({
                 className="h-9 w-full rounded-xl border-0 bg-primary/15 text-foreground hover:bg-primary/20 min-[420px]:w-auto"
               >
                 <Navigation className="h-4 w-4" />
-                {isKakaoRoute ? "Kakao search" : "View route"}
+                {isKakaoSearch ? "Kakao search" : "View route"}
               </Button>
             </a>
           )}

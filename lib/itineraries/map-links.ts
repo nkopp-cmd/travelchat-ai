@@ -1,10 +1,12 @@
-import { isKoreanCity } from "@/hooks/use-map-provider";
+import { isKoreanCity, isKoreanCoordinates } from "@/hooks/use-map-provider";
 import { isAreaLevelAddress } from "@/lib/spots/location-confidence";
 
 export interface MapLinkActivity {
   name: string;
   nameKo?: string;
   address?: string;
+  lat?: number;
+  lng?: number;
 }
 
 export type DayRouteAddressMode = "empty" | "exact" | "mixed" | "search_first";
@@ -119,11 +121,35 @@ export function buildActivityMapUrl(activity: MapLinkActivity, city: string): st
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+// Kakao's documented link: /link/by/{walk|car}/name,lat,lng/... with a start, an end and up to 5 stops between.
+const KAKAO_ROUTE_MAX_STOPS = 7;
+const WALKABLE_LEG_KM = 5;
+
+function legKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const x = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
+  return Math.hypot(x, b.lat - a.lat) * 111.2;
+}
+
+/** The day in order as one Kakao route, or null when fewer than two stops have a pin in Korea. */
+function buildKakaoDayRouteUrl(activities: MapLinkActivity[]): string | null {
+  const stops = activities
+    .flatMap(({ name, nameKo, lat, lng }) =>
+      typeof lat === "number" && typeof lng === "number" && isKoreanCoordinates(lat, lng)
+        ? [{ label: (cleanPart(nameKo) || cleanPart(name) || "Stop").replace(/[,/]/g, " "), lat, lng }]
+        : [])
+    .slice(0, KAKAO_ROUTE_MAX_STOPS);
+  if (stops.length < 2) return null;
+  const mode = stops.slice(1).every((stop, i) => legKm(stops[i], stop) <= WALKABLE_LEG_KM) ? "walk" : "car";
+  return `https://map.kakao.com/link/by/${mode}/${stops.map((s) => `${encodeURIComponent(s.label)},${s.lat},${s.lng}`).join("/")}`;
+}
+
 export function buildDayRouteUrl(activities: MapLinkActivity[], city: string): string {
   const mappableActivities = activities.filter((activity) => activity.address || activity.name);
   if (mappableActivities.length === 0) return "";
 
   if (isKoreanCity(city)) {
+    const route = buildKakaoDayRouteUrl(mappableActivities);
+    if (route) return route;
     const first = mappableActivities[0];
     const kakaoQuery =
       cleanPart(first.nameKo) ||
