@@ -286,3 +286,47 @@ export function parseIdList(text) {
     if (!ids.length || ids.length > 500) throw new Error(`--ids needs 1-500 spot ids, got ${ids.length}`);
     return ids;
 }
+
+/** A spot that was asked is not asked again for this long, so the spots behind it get their turn. */
+export const ASK_AGAIN_DAYS = 120;
+/** Outcomes that say nothing about the spot (network, rate limit): it keeps its place in the next run. */
+const NOT_ASKED = /^(search-error|download-failed|no-file-info|earlier-run)/;
+
+/**
+ * Spots that earlier weekly runs already answered. `runs` = [{ day: "YYYY-MM-DD", spots: spots.json rows, photos:
+ * manifest photos }]. Outcomes caused by the network and photos whose review failed do not count.
+ */
+export function askedSpots(runs, today, days = ASK_AGAIN_DAYS) {
+    const from = Date.parse(`${today}T00:00:00Z`) - days * 86_400_000;
+    const asked = new Set();
+    for (const { day, spots, photos } of runs) {
+        const at = Date.parse(`${day}T00:00:00Z`);
+        if (!(at > from) || day >= today) continue;
+        const failed = new Set(photos.filter((photo) => photo.review !== "yes" && photo.review !== "no").map((photo) => photo.spotId));
+        for (const row of spots) if (!NOT_ASKED.test(row.status) && !failed.has(row.spotId)) asked.add(row.spotId);
+    }
+    return asked;
+}
+
+/**
+ * The spots of this run, from the full list in city + rank order. Spots with a photo and spots asked before are
+ * removed BEFORE the cuts: cutting first gave the same places every week and never reached the ones behind them.
+ * `limit` = per city; `maxSpots` = whole run, filled rank by rank over all cities so no city waits for another.
+ */
+export function pickTurn(spots, { done = new Set(), asked = new Set(), limit, maxSpots = Infinity }) {
+    const taken = {};
+    const open = spots.filter((spot) => !done.has(spot.id) && !asked.has(spot.id))
+        .map((spot) => ({ spot, rank: (taken[spot.city] = (taken[spot.city] || 0) + 1) }))
+        .filter((row) => row.rank <= limit);
+    const kept = new Set([...open].sort((a, b) => a.rank - b.rank).slice(0, maxSpots).map((row) => row.spot));
+    return open.map((row) => row.spot).filter((spot) => kept.has(spot));
+}
+
+/** Photos an earlier run approved that still have no row: the hand check sees them although nobody asks again. */
+export function waitingYes(runs, done) {
+    const rows = new Map();
+    for (const { photos } of runs) for (const photo of photos) {
+        if (photo.review === "yes" && !done.has(photo.spotId)) rows.set(photo.r2Key, { spotId: photo.spotId, file: photo.file });
+    }
+    return [...rows.values()];
+}

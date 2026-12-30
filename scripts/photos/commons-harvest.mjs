@@ -5,7 +5,8 @@
 // -> Commons licence + author (CC0 / PD / CC BY / CC BY-SA only) -> download 1600 px -> quality gate (size,
 // sharpness, dHash dedupe) -> subscription vision check (codex exec, $0, "yes" only) -> webp -> R2 (--upload)
 // -> manifest.json. scripts/photos/insert-photos.mjs writes the spot_photos rows from the manifest.
-// Usage: node scripts/photos/commons-harvest.mjs --out <dir> [--city Tokyo|all] [--limit 100] [--per-spot 2] [--review] [--upload] [--cities <app>/lib/cities.ts] [--skip-done] [--ids <file of spot ids>]
+// Usage: node scripts/photos/commons-harvest.mjs --out <dir> [--city Tokyo|all] [--limit 100] [--per-spot 2] [--review] [--upload] [--cities <app>/lib/cities.ts] [--skip-done] [--max-spots 700] [--ids <file of spot ids>]
+// --skip-done: spots with a photo row, and spots a run next to --out already answered, are left out before the cuts.
 // Env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (D1 read + R2 upload). No other key.
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -13,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { dHash, isDuplicate, qualityProblems, reviewSaysYes, spotPhotoKey } from "./kto-harvest-lib.mjs";
-import { DEPICTS_MIN_SCORE, USER_AGENT, allowedLicence, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, geosearchUrl, parseAround, parseGeosearch, nearestCity, parseCityCenters, parseIdList, rankFiles, rankItems, reviewPrompt } from "./commons-harvest-lib.mjs";
+import { DEPICTS_MIN_SCORE, USER_AGENT, allowedLicence, askedSpots, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, geosearchUrl, parseAround, parseGeosearch, nearestCity, parseCityCenters, parseIdList, pickTurn, rankFiles, rankItems, reviewPrompt, waitingYes } from "./commons-harvest-lib.mjs";
 
 const BUCKET = "localley-community-media";
 const CODEX = "/home/dev/.local/bin/codex";
@@ -30,11 +31,13 @@ const city = option("city", "all");
 const citiesFile = option("cities", new URL("../../lib/cities.ts", import.meta.url).pathname);
 const limit = Number(option("limit", "100"));
 const perSpot = Number(option("per-spot", "2"));
+// Whole run: one uncached spot takes about 7 s (679 spots = 82 min on 2026-11-05).
+const maxSpots = Number(option("max-spots", "3000"));
 const outDir = option("out");
 // --ids <file>: harvest exactly these spots (comma or newline list), e.g. guide pages that wait for an own photo.
 const idsFile = option("ids");
 const ids = idsFile ? parseIdList(fs.readFileSync(idsFile, "utf8")) : null;
-if (!outDir || !/^[A-Za-z ,]+$/.test(city) || !(limit > 0 && limit <= 3000) || !(perSpot >= 1 && perSpot <= 5)) {
+if (!outDir || !/^[A-Za-z ,]+$/.test(city) || !(limit > 0 && limit <= 3000) || !(perSpot >= 1 && perSpot <= 5) || !(maxSpots > 0)) {
     console.error("usage: commons-harvest.mjs --out <dir> [--city Tokyo|all] [--limit 100] [--per-spot 2] [--review] [--upload]");
     process.exit(2);
 }
@@ -44,6 +47,16 @@ function wrangler(...rest) {
     return execFileSync("npx", ["-y", "wrangler@4", ...rest], { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] });
 }
 
+const today = new Date().toISOString().slice(0, 10);
+/** The dated run folders next to --out (weekly-harvest.sh writes one per week). */
+function earlierRuns() {
+    const parent = path.dirname(path.resolve(outDir));
+    const read = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
+    return fs.readdirSync(parent).filter((name) => /^\d{4}-\d{2}-\d{2}$/.test(name) && name !== path.basename(path.resolve(outDir)))
+        .map((day) => ({ day, spots: read(path.join(parent, day, "spots.json")) ?? [], photos: read(path.join(parent, day, "manifest.json"))?.photos ?? [] }));
+}
+
+let waiting = [];
 function topSpots() {
     // Per city, the same order the site uses (trending, then Localley score). A spot without a city takes the nearest
     // configured city (lib/cities.ts center within 80 km), so Hong Kong, Hanoi or Bali spots join their city's top list.
@@ -51,7 +64,7 @@ function topSpots() {
         + (ids ? ` AND id IN (${ids.map((id) => `'${id}'`).join(",")})` : "");
     const sql = `SELECT id, name, category, city, latitude, longitude, trending_score, localley_score FROM (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(city, '') ORDER BY trending_score DESC, localley_score DESC) AS rank
-        FROM spots WHERE visible = 1 ${where}) WHERE rank <= ${ids ? 3000 : limit} OR city IS NULL`;
+        FROM spots WHERE visible = 1 ${where}) WHERE rank <= ${ids || flag("skip-done") ? 100000 : limit} OR city IS NULL`;
     const rows = JSON.parse(wrangler("d1", "execute", "localley-app", "--remote", "--json", "--command", sql))[0].results;
     const centers = parseCityCenters(fs.readFileSync(citiesFile, "utf8"));
     const spots = rows.map((row) => {
@@ -63,17 +76,21 @@ function topSpots() {
             order: [Number(row.trending_score) || 0, Number(row.localley_score) || 0] };
     }).filter((spot) => city === "all" || spot.city === city);
     spots.sort((a, b) => a.city.localeCompare(b.city) || b.order[0] - a.order[0] || b.order[1] - a.order[1]);
-    const taken = {};
-    const top = spots.filter((spot) => ids || (taken[spot.city] = (taken[spot.city] || 0) + 1) <= limit).map(({ order, ...spot }) => spot);
-    if (!flag("skip-done")) return top;
-    // A rerun keeps each city's top list but asks nothing for spots that already have a photo row.
+    const plain = ({ order, ...spot }) => spot;
+    if (!flag("skip-done")) return ids ? spots.map(plain) : pickTurn(spots, { limit, maxSpots }).map(plain);
+    // A rerun asks nothing for spots that already have a photo row, nor for spots an earlier run answered.
     const done = new Set(JSON.parse(wrangler("d1", "execute", "localley-app", "--remote", "--json", "--command",
         "SELECT DISTINCT spot_id FROM spot_photos"))[0].results.map((row) => row.spot_id));
-    return top.filter((spot) => !done.has(spot.id));
+    if (ids) return spots.filter((spot) => !done.has(spot.id)).map(plain);
+    const runs = earlierRuns();
+    waiting = waitingYes(runs, done);
+    return pickTurn(spots, { done, asked: askedSpots(runs, today), limit, maxSpots }).map(plain);
 }
 
 // Responses are public data; they are kept on disk so a second run asks Wikimedia nothing again.
-const cacheFile = path.join(path.dirname(path.resolve(outDir)), "commons-response-cache.json");
+// One file per quarter: a spot that gets its next turn after ASK_AGAIN_DAYS reads fresh answers, not the old ones.
+const quarter = `${today.slice(0, 4)}q${Math.ceil(Number(today.slice(5, 7)) / 3)}`;
+const cacheFile = path.join(path.dirname(path.resolve(outDir)), `commons-response-cache-${quarter}.json`);
 const cache = new Map(fs.existsSync(cacheFile) ? Object.entries(JSON.parse(fs.readFileSync(cacheFile, "utf8"))) : []);
 const saveCache = () => fs.writeFileSync(cacheFile, JSON.stringify(Object.fromEntries(cache)));
 process.on("exit", saveCache);
@@ -261,4 +278,4 @@ for (const row of spotStatus) {
     if (own.some((photo) => photo.review === "yes")) bucket.approved += 1;
 }
 fs.writeFileSync(path.join(outDir, "spots.json"), `${JSON.stringify(spotStatus, null, 2)}\n`);
-console.log(JSON.stringify({ spots: spotStatus.length, photos: photos.length, perCity }));
+console.log(JSON.stringify({ spots: spotStatus.length, photos: photos.length, waitingYes: waiting, perCity }));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEPICTS_MIN_SCORE, allowedLicence, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, fileTitleScore, geosearchUrl, insertSql, matchScore, nearestCity, normName, parseAround, parseCityCenters, parseGeosearch, parseIdList, rankFiles, rankItems, reviewPrompt } from "./commons-harvest-lib.mjs";
+import { ASK_AGAIN_DAYS, DEPICTS_MIN_SCORE, allowedLicence, askedSpots, aroundItemsQuery, categoryAsSearch, categoryUrl, aroundQuery, depictsUrl, parseAroundItems, parseDepicts, cleanArtist, fileTitleScore, geosearchUrl, insertSql, matchScore, nearestCity, normName, parseAround, parseCityCenters, parseGeosearch, parseIdList, pickTurn, rankFiles, rankItems, reviewPrompt, waitingYes } from "./commons-harvest-lib.mjs";
 
 const nakano = { names: { en: "Nakano Broadway", ja: "中野ブロードウェイ" }, category: "Shopping", city: "Tokyo" };
 const item = (over) => ({ item: "Q1", file: "a.jpg", distanceKm: 0.05, labels: [], ...over });
@@ -167,4 +167,38 @@ test("--ids accepts only spot UUIDs, so nothing else reaches the SQL", () => {
   assert.deepEqual(parseIdList(`${a},${b}\n${a.toUpperCase()}\n`), [a, b]);
   assert.throws(() => parseIdList(`${a},x' OR 1=1 --`), /not a spot id/);
   assert.throws(() => parseIdList(" \n"), /1-500/);
+});
+
+const catalogue = (cities, perCity) => cities.flatMap((city) => Array.from({ length: perCity }, (_, i) => ({ id: `${city}-${i + 1}`, city })));
+const answered = (day, spots) => ({ day, spots: spots.map((spot) => ({ spotId: spot.id, status: "no-match" })), photos: [] });
+
+test("weekly runs reach every spot: 250 per city need 3 runs, never the same place twice", () => {
+  const all = catalogue(["Seoul", "Tokyo"], 250);
+  const done = new Set(["Seoul-1", "Tokyo-7"]);
+  const runs = [];
+  const seen = new Set();
+  for (const day of ["2027-01-04", "2027-01-11", "2027-01-18"]) {
+    const turn = pickTurn(all, { done, asked: askedSpots(runs, day), limit: 100, maxSpots: 700 });
+    for (const spot of turn) { assert.ok(!seen.has(spot.id), spot.id); seen.add(spot.id); }
+    runs.push(answered(day, turn));
+  }
+  assert.equal(seen.size, 498);
+  assert.equal(pickTurn(all, { done, asked: askedSpots(runs, "2027-01-25"), limit: 100 }).length, 0);
+  const later = new Date(Date.parse("2027-01-18") + (ASK_AGAIN_DAYS + 1) * 86_400_000).toISOString().slice(0, 10);
+  assert.equal(pickTurn(all, { done, asked: askedSpots(runs, later), limit: 100 }).length, 200);
+});
+
+test("the run cap takes the best ranks of all cities first and keeps the city order", () => {
+  const turn = pickTurn(catalogue(["Bangkok", "Seoul", "Tokyo"], 50), { limit: 100, maxSpots: 7 });
+  assert.deepEqual(turn.map((spot) => spot.id), ["Bangkok-1", "Bangkok-2", "Bangkok-3", "Seoul-1", "Seoul-2", "Tokyo-1", "Tokyo-2"]);
+});
+
+test("a network failure or a failed review keeps the spot's turn; an approved photo without a row stays visible", () => {
+  const run = { day: "2027-01-04", spots: [["a", "no-match"], ["b", "search-error: fetch failed"], ["c", "download-failed"],
+    ["d", "candidate"], ["e", "candidate"], ["f", "candidate"]].map(([spotId, status]) => ({ spotId, status })),
+    photos: [{ spotId: "d", review: "error", r2Key: "d1" }, { spotId: "e", review: "no", r2Key: "e1" }, { spotId: "f", review: "yes", r2Key: "f1", file: "f.webp" }] };
+  assert.deepEqual([...askedSpots([run], "2027-01-11")], ["a", "e", "f"]);
+  assert.equal(askedSpots([run], "2027-01-04").size, 0);
+  assert.deepEqual(waitingYes([run, run], new Set()), [{ spotId: "f", file: "f.webp" }]);
+  assert.deepEqual(waitingYes([run], new Set(["f"])), []);
 });
