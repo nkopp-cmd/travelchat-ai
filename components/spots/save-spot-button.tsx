@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { trackSpotEvent } from "@/lib/spot-analytics";
 import { currentPagePath, signUpGateHref } from "@/lib/auth/gate-href";
+import { saveLimitToast } from "@/components/spots/save-limit-toast";
 import { claimContinue, dropUnclaimedContinue, SAVE_SPOT_PREFIX, saveSpotAction, withContinue } from "@/lib/auth/resume-action";
 
 interface SaveSpotButtonProps {
@@ -35,6 +36,8 @@ export function SaveSpotButton({ spotId, spotName, className }: SaveSpotButtonPr
                 try {
                     const response = await fetch("/api/spots/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ spotId }) });
                     const data = await response.json().catch(() => ({}));
+                    const full = saveLimitToast(data, () => router.push("/pricing"));
+                    if (full) { toast(full); return; }
                     if (!response.ok || data.saved !== true) throw new Error(data.error?.message || "Could not save this spot.");
                     setIsSaved(true);
                     trackSpotEvent("save", spotId);
@@ -94,6 +97,8 @@ export function SaveSpotButton({ spotId, spotName, className }: SaveSpotButtonPr
                         : "Removed from your saved spots",
                 });
             } else {
+                const full = saveLimitToast(await response.json().catch(() => null), () => router.push("/pricing"));
+                if (full) { toast(full); return; }
                 throw new Error("Failed to update saved status");
             }
         } catch (error) {

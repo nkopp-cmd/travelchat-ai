@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/auth/client";
 import { useToast } from "@/hooks/use-toast";
 import { currentPagePath, signUpGateHref } from "@/lib/auth/gate-href";
+import { saveLimitToast } from "@/components/spots/save-limit-toast";
 import { claimContinue, dropUnclaimedContinue, SAVE_SPOT_PREFIX, saveSpotAction, withContinue } from "@/lib/auth/resume-action";
 import { absoluteUrl } from "@/lib/seo/meta";
 
@@ -46,7 +47,7 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
                 if (response.ok) setIsLiked(data.saved === true);
                 if (resume) {
                     if (response.ok && data.saved === true) toast({ title: "Spot saved!", description: `${spotName} added to your saved spots` });
-                    else toast({ title: "Spot not saved", description: data.error?.message || "Could not save this spot. Please try again.", variant: "destructive" });
+                    else toast(saveLimitToast(data, () => router.push("/pricing")) ?? { title: "Spot not saved", description: data.error?.message || "Could not save this spot. Please try again.", variant: "destructive" });
                 }
             } catch {
                 // Status read: fail silently. A resumed save must say it did not happen.
@@ -131,6 +132,8 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
             });
 
             if (!response.ok) {
+                const full = saveLimitToast(await response.json().catch(() => null), () => router.push("/pricing"));
+                if (full) { toast(full); return; }
                 throw new Error("Failed to update saved status");
             }
 

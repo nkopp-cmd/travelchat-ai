@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SaveSpotButton } from "@/components/spots/save-spot-button";
 import { SpotInteractions } from "@/components/spots/spot-interactions";
+import { saveLimitToast } from "@/components/spots/save-limit-toast";
+import { Errors } from "@/lib/api-errors";
+import { TIER_CONFIGS } from "@/lib/subscription";
 import { trackSpotEvent } from "@/lib/spot-analytics";
 
 vi.mock("@/lib/spot-analytics", () => ({ trackSpotEvent: vi.fn() }));
@@ -84,6 +87,46 @@ describe("SpotInteractions sharing", () => {
       Reflect.deleteProperty(navigator, "share");
       fetchMock.mockRestore();
     }
+  });
+});
+
+describe("a full saved list names the reason and the next step", () => {
+  const refused = () => Errors.limitExceeded("saved spots", 10, 10);
+
+  beforeEach(() => {
+    mockToast.mockClear();
+    mockPush.mockClear();
+    mockUseUser.mockReturnValue({ isLoaded: true, isSignedIn: true });
+  });
+
+  it.each([
+    ["card", () => render(<SaveSpotButton spotId="spot-11" spotName="LADRIO" />), "Save LADRIO"],
+    ["spot page", () => render(<SpotInteractions spotId="spot-11" spotName="LADRIO" />), /save|like/i],
+  ])("%s: the 11th save opens the plans, not a plain error", async (_name, show, label) => {
+    const fetchMock = vi.spyOn(global, "fetch").mockImplementation(async (_url, init) =>
+      init?.method === "POST" ? refused() : Response.json({ saved: false }));
+    try {
+      show();
+      await waitFor(() => expect((screen.getByLabelText(label) as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(screen.getByLabelText(label));
+      await waitFor(() => expect(mockToast).toHaveBeenCalledOnce());
+      const shown = mockToast.mock.calls[0][0];
+      expect(shown.title).toBe("Your saved list is full");
+      expect(shown.description).toContain("keeps 10 saved spots");
+      expect(shown.variant).toBeUndefined();
+      shown.action.props.onClick();
+      expect(mockPush).toHaveBeenCalledExactlyOnceWith("/pricing");
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it("other refusals stay an error, and every paid plan does keep more", () => {
+    expect(saveLimitToast({ error: { code: "rate_limited" } }, () => {})).toBeNull();
+    expect(saveLimitToast(null, () => {})).toBeNull();
+    const { free, pro, premium } = TIER_CONFIGS;
+    expect(pro.limits.savedSpotsLimit).toBeGreaterThan(free.limits.savedSpotsLimit);
+    expect(premium.limits.savedSpotsLimit).toBeGreaterThan(pro.limits.savedSpotsLimit);
   });
 });
 
