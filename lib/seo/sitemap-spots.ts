@@ -5,7 +5,7 @@ import { dataBackend } from "@/lib/app-data/backend";
 import { d1SitemapSpots } from "@/lib/spots/d1-queries";
 import { SPOT_DEDUPE_VERSION, dedupePublicSpotRows } from "@/lib/spots/queries";
 import { listSpotGuides } from "@/lib/spots/guide-store";
-import { indexableSitemapRows } from "./spot-indexable";
+import { indexableOnly, indexableSitemapRows } from "./spot-indexable";
 import { PUBLIC_SPOT_VISIBILITY_CACHE_VERSION } from "@/lib/spots/public-quality";
 import type { SitemapSpotRow } from "./sitemap";
 
@@ -26,4 +26,22 @@ const cachedSpots = unstable_cache(indexableSpots, ["sitemap-spots-v7", PUBLIC_S
 export async function sitemapSpotRows(): Promise<SitemapSpotRow[]> {
   if (dataBackend() !== "d1") return [];
   return cachedSpots();
+}
+
+// The next-spot ring of a spot page asks only "is this spot indexable?". The rows above are about 390 KB with names and
+// dates, and every spot page render read and parsed them (13,240 reads, 5.2 GB, 2026-12-28 to 12-30). This entry holds
+// the first 13 characters of each indexable id (48 random bits, far below one clash in our few thousand spots), in one
+// string. It is built from indexableSpots, not from cachedSpots: Next.js skips the inner cache inside unstable_cache.
+const KEY_LENGTH = 13;
+const spotKey = (id: string) => id.toLowerCase().slice(0, KEY_LENGTH);
+const cachedKeys = unstable_cache(async () => indexableOnly(await indexableSpots()).map((row) => spotKey(row.id)).join(""),
+  ["indexable-spot-keys-v1", PUBLIC_SPOT_VISIBILITY_CACHE_VERSION, SPOT_DEDUPE_VERSION], { revalidate: 3600, tags: ["spots"] });
+
+/** Tells if Google may index a spot: the same verdict as `indexable` in sitemapSpotRows. */
+export async function indexableSpotTest(): Promise<(id: string) => boolean> {
+  if (dataBackend() !== "d1") return () => false;
+  const text = await cachedKeys();
+  const keys = new Set<string>();
+  for (let at = 0; at < text.length; at += KEY_LENGTH) keys.add(text.slice(at, at + KEY_LENGTH));
+  return (id) => keys.has(spotKey(id));
 }
