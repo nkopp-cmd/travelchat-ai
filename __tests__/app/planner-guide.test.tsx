@@ -35,7 +35,8 @@ describe("PG1 planner guide (server-rendered under the wizard)", () => {
     const text = container.textContent ?? "";
     expect(text).toContain(`$${TIER_CONFIGS.pro.price} a month`);
     expect(text).toContain(`$${TIER_CONFIGS.pro.yearlyPrice} a year`);
-    expect(text).toContain(`${TIER_CONFIGS.free.limits.savedSpotsLimit} saved spots`);
+    expect(text).toContain("free saved spots");
+    expect(text).not.toMatch(/\d+ (saved )?spots/);
     expect(text).toContain(`1 to ${PLANNER_MAX_DAYS} days`);
   });
 

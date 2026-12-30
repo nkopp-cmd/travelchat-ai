@@ -11,7 +11,7 @@ export type AuthCopy = { title: string; subtitle: string };
 const FREE = TIER_CONFIGS.free.limits;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const FREE_ACCOUNT_SUBTITLE =
-    `Free, no card: save ${plural(FREE.savedSpotsLimit, "spot")}, plan ${plural(FREE.itinerariesPerMonth, "trip")} a month ` +
+    `Free, no card: save your spots, plan ${plural(FREE.itinerariesPerMonth, "trip")} a month ` +
     `and ask a local ${plural(FREE.chatMessagesPerDay, "question")} a day.`;
 
 const DEFAULT_COPY: Record<AuthMode, AuthCopy> = {
@@ -86,10 +86,10 @@ function wallOf(path: string): keyof typeof WALL_COPY | null {
     return null;
 }
 
-// Spot page Save/Like gates (Push AG1) send /sign-up?redirect_url=/spots/<id>. Free accounts keep 10 saved spots
-// (lib/subscription.ts savedSpotsLimit); the copy promises nothing beyond that.
+// Spot page Save/Like gates (Push AG1) send /sign-up?redirect_url=/spots/<id>. Saving is free on every plan
+// and no code counts it, so the copy names no number.
 const SPOT_COPY: Record<AuthMode, AuthCopy> = {
-    "sign-up": { title: "Save this spot", subtitle: `Create a free account and keep up to ${plural(FREE.savedSpotsLimit, "spot")} in your trip list.` },
+    "sign-up": { title: "Save this spot", subtitle: "Create a free account and keep this spot in your trip list." },
     "sign-in": { title: "Sign in to save this spot", subtitle: "Your trip list is on the next screen." },
 };
 const SPOT_PAGE = /^\/spots\/(?!submit$|submissions$)[^/]+$/;

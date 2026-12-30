@@ -299,7 +299,7 @@ export default async function SettingsPage({ searchParams }: {
                         </Label>
                         {subscription.tier === "free" ? (
                             <div className="rounded-xl bg-primary/10 p-4 text-sm leading-6 text-foreground">
-                                Choose Pro for fast AI planning and exact addresses, or Premium for richer media, maps and exports.
+                                Choose Pro for unlimited trips and exact addresses, or Premium for unlimited chat and more AI story pictures. Saving spots is free.
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -317,24 +317,18 @@ export default async function SettingsPage({ searchParams }: {
                                 </div>
                                 <div className="flex items-center gap-2 text-sm">
                                     <Check className="h-4 w-4 text-[rgb(var(--ll-success))]" />
-                                    <span>{tierConfig.limits.savedSpotsLimit === 999 ? "Unlimited" : tierConfig.limits.savedSpotsLimit} saved spots</span>
+                                    <span>Saved spots, free on every plan</span>
                                 </div>
                                 {tierConfig.features.activityImages !== "placeholder" && (
                                     <div className="flex items-center gap-2 text-sm">
                                         <Check className="h-4 w-4 text-[rgb(var(--ll-success))]" />
-                                        <span>AI-generated activity images</span>
+                                        <span>Pictures for stops without a place photo</span>
                                     </div>
                                 )}
                                 {tierConfig.features.addressDisplay !== "area-only" && (
                                     <div className="flex items-center gap-2 text-sm">
                                         <Check className="h-4 w-4 text-[rgb(var(--ll-success))]" />
                                         <span>Full addresses revealed</span>
-                                    </div>
-                                )}
-                                {tierConfig.features.bookingDeals && (
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <Check className="h-4 w-4 text-[rgb(var(--ll-success))]" />
-                                        <span>Exclusive booking deals</span>
                                     </div>
                                 )}
                             </div>
@@ -453,13 +447,9 @@ export default async function SettingsPage({ searchParams }: {
                                     <span className="font-medium">Saved Spots</span>
                                 </div>
                                 <span className="text-muted-foreground">
-                                    {usage.savedSpots} / {tierConfig.limits.savedSpotsLimit === 999 ? "∞" : tierConfig.limits.savedSpotsLimit}
+                                    {usage.savedSpots}
                                 </span>
                             </div>
-                            <Progress
-                                value={usagePercent(usage.savedSpots, tierConfig.limits.savedSpotsLimit)}
-                                className="h-2"
-                            />
                         </div>
                     </div>
                     )}

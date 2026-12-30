@@ -402,16 +402,16 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
     }
 
     // Add thumbnail images to activities
-    // Use AI-generated images for Pro/Premium users, Unsplash for Free/Anonymous
+    // Paid tiers may get an AI picture, but only for a stop that has no real place photo
     const useAIImages = !isAnonymous && hasFeature(tier, 'activityImages') === 'ai-generated';
 
     let dailyPlansWithImages;
     if (useAIImages) {
-      // Pro/Premium: Generate AI thumbnails (max 6 to avoid long wait times)
+      // Checks at most 6 stops (wait time and cost)
       dailyPlansWithImages = await addAIThumbnailsToItinerary(
         itineraryData.dailyPlans,
         normalizedCity,
-        6 // Generate up to 6 AI images, rest use Unsplash
+        6
       );
     } else {
       // Free tier / Anonymous: Use Unsplash placeholders

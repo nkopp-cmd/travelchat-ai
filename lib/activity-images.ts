@@ -4,6 +4,7 @@
 
 import { generateActivityThumbnail as generateAIThumbnail, isImagenAvailable } from './imagen';
 import { libraryActivityThumbnail } from './image-library';
+import { hasRealPlacePhoto } from './place-real-photo';
 
 interface ActivityThumbnailBucket {
   put(key: string, body: Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
@@ -377,9 +378,9 @@ export function addThumbnailsToItinerary(
 }
 
 /**
- * Add AI-generated thumbnail images to activities (Pro/Premium)
- * Images are uploaded to Supabase Storage and URLs are returned
- * This reduces database payload size significantly
+ * Add AI-generated thumbnail images to the activities that have no real photo (Pro/Premium).
+ * A stop with a Google photo stays without an image: the trip card shows that photo. A stop we could not check
+ * stays empty too, so a paid AI picture never stands in for a real photo.
  */
 export async function addAIThumbnailsToItinerary(
   dailyPlans: Array<{
@@ -421,6 +422,7 @@ export async function addAIThumbnailsToItinerary(
     dayIndex: number;
     activityIndex: number;
     activity: { name: string; category?: string };
+    city: string;
   }> = [];
 
   dailyPlans.forEach((day, dayIndex) => {
@@ -430,6 +432,8 @@ export async function addAIThumbnailsToItinerary(
           dayIndex,
           activityIndex,
           activity: { name: activity.name, category: activity.category },
+          // A route through several cities carries the city on each day.
+          city: typeof day.city === "string" && day.city ? day.city : city,
         });
       }
     });
@@ -437,7 +441,6 @@ export async function addAIThumbnailsToItinerary(
 
   // Limit the number of AI images to generate
   const toGenerate = activitiesNeedingImages.slice(0, maxImages);
-  const remaining = activitiesNeedingImages.slice(maxImages);
 
   // Clone the dailyPlans to avoid mutation
   const result = JSON.parse(JSON.stringify(dailyPlans));
@@ -446,12 +449,13 @@ export async function addAIThumbnailsToItinerary(
   const CONCURRENCY = 3;
   for (let i = 0; i < toGenerate.length; i += CONCURRENCY) {
     const batch = toGenerate.slice(i, i + CONCURRENCY);
-    const promises = batch.map(async ({ dayIndex, activityIndex, activity }) => {
+    const promises = batch.map(async ({ dayIndex, activityIndex, activity, city: stopCity }) => {
       try {
+        if ((await hasRealPlacePhoto(activity.name, stopCity)) !== "no") return;
         const aiImageUrl = await getAIActivityThumbnail(
           activity.name,
           activity.category || 'attraction',
-          city
+          stopCity
         );
         if (aiImageUrl) {
           result[dayIndex].activities[activityIndex].image = aiImageUrl;

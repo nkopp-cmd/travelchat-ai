@@ -19,7 +19,6 @@ import {
     Calendar,
     MessageSquare,
     Image,
-    Bookmark,
     ArrowRight,
     Check,
 } from "@/components/ui/icons";
@@ -30,8 +29,7 @@ export type LimitType =
     | "itineraries"
     | "chat"
     | "stories"
-    | "images"
-    | "spots";
+    | "images";
 
 interface LimitExceededModalProps {
     open: boolean;
@@ -71,12 +69,6 @@ const limitTypeConfig: Record<LimitType, {
         description: "You've generated all your AI images for this month.",
         icon: <Image className="h-6 w-6" />,
         upgradeMessage: "Generate more AI images with Premium",
-    },
-    spots: {
-        title: "Saved Spots Limit Reached",
-        description: "You've reached your saved spots limit.",
-        icon: <Bookmark className="h-6 w-6" />,
-        upgradeMessage: "Save unlimited spots with Premium",
     },
 };
 
@@ -196,15 +188,12 @@ export function LimitExceededModal({
                             <li className="flex items-center gap-2">
                                 <Check className="h-4 w-4 text-green-500" />
                                 <span>
-                                    {suggestedTierConfig.features.activityImages === "ai-generated"
-                                        ? "AI-generated"
-                                        : "High-quality"}{" "}
-                                    images
+                                    {suggestedTierConfig.limits.aiImagesPerMonth} AI story pictures/month
                                 </span>
                             </li>
                             <li className="flex items-center gap-2">
                                 <Check className="h-4 w-4 text-green-500" />
-                                <span>Full address & booking deals</span>
+                                <span>Full address of every stop</span>
                             </li>
                         </ul>
 

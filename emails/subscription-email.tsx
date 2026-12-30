@@ -12,6 +12,7 @@ import {
     Text,
 } from "@react-email/components";
 import { accountEmailLink } from "./links";
+import { TIER_CONFIGS } from "@/lib/subscription";
 
 type SubscriptionEventType =
     | "upgrade"
@@ -131,7 +132,7 @@ export function SubscriptionEmail(props: SubscriptionEmailProps) {
                             <Text style={planLabel}>Your Plan</Text>
                             <Heading style={planTitle}>{newTier}</Heading>
                             {amount && (
-                                <Text style={planPrice}>{amount}/month</Text>
+                                <Text style={planPrice}>{amount}</Text>
                             )}
                             {nextBillingDate && (
                                 <Text style={planBilling}>
@@ -149,17 +150,15 @@ export function SubscriptionEmail(props: SubscriptionEmailProps) {
                                 <>
                                     <Text style={featureItem}>✓ Unlimited itineraries</Text>
                                     <Text style={featureItem}>✓ Full spot addresses</Text>
-                                    <Text style={featureItem}>✓ Priority AI responses</Text>
-                                    <Text style={featureItem}>✓ Export to PDF & email</Text>
-                                    <Text style={featureItem}>✓ 50 chat messages/day</Text>
+                                    <Text style={featureItem}>✓ {TIER_CONFIGS.pro.limits.chatMessagesPerDay} chat messages/day</Text>
+                                    <Text style={featureItem}>✓ {TIER_CONFIGS.pro.limits.aiImagesPerMonth} AI story pictures/month</Text>
                                 </>
                             ) : newTier === "Premium" ? (
                                 <>
                                     <Text style={featureItem}>✓ Everything in Pro</Text>
-                                    <Text style={featureItem}>✓ AI image generation</Text>
-                                    <Text style={featureItem}>✓ Unlimited saved spots</Text>
                                     <Text style={featureItem}>✓ Unlimited chat messages</Text>
-                                    <Text style={featureItem}>✓ Early access to new features</Text>
+                                    <Text style={featureItem}>✓ {TIER_CONFIGS.premium.limits.aiImagesPerMonth} AI story pictures/month</Text>
+                                    <Text style={featureItem}>✓ Trip stories stay online {TIER_CONFIGS.premium.features.storyRetentionDays} days</Text>
                                 </>
                             ) : null}
                         </Section>

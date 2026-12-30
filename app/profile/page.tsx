@@ -392,7 +392,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                         {subscription.tier === "free" ? (
                             <div className="space-y-3">
                                 <p className="text-sm text-muted-foreground">
-                                    Pick Pro or Premium to activate richer AI planning, exact addresses, booking deals, and trip exports.
+                                    Pro plans unlimited trips with exact addresses. Premium adds unlimited chat and more AI story pictures.
                                 </p>
                                 <div className="flex gap-2">
                                     <Link href="/pricing" className="flex-1">
@@ -526,16 +526,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                                             : `${usage.savedSpots} ${usage.savedSpots === 1 ? "spot" : "spots"} in your collection`}
                                     </span>
                                 </div>
-                                {tierConfig.limits.savedSpotsLimit !== 999 && (
-                                    <span className="text-xs text-muted-foreground">
-                                        {remainingCount(usage.savedSpots, tierConfig.limits.savedSpotsLimit)} slots left
-                                    </span>
-                                )}
                             </div>
-                            <Progress
-                                value={usagePercent(usage.savedSpots, tierConfig.limits.savedSpotsLimit)}
-                                className="h-2"
-                            />
                         </div>
                         </>
                         )}

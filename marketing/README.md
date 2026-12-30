@@ -30,7 +30,7 @@ Thailand, Vietnam, Taiwan and Singapore and keep working offline once the page i
 cities use Kakao Maps, because Google Maps routes are weak there.
 
 Browsing the map and the phrase cards is free. Pro costs $9 a month or $79 a year; Premium costs
-$19 a month or $159 a year and adds collaborative trips and richer maps. Refunds within 14 days.
+$19 a month or $159 a year and adds unlimited chat and more AI story pictures. Refunds within 14 days.
 
 ## 500 words
 
@@ -68,10 +68,10 @@ and friends planning one trip together.
 **Plans.**
 
 - Browse the map, spots and phrase cards free, without an account.
-- Pro, $9 per month or $79 per year: unlimited itineraries, 100 chats per day, local-first routes,
-  full addresses and cleaner exports, weather-aware planning, no ads.
-- Premium, $19 per month or $159 per year: everything in Pro, plus unlimited chat and saved spots,
-  richer maps, pins and directions, collaborative trips and priority support.
+- Pro, $9 per month or $79 per year: unlimited itineraries, 100 chats per day, exact
+  addresses and place photos, each day as one map route, 50 AI story pictures a month.
+- Premium, $19 per month or $159 per year: everything in Pro, plus unlimited chat, 200 AI
+  story pictures a month and trip stories that stay online 90 days. Saving spots is free on every plan.
 
 Yearly plans save up to 30%. Payments run through Stripe; manage or cancel in the Stripe billing
 portal. Refunds within 14 days of the first payment.
@@ -119,8 +119,8 @@ and `localley-icon.svg` (from `public/icons/icon.svg`). Word mark: "Localley", v
 | Plan | Monthly | Yearly | Includes |
 |---|---|---|---|
 | Browse | Free | Free | Map, spots, phrase cards, no account |
-| Pro | $9 | $79 | Unlimited itineraries, 100 chats/day, local-first routes, full addresses, exports, weather-aware planning, no ads |
-| Premium | $19 | $159 | Pro plus unlimited chat and saved spots, richer maps, collaborative trips, priority support |
+| Pro | $9 | $79 | Unlimited itineraries, 100 chats/day, exact addresses and place photos, each day as one map route, 50 AI story pictures a month |
+| Premium | $19 | $159 | Pro plus unlimited chat, 200 AI story pictures a month, trip stories stay online 90 days (Pro: 30) |
 
 ## FAQ
 

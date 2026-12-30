@@ -136,8 +136,8 @@ export function Sidebar() {
                         </h3>
                         <p className="mt-1 mb-3 text-xs leading-5 text-white/55">
                             {isPaid
-                                ? "Manage billing or compare what Premium adds for richer trips."
-                                : "Pro keeps trip planning fast. Premium adds deeper exports and richer media."}
+                                ? "Manage billing or compare what Premium adds."
+                                : "Pro plans unlimited trips. Premium adds unlimited chat and more AI story pictures."}
                         </p>
                         {isPaid && subscription?.hasBillingPortal ? (
                             <Button

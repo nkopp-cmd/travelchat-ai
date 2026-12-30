@@ -41,6 +41,7 @@ interface ItineraryActivity {
   localleyScore?: number;
   image?: string;
   thumbnail?: string;
+  aiGenerated?: boolean;
 }
 
 interface ItineraryActivityCardProps {
@@ -104,6 +105,8 @@ export function ItineraryActivityCard({
     : null;
   const description = plainDescription(activity.description || "");
   const storedActivityImage = activity.image || activity.thumbnail;
+  // An AI picture is the last choice: a real photo of the place wins, also in trips saved before this rule.
+  const isAiImage = Boolean(storedActivityImage && (activity.aiGenerated || storedActivityImage.startsWith("/media/activity/")));
   // Stored Google references expire. Resolve a fresh, attributed gallery only
   // through the grounded spot ID; never guess a new venue from an old photo.
   const storedProxy = Boolean(storedActivityImage && /^\/api\/places\/photo(?:\?|$)/.test(storedActivityImage));
@@ -113,12 +116,12 @@ export function ItineraryActivityCard({
 
   // Fetch Google Places details when the card needs a real image or address.
   const placeData = usePlacePhoto(activity.name, city, {
-    existingImage: storedActivityImage,
+    existingImage: isAiImage ? undefined : storedActivityImage,
     userTier,
     includeDetails: !hasExactStoredAddress,
   });
 
-  const imageCandidates = [storedActivityImage, placeData.photoUrl].filter(
+  const imageCandidates = (isAiImage ? [placeData.photoUrl, storedActivityImage] : [storedActivityImage, placeData.photoUrl]).filter(
     (src): src is string => Boolean(src),
   );
   const imageKey = imageCandidates.join("|");

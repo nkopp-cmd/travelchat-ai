@@ -154,11 +154,6 @@ export function SubscriptionBadge({
                                     limit={tierLimits.limits.chatMessagesPerDay}
                                     periodLabel="today"
                                 />
-                                <UsageIndicator
-                                    label="Saved Spots"
-                                    current={subscription.usage.savedSpots}
-                                    limit={tierLimits.limits.savedSpotsLimit}
-                                />
                             </div>
                         </>
                     )}

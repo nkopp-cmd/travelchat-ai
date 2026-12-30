@@ -21,7 +21,7 @@ export function PricingPage({ plannerLimit }: { plannerLimit?: PlannerLimitNotic
                 Your local friend is free. Pro plans the whole trip.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-                Phrases, menus, paying and taxi help cost nothing. Your first trip plan is free too, no account needed. Pro plans every day around the spots locals rate, with full addresses and exports.
+                Phrases, menus, paying and taxi help cost nothing. Your first trip plan is free too, no account needed. Pro plans every day around the spots locals rate, with the full address of every stop. Saving spots is free on every plan.
             </p>
             <Button asChild className="mt-6 min-h-12 px-5 font-semibold">
                 <Link prefetch={false} href="/itineraries/new" data-testid="pricing-free-plan">Plan a free trip</Link>
