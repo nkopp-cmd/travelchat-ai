@@ -123,6 +123,7 @@ export async function createCheckoutSession({
     const attempt = await claimCheckout(customerId, selection);
     if (!attempt) throw new StripePlanAlreadyExistsError("Checkout is already starting. Please try again shortly.");
     let sessionId: string | undefined;
+    let refused = false;
     try {
         await checkSubscriptions();
         const sessions = client.checkout.sessions;
@@ -183,11 +184,17 @@ export async function createCheckoutSession({
             };
         }
 
-        const session = await sessions.create(sessionConfig, { idempotencyKey: requestId });
+        const session = await sessions.create(sessionConfig, { idempotencyKey: requestId }).catch((error: unknown) => {
+            // Stripe answered: this request is over and its URL reached nobody. If a page exists anyway, the next
+            // try closes it. Keep the ID after a lost answer, while it is still in use (409) and when throttled (429).
+            const status = (error as { statusCode?: unknown } | null)?.statusCode;
+            refused = typeof status === "number" && status !== 409 && status !== 429;
+            throw error;
+        });
         sessionId = session.id;
         return session;
     } finally {
-        await attempt.release(sessionId);
+        await attempt.release(sessionId, refused);
     }
 }
 

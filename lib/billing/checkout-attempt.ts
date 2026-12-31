@@ -26,10 +26,14 @@ export async function claimCheckout(customer: string, selection: string) {
             if (result.meta.changes !== 1) throw new Error("Checkout reservation lost");
             return id;
         },
-        async release(sessionId?: string) {
-            await db.prepare(`UPDATE subscription_checkouts SET session_id = COALESCE(?, session_id),
-                selection = COALESCE(?, selection), locked_until = 0
-                WHERE customer_id = ? AND holder = ?`).bind(sessionId ?? null, sessionId ? selection : null, customer, holder).run();
+        // `refused`: Stripe replays an answered error for 24 hours, so the next try needs a new request ID.
+        async release(sessionId?: string, refused = false) {
+            const result = await db.prepare(`UPDATE subscription_checkouts SET session_id = COALESCE(?, session_id),
+                selection = COALESCE(?, selection), request_id = COALESCE(?, request_id), locked_until = 0
+                WHERE customer_id = ? AND holder = ?`).bind(sessionId ?? null, sessionId ? selection : null,
+                refused ? crypto.randomUUID() : null, customer, holder).run();
+            // A successor may hold another request ID by now. Never hand out this older page beside its page.
+            if (sessionId && result.meta.changes !== 1) throw new Error("Checkout reservation lost");
         },
     };
 }
