@@ -1,3 +1,7 @@
+// @vitest-environment node
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { D1Sqlite } from "../helpers/d1-sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), sessions: vi.fn(), expire: vi.fn() }));
 vi.mock("stripe", () => { const S = vi.fn(function () { return { subscriptions: { list: m.list }, checkout: { sessions: { create: m.create, list: m.sessions, expire: m.expire } } }; }); return { default: Object.assign(S, { createFetchHttpClient: () => ({}) }) }; });
@@ -5,6 +9,81 @@ let create: typeof import("@/lib/stripe").createCheckoutSession;
 const params = { customerId: "cus_owned", clerkUserId: "a", priceId: "price_owned", successUrl: "https://www.localley.io/settings", cancelUrl: "https://www.localley.io/pricing" };
 beforeEach(async () => { vi.resetAllMocks(); vi.resetModules(); vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_offline"); create = (await import("@/lib/stripe")).createCheckoutSession; m.list.mockResolvedValue({ data: [], has_more: false }); m.create.mockResolvedValue({ id: "cs_owned" }); m.sessions.mockResolvedValue({ data: [], has_more: false }); });
 afterEach(() => vi.unstubAllEnvs());
+const context = Symbol.for("__cloudflare-context__");
+beforeEach(() => {
+  const db = new D1Sqlite();
+  const dir = path.resolve(__dirname, "../../migrations/app-preview");
+  for (const name of readdirSync(dir).filter(n => n.endsWith(".sql")).sort()) db.sqlite.exec(readFileSync(path.join(dir, name), "utf8"));
+  (globalThis as Record<symbol, unknown>)[context] = { env: { APP_DB: db } };
+  return () => { delete (globalThis as Record<symbol, unknown>)[context]; db.sqlite.close(); };
+});
+
+it("L1 allows only one payable annual Premium session across concurrent tabs", async () => {
+  const payable = new Map<string, { id: string }>();
+  m.create.mockImplementation(async (_, options) => {
+    const key = options?.idempotencyKey ?? crypto.randomUUID();
+    if (!payable.has(key)) payable.set(key, { id: "cs_" + payable.size });
+    return payable.get(key);
+  });
+  const start = () => create({ ...params, priceId: "price_premiumAnnual" });
+  const tabs = await Promise.allSettled([start(), start()]);
+  expect(payable.size).toBe(1);
+  expect(tabs.some(t => t.status === "fulfilled" && t.value?.id === "cs_0")).toBe(true);
+  for (const tab of tabs) {
+    if (tab.status === "rejected") expect(tab.reason.message).toMatch(/already starting/);
+    else expect(tab.value?.id).toBe("cs_0");
+  }
+  expect(m.create.mock.calls[0][1].idempotencyKey).toBeTruthy();
+});
+
+it("L1 retries an uncertain creation with the same provider request ID", async () => {
+  m.create.mockRejectedValueOnce(new Error("lost response"));
+  await expect(create(params)).rejects.toThrow("lost response");
+  await create(params);
+  const keys = m.create.mock.calls.map(([, opts]) => opts.idempotencyKey);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+});
+
+it("L1 never relabels a lost annual session as monthly after a retry", async () => {
+  m.create.mockRejectedValueOnce(new Error("lost response")).mockRejectedValueOnce(new Error("different parameters"));
+  await expect(create({ ...params, priceId: "price_yearly" })).rejects.toThrow();
+  const first = m.create.mock.calls[0][0];
+  await expect(create(params)).rejects.toThrow();
+  m.sessions.mockResolvedValue({ data: [{ id: "cs_yearly", mode: "subscription", status: "open",
+    client_reference_id: first.client_reference_id }], has_more: false });
+  m.create.mockResolvedValueOnce({ id: "cs_monthly" });
+  expect((await create(params))?.id).toBe("cs_monthly");
+  expect(m.expire).toHaveBeenCalledWith("cs_yearly");
+});
+
+it("L1 reuses an open selection and closes it before changing the price", async () => {
+  await create(params);
+  m.sessions.mockResolvedValue({ data: [{ id: "cs_owned", mode: "subscription", status: "open" }], has_more: false });
+  expect((await create(params))?.id).toBe("cs_owned");
+  expect(m.expire).not.toHaveBeenCalled();
+  expect(m.create).toHaveBeenCalledTimes(1);
+  await create({ ...params, priceId: "price_other" });
+  expect(m.expire).toHaveBeenCalledWith("cs_owned");
+  expect(m.expire.mock.invocationCallOrder[0]).toBeLessThan(m.list.mock.invocationCallOrder.at(-1)!);
+  expect(m.create.mock.calls[1][1].idempotencyKey).not.toBe(m.create.mock.calls[0][1].idempotencyKey);
+});
+
+it("L1 refuses a partial list of open sessions", async () => {
+  m.sessions.mockResolvedValue({ data: [], has_more: true });
+  await expect(create(params)).rejects.toThrow(/incomplete/i);
+  expect(m.create).not.toHaveBeenCalled();
+});
+
+it("L1 refuses checkout when the old page completes before the final subscription read", async () => {
+  m.sessions.mockImplementation(async () => {
+    m.list.mockResolvedValue({ data: [{ status: "active" }], has_more: false });
+    return { data: [], has_more: false };
+  });
+  await expect(create(params)).rejects.toThrow(/billing settings/);
+  expect(m.create).not.toHaveBeenCalled();
+});
+
 describe("live checkout provider subscription guard", () => {
   it.each(["active", "trialing", "past_due", "incomplete", "paused", "unpaid"])("does not create another session for %s", async status => {
     m.list.mockResolvedValue({ data: [{ status }], has_more: false }); await expect(create(params)).rejects.toThrow(/billing settings/); expect(m.create).not.toHaveBeenCalled();

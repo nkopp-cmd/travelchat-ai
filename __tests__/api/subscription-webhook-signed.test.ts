@@ -26,6 +26,14 @@ vi.mock("@/lib/supabase", () => ({
       let patch: Record<string, unknown> | null = null;
       const query = {
         eq(key: string, value: unknown) { filters.push([key, value]); return query; },
+        is(key: string, value: null) { filters.push([key, value]); return query; },
+        select() { return query; },
+        single: async () => {
+          const row = hits()[0];
+          if (!row || !patch) return { error: { message: "no update" } };
+          Object.assign(row, patch);
+          return { data: row, error: null };
+        },
         limit: async (n: number) => ({ data: hits().slice(0, n).map((row) => ({ ...row })), error: null }),
         maybeSingle: async () => ({ data: hits()[0] ? { ...hits()[0] } : null, error: null }), // copies, as Supabase returns
         then(resolve: (value: unknown) => unknown) { if (patch) for (const row of hits()) Object.assign(row, patch); return Promise.resolve({ error: null }).then(resolve); },
@@ -48,7 +56,7 @@ const subscription = (price: string) => ({
   id: "sub_ck4", object: "subscription", customer: "cus_ck4", metadata: { clerk_user_id: "user_ck4" }, status: "active",
   cancel_at_period_end: false, items: { data: [{ price: { id: price, recurring: { interval: "month" } }, current_period_start: 1770000000, current_period_end: 1772400000 }] },
 });
-const checkout = { id: "cs_ck4", object: "checkout.session", customer: "cus_ck4", subscription: "sub_ck4", metadata: { clerk_user_id: "user_ck4", funnel_source: "pricing" } };
+const checkout = { payment_status: "paid", id: "cs_ck4", object: "checkout.session", customer: "cus_ck4", subscription: "sub_ck4", metadata: { clerk_user_id: "user_ck4", funnel_source: "pricing" } };
 const payload = (id: string, type: string, object: unknown) => JSON.stringify({ id, object: "event", type, livemode: true, created: 1770000000, data: { object } });
 
 let post: typeof import("@/app/api/subscription/webhook/route").POST;
@@ -70,9 +78,13 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("signed Stripe webhook -> paid access (Push CK4)", () => {
+  const bindCustomer = () => m.rows.push({ clerk_user_id: "user_ck4", stripe_customer_id: "cus_ck4",
+    stripe_subscription_id: null, tier: "free", status: "active" });
   it.each([["price_premium_ck4", "premium"], ["price_pro_ck4", "pro"]])("checkout then subscription.created gives %s -> tier %s", async (price, tier) => {
+    bindCustomer();
     retrieve.mockResolvedValue(subscription(price));
     expect((await send(payload("evt_1", "checkout.session.completed", checkout))).status).toBe(200);
+    expect(row()).toMatchObject({ tier, status: "active" });
     expect((await send(payload("evt_2", "customer.subscription.created", subscription(price)))).status).toBe(200);
     expect(m.rows).toHaveLength(1);
     expect(row()).toMatchObject({ clerk_user_id: "user_ck4", stripe_customer_id: "cus_ck4", stripe_subscription_id: "sub_ck4", stripe_price_id: price, tier, status: "active", billing_cycle: "monthly" });
@@ -88,6 +100,7 @@ describe("signed Stripe webhook -> paid access (Push CK4)", () => {
 
   it("is idempotent on a full replay: same row, no second upgrade mail", async () => {
     retrieve.mockResolvedValue(subscription("price_premium_ck4"));
+    bindCustomer();
     const events = [payload("evt_1", "checkout.session.completed", checkout), payload("evt_2", "customer.subscription.created", subscription("price_premium_ck4"))];
     for (const body of events) expect((await send(body)).status).toBe(200);
     const first = row();
@@ -111,6 +124,7 @@ describe("signed Stripe webhook -> paid access (Push CK4)", () => {
 });
 
 describe("signed invoice.paid -> billing_invoices revenue row (Push OD4)", () => {
+  beforeEach(() => { m.rows.push({ clerk_user_id: "user_ck4", stripe_customer_id: "cus_ck4", stripe_subscription_id: null, tier: "free", status: "active" }); });
   const ctx = Symbol.for("__cloudflare-context__");
   const invoice = { id: "in_ck4", object: "invoice", status: "paid", amount_paid: 900, currency: "usd", livemode: true,
     status_transitions: { paid_at: 1770000100 }, created: 1770000000, customer: "cus_ck4", subscription: "sub_ck4" };

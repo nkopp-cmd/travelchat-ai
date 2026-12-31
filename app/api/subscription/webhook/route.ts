@@ -1,5 +1,6 @@
 import { recordCheckoutPaid } from "@/lib/spot-event-store";
 import { handleConciergeCheckout, isConciergeSession } from "@/lib/concierge/webhook";
+import { hasSubscriptionAccess } from "@/lib/subscription";
 import { checkoutSessionCountsAsPaid } from "@/lib/checkout-paid";
 import { checkoutPaidSource } from "@/lib/checkout-source";
 import { invoiceDb, paidInvoiceRow, recordPaidInvoice } from "@/lib/billing/invoices";
@@ -159,33 +160,31 @@ async function subscriptionOwner(
     return owner ?? null;
 }
 
-// Handle checkout completion
+function refId(ref: string | { id: string } | null | undefined) {
+    return typeof ref === "string" ? ref : ref?.id;
+}
+
+async function verifiedSubscription(id: string, customer: string | undefined) {
+    const subscription = await stripe?.subscriptions.retrieve(id);
+    if (!subscription || subscription.id !== id || !customer || refId(subscription.customer) !== customer) {
+        throw new Error("Payment subscription identity mismatch");
+    }
+    return subscription;
+}
+
 async function handleCheckoutComplete(
     supabase: ReturnType<typeof createSupabaseAdmin>,
     session: Stripe.Checkout.Session
 ) {
-    const clerkUserId = session.metadata?.clerk_user_id;
-    if (!clerkUserId) {
-        console.error("No clerk_user_id in session metadata");
-        return;
+    const owner = session.metadata?.clerk_user_id;
+    const id = refId(session.subscription);
+    if (!owner || !id || !["paid", "no_payment_required"].includes(session.payment_status)) return;
+
+    // A completed checkout is not itself proof of a current plan. Never copy its ID onto the row.
+    const subscription = await verifiedSubscription(id, refId(session.customer));
+    if (hasSubscriptionAccess(subscription.status)) {
+        await handleSubscriptionUpdate(supabase, subscription, owner);
     }
-
-    // Update subscription record
-    const { error: writeError } = await supabase.from("subscriptions").upsert(
-        {
-            clerk_user_id: clerkUserId,
-            stripe_customer_id: session.customer as string,
-            stripe_subscription_id: session.subscription as string,
-            updated_at: new Date().toISOString(),
-        },
-        {
-            onConflict: "clerk_user_id",
-        }
-    );
-
-    if (writeError) throw new Error("Checkout subscription write failed");
-
-    console.log(`Checkout completed for user ${clerkUserId}`);
 }
 
 // Extended Stripe types for properties that may vary by API version
@@ -208,13 +207,27 @@ function appBillingStatus(status: string): "active" | "trialing" | "past_due" | 
 // Handle subscription updates
 async function handleSubscriptionUpdate(
     supabase: ReturnType<typeof createSupabaseAdmin>,
-    subscription: Stripe.Subscription
+    subscription: Stripe.Subscription,
+    paymentOwner?: string
 ) {
     const clerkUserId = await subscriptionOwner(supabase, subscription);
     if (!clerkUserId) {
         console.error("No clerk_user_id in subscription metadata");
         return;
     }
+
+    const customer = refId(subscription.customer);
+    if (!customer || (paymentOwner && paymentOwner !== clerkUserId)) throw new Error("Subscription owner mismatch");
+    const { data: previous, error } = await supabase.from("subscriptions")
+        .select("tier, status, stripe_customer_id, stripe_subscription_id")
+        .eq("clerk_user_id", clerkUserId).maybeSingle();
+    if (error) throw new Error("Subscription lookup failed");
+    if ((paymentOwner || previous?.stripe_customer_id) && previous?.stripe_customer_id !== customer) {
+        throw new Error("Subscription customer mismatch");
+    }
+    // A different subscription can take over only after the previous one ended.
+    if (previous?.stripe_subscription_id && previous.stripe_subscription_id !== subscription.id
+        && (previous.status !== "canceled" || !hasSubscriptionAccess(subscription.status))) return;
 
     if (subscription.items.data.length !== 1) throw new Error("Subscription price is ambiguous");
     const priceId = subscription.items.data[0]?.price.id || "";
@@ -228,41 +241,49 @@ async function handleSubscriptionUpdate(
         current_period_end: legacy.current_period_end ?? item?.current_period_end };
 
     const status = appBillingStatus(subscription.status);
-    const { data: previous } = await supabase.from("subscriptions").select("tier, status")
-        .eq("clerk_user_id", clerkUserId).maybeSingle();
+    const values = {
+        clerk_user_id: clerkUserId,
+        stripe_customer_id: customer,
+        stripe_subscription_id: subscription.id,
+        stripe_price_id: priceId,
+        tier,
+        status,
+        billing_cycle: subscription.items.data[0]?.price.recurring?.interval === "year"
+            ? "yearly"
+            : "monthly",
+        current_period_start: sub.current_period_start
+            ? new Date(sub.current_period_start * 1000).toISOString()
+            : null,
+        current_period_end: sub.current_period_end
+            ? new Date(sub.current_period_end * 1000).toISOString()
+            : null,
+        cancel_at_period_end: subscription.cancel_at_period_end,
+        trial_start: sub.trial_start
+            ? new Date(sub.trial_start * 1000).toISOString()
+            : null,
+        trial_end: sub.trial_end
+            ? new Date(sub.trial_end * 1000).toISOString()
+            : null,
+        updated_at: new Date().toISOString(),
+    };
 
-    const { error: writeError } = await supabase.from("subscriptions").upsert(
-        {
-            clerk_user_id: clerkUserId,
-            stripe_customer_id: subscription.customer as string,
-            stripe_subscription_id: subscription.id,
-            stripe_price_id: priceId,
-            tier,
-            status,
-            billing_cycle: subscription.items.data[0]?.price.recurring?.interval === "year"
-                ? "yearly"
-                : "monthly",
-            current_period_start: sub.current_period_start
-                ? new Date(sub.current_period_start * 1000).toISOString()
-                : null,
-            current_period_end: sub.current_period_end
-                ? new Date(sub.current_period_end * 1000).toISOString()
-                : null,
-            cancel_at_period_end: subscription.cancel_at_period_end,
-            trial_start: sub.trial_start
-                ? new Date(sub.trial_start * 1000).toISOString()
-                : null,
-            trial_end: sub.trial_end
-                ? new Date(sub.trial_end * 1000).toISOString()
-                : null,
-            updated_at: new Date().toISOString(),
-        },
-        {
-            onConflict: "clerk_user_id",
-        }
-    );
-
-    if (writeError) throw new Error("Subscription update failed");
+    // Do not let a delayed write replace a newer subscription. If another event won the race,
+    // a missed single-row update requests a retry with fresh Stripe and database state.
+    if (previous?.stripe_customer_id) {
+        let write = supabase.from("subscriptions").update(values)
+            .eq("clerk_user_id", clerkUserId).eq("stripe_customer_id", customer);
+        write = previous.stripe_subscription_id
+            ? write.eq("stripe_subscription_id", previous.stripe_subscription_id)
+            : write.is("stripe_subscription_id", null);
+        if (previous.status) write = write.eq("status", previous.status);
+        const { error: writeError } = await write.select("stripe_subscription_id").single();
+        if (writeError) throw new Error("Subscription update failed");
+    } else {
+        const { error: writeError } = await supabase.from("subscriptions").upsert(values, {
+            onConflict: "clerk_user_id", ignoreDuplicates: !previous,
+        });
+        if (writeError) throw new Error("Subscription update failed");
+    }
 
     console.log(`Subscription updated for user ${clerkUserId}: ${tier} (${status})`);
 
@@ -320,62 +341,51 @@ async function handlePaymentSucceeded(
     const subscriptionId = typeof reference === "string" ? reference : reference?.id;
     if (!subscriptionId) return;
 
-    // Get the subscription to find the user
-    const subscription = await stripe?.subscriptions.retrieve(subscriptionId);
-    if (!subscription) return;
+    const subscription = await verifiedSubscription(subscriptionId, refId(invoice.customer));
 
     const clerkUserId = await subscriptionOwner(supabase, subscription);
     if (!clerkUserId) return;
 
-    // Update status to active
-    const { error: writeError } = await supabase.from("subscriptions").update({
-        status: appBillingStatus(subscription.status),
-        updated_at: new Date().toISOString(),
-    }).eq("clerk_user_id", clerkUserId).eq("stripe_subscription_id", subscriptionId);
-
-    if (writeError) throw new Error("Invoice subscription write failed");
+    if (hasSubscriptionAccess(subscription.status)) {
+        // invoice.paid can arrive first. Reconcile price, period and access just as subscription.created does.
+        await handleSubscriptionUpdate(supabase, subscription, clerkUserId);
+    } else {
+        await updateInvoiceStatus(supabase, subscription, clerkUserId);
+    }
 
     // Push OD4: revenue record for the business probe; logs on failure, never fails the webhook.
     await recordPaidInvoice(invoiceDb(), paidInvoiceRow(invoice, clerkUserId, subscriptionId));
-
-    // Invalidate user tier cache
-    invalidateUserCache(clerkUserId, "user-tier");
-    invalidateUserCache(clerkUserId, "subscription");
-
-    console.log(`Payment succeeded for user ${clerkUserId}`);
 }
 
-// Handle failed payment
+// Stripe sends the failed-payment email. A failure never attaches a new plan.
 async function handlePaymentFailed(
     supabase: ReturnType<typeof createSupabaseAdmin>,
     invoice: Stripe.Invoice
 ) {
     const inv = invoice as InvoiceWithSubscription;
-    const reference = inv.subscription ?? inv.parent?.subscription_details?.subscription;
-    const subscriptionId = typeof reference === "string" ? reference : reference?.id;
+    const subscriptionId = refId(inv.subscription ?? inv.parent?.subscription_details?.subscription);
     if (!subscriptionId) return;
+    const subscription = await verifiedSubscription(subscriptionId, refId(invoice.customer));
+    const owner = await subscriptionOwner(supabase, subscription);
+    if (owner) await updateInvoiceStatus(supabase, subscription, owner);
+}
 
-    // Get the subscription to find the user
-    const subscription = await stripe?.subscriptions.retrieve(subscriptionId);
-    if (!subscription) return;
-
-    const clerkUserId = await subscriptionOwner(supabase, subscription);
-    if (!clerkUserId) return;
-
-    // Update status to past_due
+async function updateInvoiceStatus(
+    supabase: ReturnType<typeof createSupabaseAdmin>,
+    subscription: Stripe.Subscription,
+    clerkUserId: string
+) {
     const { error: writeError } = await supabase.from("subscriptions").update({
         status: appBillingStatus(subscription.status),
         updated_at: new Date().toISOString(),
-    }).eq("clerk_user_id", clerkUserId).eq("stripe_subscription_id", subscriptionId);
+    }).eq("clerk_user_id", clerkUserId).eq("stripe_subscription_id", subscription.id)
+        .eq("stripe_customer_id", refId(subscription.customer)!);
 
     if (writeError) throw new Error("Invoice subscription write failed");
 
     // Invalidate user tier cache
     invalidateUserCache(clerkUserId, "user-tier");
     invalidateUserCache(clerkUserId, "subscription");
-
-    // Stripe sends the failed-payment email (NEEDS 902).
-    console.log(`Payment failed for user ${clerkUserId}`);
 }
 
 // Confirmation mail never fails the webhook: the subscription write is already done.

@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { claimCheckout } from "./billing/checkout-attempt";
 import { SubscriptionTier } from "./subscription";
 import type { CheckoutSource } from "@/lib/checkout-source";
 
@@ -108,53 +109,86 @@ export async function createCheckoutSession({
 }): Promise<Stripe.Checkout.Session | null> {
     if (!stripe) return null;
 
-    const subscriptions = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
-    if (subscriptions.has_more || subscriptions.data.some(subscription =>
-        !["canceled", "incomplete_expired"].includes(subscription.status))) {
-        throw new StripePlanAlreadyExistsError("Use billing settings to manage your current Stripe plan.");
+    const client = stripe;
+    async function checkSubscriptions() {
+        const subscriptions = await client.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
+        if (subscriptions.has_more || subscriptions.data.some(subscription =>
+            !["canceled", "incomplete_expired"].includes(subscription.status))) {
+            throw new StripePlanAlreadyExistsError("Use billing settings to manage your current Stripe plan.");
+        }
+        return subscriptions.data;
     }
 
-    // Push DW5: only the newest checkout stays payable. Two open sessions completed = two subscriptions, two
-    // trials, two charges later. Expire the customer's older open sessions first; a failed expiry blocks the new one.
-    const openSessions = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
-    for (const session of openSessions.data) await stripe.checkout.sessions.expire(session.id);
+    const selection = JSON.stringify([clerkUserId, priceId, successUrl, cancelUrl, trialDays, funnelSource]);
+    const attempt = await claimCheckout(customerId, selection);
+    if (!attempt) throw new StripePlanAlreadyExistsError("Checkout is already starting. Please try again shortly.");
+    let sessionId: string | undefined;
+    try {
+        await checkSubscriptions();
+        const sessions = client.checkout.sessions;
+        const open = await sessions.list({ customer: customerId, status: "open", limit: 100 });
+        if (open.has_more) throw new Error("Incomplete open checkout list");
+        // A lost create response may have left a payable session with only our request ID.
+        let prior = open.data.find(s => s.id === attempt.session_id || s.client_reference_id === attempt.request_id);
+        if (!prior && attempt.session_id) prior = await sessions.retrieve(attempt.session_id);
+        // An ambiguous retry can have different parameters. Only a saved session ID proves
+        // which selection actually succeeded. Close any unconfirmed page before starting over.
+        const reuse = prior?.status === "open" && prior.id === attempt.session_id && attempt.selection === selection;
+        for (const session of open.data) {
+            if (session.mode && session.mode !== "subscription") continue;
+            if (session.id !== prior?.id) await sessions.expire(session.id);
+        }
+        if (prior?.status === "open" && !reuse) await sessions.expire(prior.id);
 
-    const sessionConfig: Stripe.Checkout.SessionCreateParams = {
-        customer: customerId,
-        mode: "subscription",
-        payment_method_types: ["card"],
-        line_items: [
-            {
-                price: priceId,
-                quantity: 1,
-            },
-        ],
-        success_url: successUrl,
-        cancel_url: cancelUrl,
-        metadata: {
-            clerk_user_id: clerkUserId,
-            // Push BX1: analytics only (checkout_paid per source); never read for access.
-            ...(funnelSource ? { funnel_source: funnelSource } : {}),
-        },
-        subscription_data: {
+        // A buyer may have completed the previous checkout while we were closing old pages.
+        const subscriptions = await checkSubscriptions();
+        if (reuse && prior) {
+            sessionId = prior.id;
+            return prior;
+        }
+        const requestId = await attempt.prepareRequest(!!prior);
+        const sessionConfig: Stripe.Checkout.SessionCreateParams = {
+            customer: customerId,
+            client_reference_id: requestId,
+            mode: "subscription",
+            payment_method_types: ["card"],
+            line_items: [
+                {
+                    price: priceId,
+                    quantity: 1,
+                },
+            ],
+            success_url: successUrl,
+            cancel_url: cancelUrl,
             metadata: {
                 clerk_user_id: clerkUserId,
+                // Push BX1: analytics only (checkout_paid per source); never read for access.
+                ...(funnelSource ? { funnel_source: funnelSource } : {}),
             },
-        },
-        allow_promotion_codes: true,
-    };
-
-    // Add trial if specified. A trial is a one-time offer (Push DW4): a customer with a canceled Stripe subscription
-    // already had a plan, even when our row lost its stripe_subscription_id. incomplete_expired never started.
-    const hadPlan = subscriptions.data.some(subscription => subscription.status === "canceled");
-    if (trialDays && trialDays > 0 && !hadPlan) {
-        sessionConfig.subscription_data = {
-            ...sessionConfig.subscription_data,
-            trial_period_days: trialDays,
+            subscription_data: {
+                metadata: {
+                    clerk_user_id: clerkUserId,
+                },
+            },
+            allow_promotion_codes: true,
         };
-    }
 
-    return await stripe.checkout.sessions.create(sessionConfig);
+        // Add trial if specified. A trial is a one-time offer (Push DW4): a customer with a canceled Stripe subscription
+        // already had a plan, even when our row lost its stripe_subscription_id. incomplete_expired never started.
+        const hadPlan = subscriptions.some(subscription => subscription.status === "canceled");
+        if (trialDays && trialDays > 0 && !hadPlan) {
+            sessionConfig.subscription_data = {
+                ...sessionConfig.subscription_data,
+                trial_period_days: trialDays,
+            };
+        }
+
+        const session = await sessions.create(sessionConfig, { idempotencyKey: requestId });
+        sessionId = session.id;
+        return session;
+    } finally {
+        await attempt.release(sessionId);
+    }
 }
 
 // Create a billing portal session

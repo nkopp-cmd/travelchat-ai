@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { SubscriptionTier, TIER_CONFIGS } from "@/lib/subscription";
+import { hasSubscriptionAccess, SubscriptionTier, TIER_CONFIGS } from "@/lib/subscription";
 import { isBetaMode, getEarlyAdopterStatus } from "@/lib/early-adopters";
 import { Errors, handleApiError } from "@/lib/api-errors";
 import { isLifetimePremiumEmail } from "@/lib/lifetime-premium";
@@ -9,6 +9,7 @@ import { isPreviewBillingStatusCandidate, previewBillingStatus } from "@/lib/app
 
 export interface SubscriptionStatusResponse {
     tier: SubscriptionTier;
+    billedTier?: SubscriptionTier;
     status: string;
     isActive: boolean;
     hasBillingPortal: boolean;
@@ -110,22 +111,9 @@ export async function GET(req: NextRequest) {
         const betaMode = isBetaMode();
         const hasLifetimePremium = isLifetimePremiumEmail(primaryEmail);
 
-        // Determine effective tier
-        // Priority: Beta mode > lifetime premium > Early adopter > Actual subscription
-        let tier: SubscriptionTier = baseTier;
-        if (betaMode) {
-            tier = "premium";
-        } else if (hasLifetimePremium) {
-            tier = "premium";
-        } else if (earlyAdopterStatus.isEarlyAdopter) {
-            tier = "premium";
-        }
-
-        const isActive =
-            betaMode ||
-            hasLifetimePremium ||
-            earlyAdopterStatus.isEarlyAdopter ||
-            ["active", "trialing"].includes(status);
+        const included = betaMode || hasLifetimePremium || earlyAdopterStatus.isEarlyAdopter;
+        const isActive = included || hasSubscriptionAccess(status);
+        const tier: SubscriptionTier = included ? "premium" : isActive ? baseTier : "free";
 
         // Parse usage
         const getUsage = (
@@ -141,6 +129,7 @@ export async function GET(req: NextRequest) {
 
         const response: SubscriptionStatusResponse = {
             tier,
+            billedTier: baseTier,
             status: betaMode
                 ? "beta"
                 : hasLifetimePremium

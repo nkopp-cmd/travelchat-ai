@@ -853,11 +853,16 @@ class D1Query<T = Row[]> implements PromiseLike<PostgrestResult<T>> {
       const overrides = this.s.updateSql?.(patch) ?? {};
       const plain = names.filter((n) => !(n in overrides)).flatMap((n) => writeColumns(this.s, n, patch[n]));
       const sets = [...plain.map(([c]) => `${c} = ?`), ...Object.entries(overrides).map(([n, o]) => `${this.s.columns[n].d1 ?? n} = ${o.sql}`)];
-      await this.db.batch([
-        this.db.prepare(`UPDATE ${this.s.table} SET ${sets.join(", ")} WHERE ${match.sql}`)
-          .bind(...plain.map(([, v]) => v), ...Object.values(overrides).flatMap((o) => o.params), ...match.params),
+      // Subscription events can interleave between targetKeys() and the batch. Recheck the
+      // subscription ID and status in the UPDATE itself, including on deletes and failed invoices.
+      const guard = this.s.table === "legacy_subscriptions" ? this.where(this.action) : null;
+      const where = guard?.sql ? `${guard.sql} AND ${match.sql}` : ` WHERE ${match.sql}`;
+      const [write] = await this.db.batch([
+        this.db.prepare(`UPDATE ${this.s.table}${guard ? " AS t" : ""} SET ${sets.join(", ")}${where}`)
+          .bind(...plain.map(([, v]) => v), ...Object.values(overrides).flatMap((o) => o.params), ...(guard?.params ?? []), ...match.params),
         ...(this.triggers ? keys.map((key) => this.journal("upsert", this.s.primaryKey, key)) : []),
       ]);
+      if (guard && !write.meta.changes) return this.returnKeys([]);
       if (this.s.afterWrite) await this.s.afterWrite(this.db, keys);
     }
     return this.returnKeys(keys);
