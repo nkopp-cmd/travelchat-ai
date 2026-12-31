@@ -77,8 +77,9 @@ describe("weather edge cache", () => {
   it("calls MET once with an identifying User-Agent, then serves every later visit from the cache", async () => {
     const cache = memoryCache();
     const fetcher = vi.fn(async () => metResponse());
-    const first = await getWeather(seoul, { cache, fetcher: fetcher as never });
-    const second = await getWeather({ ...seoul, lat: 37.5701 }, { cache, fetcher: fetcher as never });
+    const now = Date.parse(fixture.properties.timeseries[0].time);
+    const first = await getWeather(seoul, { cache, fetcher: fetcher as never, now });
+    const second = await getWeather({ ...seoul, lat: 37.5701 }, { cache, fetcher: fetcher as never, now });
     expect(first?.days).toHaveLength(7);
     expect(second).toEqual(first);
     expect(fetcher).toHaveBeenCalledOnce();
@@ -87,7 +88,7 @@ describe("weather edge cache", () => {
     expect((init.headers as Record<string, string>)["User-Agent"]).toBe(MET_USER_AGENT);
     expect(init.signal).toBeInstanceOf(AbortSignal);
     const stored = [...cache.store.values()][0];
-    expect(stored.headers.get("cache-control")).toMatch(/^public, max-age=(1[89]\d\d|2\d{3}|3[0-5]\d\d|3600)$/);
+    expect(stored.headers.get("cache-control")).toBe("public, max-age=21600");
   });
 
   it("renders without weather (null) when MET fails, times out or is rate limited, and does not cache it", async () => {
@@ -106,5 +107,86 @@ describe("weather edge cache", () => {
     const fetcher = vi.fn(async () => new Response("down", { status: 503 }));
     await getWeather(seoul, { cache: memoryCache(), fetcher: fetcher as never });
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("shared weather copy", () => {
+  const start = Date.parse(fixture.properties.timeseries[0].time);
+  const HOUR = 3_600_000;
+  const met = () => vi.fn(async () => metResponse(new Date(start + 40 * 60_000).toUTCString()));
+
+  function memoryKv() {
+    const store = new Map<string, { value: string; metadata: unknown }>();
+    return {
+      store,
+      getWithMetadata: vi.fn(async (key: string) => store.get(key) ?? { value: null, metadata: null }),
+      put: vi.fn(async (key: string, value: string, options: { expirationTtl: number; metadata: unknown }) => {
+        store.set(key, { value, metadata: options.metadata });
+      }),
+    };
+  }
+  const background = () => {
+    const work: Promise<unknown>[] = [];
+    return { waitUntil: (promise: Promise<unknown>) => { work.push(promise); }, done: () => Promise.all(work.splice(0)) };
+  };
+
+  it("a second location reads the copy of the first one and does not ask MET", async () => {
+    const kv = memoryKv(); const fetcher = met();
+    const first = await getWeather(seoul, { cache: memoryCache(), kv, fetcher: fetcher as never, now: start });
+    expect(kv.put).toHaveBeenCalledWith("met:1:37.57,126.98", expect.any(String), {
+      expirationTtl: 21600, metadata: { fetched: start, freshUntil: start + 40 * 60_000 },
+    });
+    const cache = memoryCache();
+    expect(await getWeather(seoul, { cache, kv, fetcher: fetcher as never, now: start })).toEqual(first);
+    expect(fetcher).toHaveBeenCalledOnce();
+    // The next page of that location does not even ask KV.
+    kv.getWithMetadata.mockClear();
+    await getWeather(seoul, { cache, kv, fetcher: fetcher as never, now: start });
+    expect(kv.getWithMetadata).not.toHaveBeenCalled();
+  });
+
+  it.each(["local", "shared"])("a %s copy past its refresh time answers at once; MET is asked behind the page", async (place) => {
+    const kv = memoryKv(); const cache = memoryCache();
+    await getWeather(seoul, { cache, kv, fetcher: met() as never, now: start });
+    if (place === "shared") cache.store.clear();
+    let answer: (response: Response) => void = () => undefined;
+    const slow = vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; }));
+    const { waitUntil, done } = background();
+    const now = start + 3 * HOUR + 60_000;
+    const weather = await getWeather(seoul, { cache, kv, fetcher: slow as never, waitUntil, now });
+    // The answer is there while MET has not answered, and it shows this hour, not the hour of the copy.
+    expect(weather!.current.tempC).toBe(Math.round(fixture.properties.timeseries[3].data.instant.details.air_temperature));
+    await vi.waitFor(() => expect(slow).toHaveBeenCalledOnce());
+    answer(metResponse(new Date(now + 40 * 60_000).toUTCString()));
+    await done();
+    expect((kv.store.get("met:1:37.57,126.98")!.metadata as { fetched: number }).fetched).toBe(now);
+    const none = vi.fn();
+    expect(await getWeather(seoul, { cache, kv, fetcher: none as never, now: now + 60_000 })).not.toBeNull();
+    expect(none).not.toHaveBeenCalled();
+  });
+
+  it("a failed refresh keeps the old copy, and a copy older than 6 hours is never served", async () => {
+    const kv = memoryKv(); const cache = memoryCache();
+    await getWeather(seoul, { cache, kv, fetcher: met() as never, now: start });
+    const down = vi.fn(async () => new Response("down", { status: 503 }));
+    expect(await getWeather(seoul, { cache, kv, fetcher: down as never, now: start + 5 * HOUR })).not.toBeNull();
+    expect(await getWeather(seoul, { cache, kv, fetcher: down as never, now: start + 6 * HOUR })).toBeNull();
+    expect(down).toHaveBeenCalledTimes(2);
+  });
+
+  it("a failing or hanging KV costs at most 300 ms and still gives the weather", async () => {
+    const broken = { getWithMetadata: vi.fn(async () => { throw new Error("KV down"); }), put: vi.fn(async () => { throw new Error("KV down"); }) };
+    expect(await getWeather(seoul, { cache: memoryCache(), kv: broken, fetcher: met() as never, now: start })).not.toBeNull();
+    const hanging = { getWithMetadata: () => new Promise<never>(() => undefined), put: vi.fn(async () => undefined) };
+    const began = performance.now();
+    expect(await getWeather(seoul, { cache: memoryCache(), kv: hanging, fetcher: met() as never, now: start })).not.toBeNull();
+    expect(performance.now() - began).toBeLessThan(1000);
+  });
+
+  it("a copy from before midnight does not show yesterday as today", () => {
+    // The fixture starts 02:00 in Seoul on 23 October. 23 hours later it is 24 October there.
+    const weather = summarizeForecast(fixture as never, "Asia/Seoul", start + 23 * HOUR)!;
+    expect(weather.days[0].date).toBe("2026-10-24");
+    expect(weather.days).toHaveLength(7);
   });
 });

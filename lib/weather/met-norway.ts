@@ -3,9 +3,13 @@
 // User-Agent and asks clients to honour Expires. Open-Meteo's free tier is non-commercial: do not
 // switch to it.
 //
-// Cost and load safety (HYBRID RULE): one upstream request per ~1 km grid cell per edge-cache
-// period (30-60 min, from MET's Expires), stored in the Workers Cache API. Visitors never cause
-// more than that, and nothing here reschedules itself.
+// Cost and load safety (HYBRID RULE): at most one upstream request per ~1 km grid cell, Cloudflare
+// location and refresh period (30-60 min, from MET's Expires). The copy lies in the Workers Cache API
+// and in KV, so all locations share it. Nothing here reschedules itself.
+//
+// 10WH 2026-12-31: before, 78 % of the city pages waited for MET (532 ms median), because a copy lived
+// 30-60 min in ONE location. Now a copy is served for USABLE_SECONDS and refreshed behind the page. The
+// forecast is hourly for days ahead and "now" is read by the clock, so an older copy still shows this hour.
 
 export const MET_ENDPOINT = "https://api.met.no/weatherapi/locationforecast/2.0/compact";
 export const MET_USER_AGENT = "Localley/1.0 (+https://localley.io; hello@localley.io)";
@@ -13,7 +17,9 @@ export const MET_ATTRIBUTION_URL = "https://api.met.no/doc/License";
 const CACHE_ORIGIN = "https://weather-cache.localley.invalid";
 const MIN_TTL_SECONDS = 30 * 60;
 const MAX_TTL_SECONDS = 60 * 60;
+const USABLE_SECONDS = 6 * 60 * 60;
 const UPSTREAM_TIMEOUT_MS = 1500;
+const KV_TIMEOUT_MS = 300;
 const FORECAST_DAYS = 7;
 
 export type WeatherKind = "clear" | "partly" | "cloudy" | "fog" | "rain" | "sleet" | "snow" | "thunder";
@@ -80,9 +86,11 @@ export function summarizeForecast(forecast: MetForecast, timeZone: string, now =
     if (!first || typeof firstTemp !== "number") return null;
     const firstSymbol = first.data.next_1_hours?.summary.symbol_code ?? first.data.next_6_hours?.summary.symbol_code ?? "cloudy";
 
+    const today = localDate(new Date(now).toISOString(), timeZone).date;
     const days = new Map<string, { temps: number[]; kinds: WeatherKind[]; precip: number }>();
     for (const entry of series) {
         const { date, hour } = localDate(entry.time, timeZone);
+        if (date < today) continue; // a copy from before midnight: yesterday is not "Today"
         const day = days.get(date) ?? { temps: [], kinds: [], precip: 0 };
         const temp = entry.data.instant.details.air_temperature;
         if (typeof temp === "number") day.temps.push(temp);
@@ -132,47 +140,131 @@ interface WeatherCache {
     put(request: Request, response: Response): Promise<void>;
 }
 
+/** The part of KV this file needs. Keys: `met:1:<cell>`. */
+export interface WeatherKv {
+    getWithMetadata(key: string, type: "text"): Promise<{ value: string | null; metadata: unknown }>;
+    put(key: string, value: string, options: { expirationTtl: number; metadata: Copy["at"] }): Promise<void>;
+}
+
+/** One MET answer. `fetched` and `freshUntil` are epoch ms. */
+interface Copy { body: string; at: { fetched: number; freshUntil: number } }
+
+interface WeatherDeps {
+    cache?: WeatherCache;
+    kv?: WeatherKv | null;
+    fetcher?: typeof fetch;
+    waitUntil?: (promise: Promise<unknown>) => void;
+    now?: number;
+}
+
 function defaultCache(): WeatherCache | undefined {
     const store = (globalThis as { caches?: { default?: WeatherCache } }).caches;
     return store?.default;
 }
 
+type CloudflareContext = { env?: { SHARED_PAGE_COPIES?: WeatherKv }; ctx?: { waitUntil?: (promise: Promise<unknown>) => void } };
+const cloudflare = () => (globalThis as Record<symbol, CloudflareContext | undefined>)[Symbol.for("__cloudflare-context__")];
+
+const isCopyTime = (at: unknown): at is Copy["at"] => typeof (at as Copy["at"] | null)?.fetched === "number"
+    && typeof (at as Copy["at"]).freshUntil === "number";
+const usable = (copy: Copy | null, now: number): copy is Copy => !!copy && now - copy.at.fetched < USABLE_SECONDS * 1000;
+
+async function readLocal(cache: WeatherCache | undefined, key: Request): Promise<Copy | null> {
+    const hit = await cache?.match(key).catch(() => undefined);
+    if (!hit) return null;
+    const at = { fetched: Number(hit.headers.get("x-fetched") ?? NaN), freshUntil: Number(hit.headers.get("x-fresh-until")) };
+    return at.fetched > 0 ? { body: await hit.text(), at } : null;
+}
+
+async function writeLocal(cache: WeatherCache | undefined, key: Request, copy: Copy, now: number): Promise<void> {
+    const seconds = Math.floor(USABLE_SECONDS - (now - copy.at.fetched) / 1000);
+    if (seconds > 0) await cache?.put(key, new Response(copy.body, {
+        headers: {
+            "content-type": "application/json", "cache-control": `public, max-age=${seconds}`,
+            "x-fetched": String(copy.at.fetched), "x-fresh-until": String(copy.at.freshUntil),
+        },
+    }));
+}
+
+/** The copy of any location. A slow or failing KV is a miss. */
+async function readShared(kv: WeatherKv | null | undefined, cell: string): Promise<Copy | null> {
+    if (!kv) return null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), KV_TIMEOUT_MS); });
+        const entry = await Promise.race([kv.getWithMetadata(`met:1:${cell}`, "text"), late]);
+        return entry?.value && isCopyTime(entry.metadata) ? { body: entry.value, at: entry.metadata } : null;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function askMet(cell: string, fetcher: typeof fetch, now: number): Promise<Copy | null> {
+    const [lat, lng] = cell.split(",");
+    const response = await fetcher(`${MET_ENDPOINT}?lat=${lat}&lon=${lng}`, {
+        headers: { "User-Agent": MET_USER_AGENT, Accept: "application/json" },
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const body = await response.text();
+    return { body, at: { fetched: now, freshUntil: now + cacheSeconds(response.headers.get("expires"), now) * 1000 } };
+}
+
 /**
- * Forecast for a point, from the edge cache or one MET request. Returns null when MET is slow or
- * failing: the page renders without weather instead of waiting.
+ * Forecast for a point: from the copy of this location, then the shared copy, then one MET request. A copy
+ * past its refresh time is served at once and renewed behind the page. Returns null when there is no copy
+ * and MET is slow or failing: the page renders without weather instead of waiting.
  */
 export async function getWeather(
     point: { lat: number; lng: number; timeZone: string },
-    deps: { cache?: WeatherCache; fetcher?: typeof fetch; waitUntil?: (promise: Promise<unknown>) => void; now?: number } = {},
+    deps: WeatherDeps = {},
 ): Promise<CityWeather | null> {
+    const now = deps.now ?? Date.now();
     const cache = deps.cache ?? defaultCache();
-    const fetcher = deps.fetcher ?? fetch;
+    const kv = deps.kv === undefined ? cloudflare()?.env?.SHARED_PAGE_COPIES : deps.kv;
+    const ctx = cloudflare()?.ctx;
+    const waitUntil = deps.waitUntil ?? (ctx?.waitUntil ? (promise: Promise<unknown>) => ctx.waitUntil!(promise) : undefined);
     const cell = gridKey(point.lat, point.lng);
-    const key = new Request(`${CACHE_ORIGIN}/v1/${cell}`);
+    const key = new Request(`${CACHE_ORIGIN}/v2/${cell}`);
+    const read = (copy: Copy) => summarizeForecast(JSON.parse(copy.body), point.timeZone, now);
+    const later = async (work: Promise<unknown>) => {
+        const quiet = work.catch(() => undefined);
+        if (waitUntil) waitUntil(quiet);
+        else await quiet;
+    };
+    const renew = async (): Promise<{ weather: CityWeather; store: () => Promise<unknown> } | null> => {
+        const copy = await askMet(cell, deps.fetcher ?? fetch, now);
+        const weather = copy && read(copy);
+        // Only an answer that we can read is kept.
+        return copy && weather ? {
+            weather, store: () => Promise.allSettled([
+                writeLocal(cache, key, copy, now),
+                kv?.put(`met:1:${cell}`, copy.body, { expirationTtl: USABLE_SECONDS, metadata: copy.at }),
+            ]),
+        } : null;
+    };
     try {
-        const hit = await cache?.match(key);
-        if (hit) return summarizeForecast(await hit.json(), point.timeZone, deps.now);
-
-        const [lat, lng] = cell.split(",");
-        const response = await fetcher(`${MET_ENDPOINT}?lat=${lat}&lon=${lng}`, {
-            headers: { "User-Agent": MET_USER_AGENT, Accept: "application/json" },
-            signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-        });
-        if (!response.ok) return null;
-        const body = await response.text();
-        const weather = summarizeForecast(JSON.parse(body), point.timeZone, deps.now);
-        if (weather && cache) {
-            const stored = new Response(body, {
-                headers: {
-                    "content-type": "application/json",
-                    "cache-control": `public, max-age=${cacheSeconds(response.headers.get("expires"))}`,
-                },
-            });
-            const write = cache.put(key, stored).catch(() => undefined);
-            if (deps.waitUntil) deps.waitUntil(write);
-            else await write;
+        const local = await readLocal(cache, key);
+        if (usable(local, now)) {
+            const weather = read(local);
+            if (now >= local.at.freshUntil) await later((async () => {
+                const shared = await readShared(kv, cell);
+                if (shared && now < shared.at.freshUntil) await writeLocal(cache, key, shared, now);
+                else await (await renew())?.store();
+            })());
+            return weather;
         }
-        return weather;
+        const shared = await readShared(kv, cell);
+        if (usable(shared, now)) {
+            const weather = read(shared);
+            await later(now < shared.at.freshUntil ? writeLocal(cache, key, shared, now) : renew().then((fresh) => fresh?.store()));
+            return weather;
+        }
+        const fresh = await renew();
+        if (fresh) await later(fresh.store());
+        return fresh?.weather ?? null;
     } catch {
         return null;
     }
