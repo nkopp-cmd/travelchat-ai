@@ -245,8 +245,7 @@ export async function POST(req: NextRequest) {
         const { messages, city: explicitCity } = validation.data;
 
         // Atomic check and increment - prevents race conditions
-        const takenAt = new Date();
-        const { allowed, usage } = await checkAndIncrementUsage(userId, "chat_messages");
+        const { allowed, usage, periodStart } = await checkAndIncrementUsage(userId, "chat_messages");
 
         if (!allowed) {
             return Errors.limitExceeded(
@@ -277,7 +276,8 @@ export async function POST(req: NextRequest) {
             maxTokens: 2048,
             temperature: 0.7,
         }).catch(async (error: unknown) => {
-            await giveBackUsage(userId, "chat_messages", takenAt);
+            // The tier lookup and the provider call can each cross midnight. D1 chose the day.
+            if (periodStart) await giveBackUsage(userId, "chat_messages", new Date(periodStart));
             throw error;
         });
 
