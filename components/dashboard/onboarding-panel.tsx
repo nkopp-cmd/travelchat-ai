@@ -6,6 +6,7 @@ import { Sparkles, Map, ArrowRight, Lightbulb, Globe } from "@/components/ui/ico
 import { cn } from "@/lib/utils";
 import { SUPPORTED_CITIES } from "@/lib/supported-cities";
 import { CityImageAvatar } from "@/components/ui/city-image";
+import { KeptTripCard } from "@/components/dashboard/kept-trip-card";
 
 interface OnboardingPanelProps {
     className?: string;
@@ -49,6 +50,8 @@ export function OnboardingPanel({ className, plannerCityNames }: OnboardingPanel
                     title="Welcome to Localley"
                     lede="Start with one free plan: pick a city and get a day-by-day route built from spots locals rate."
                 />
+
+                <KeptTripCard className="mb-3" />
 
                 {/* The one primary action */}
                 <Link href="/itineraries/new" data-testid="onboarding-first-plan" className="group mb-8 block">

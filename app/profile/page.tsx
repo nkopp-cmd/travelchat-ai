@@ -437,14 +437,14 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                         <CardTitle className="text-lg">Your Activity</CardTitle>
                         <CardDescription>
                             {subscription.tier === "free"
-                                ? "Activity tracking starts after plan activation"
+                                ? "What your free account includes"
                                 : "Here's what you've been up to"}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {subscription.tier === "free" ? (
                             <div className="rounded-xl bg-raised p-4 text-sm leading-6 text-muted-foreground">
-                                Choose Pro or Premium to start planning with Localley. Your saved trips, chats, images, and spot collection will appear here.
+                                Your free account builds {TIER_CONFIGS.free.limits.itinerariesPerMonth} trip plan a month. Pro saves your trips here and unlocks editing.
                             </div>
                         ) : (
                         <>
