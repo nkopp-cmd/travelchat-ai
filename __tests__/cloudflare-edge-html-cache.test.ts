@@ -1067,6 +1067,22 @@ describe("shared page copies (KV)", () => {
     expect(origin).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["the planner with a city and a spot", "https://www.localley.io/itineraries/new?city=Bangkok&spot=1", "https://www.localley.io/itineraries/new?spot=2"],
+    ["a click-tracking key", `${HUB}?fbclid=1`, `${HUB}?utm_source=x&gclid=2`],
+  ])("%s: one copy serves every such address in every location, and no query value is in it", async (_name, first, second) => {
+    const env = environment();
+    const seen: string[] = [];
+    const render = (request: Request) => { seen.push(request.url); return page("plain"); };
+    await visit(new Request(first), env, location(), render);
+    expect(seen).toEqual([first.split("?")[0]]);
+    expect(env.SHARED_PAGE_COPIES.store.size).toBe(1);
+    for (const url of [second, first, first.split("?")[0]]) {
+      const other = await visit(new Request(url), env, location(), () => { throw new Error("no render"); });
+      expect(other.response.headers.get("x-localley-cache-front")).toBe("SHARED");
+    }
+  });
+
   it("without its flight file a spot page is not shared", async () => {
     const env = environment();
     const cache = location();
@@ -1079,7 +1095,8 @@ describe("shared page copies (KV)", () => {
   it.each([
     ...SESSION_COOKIE_NAMES.map((name): [string, Request] => [`session cookie ${name}`, cookie(`a=1; ${name}=token`)]),
     ["a query", new Request(`${HUB}?view=map`)],
-    ["a tracking query", new Request(`${HUB}?fbclid=1`)],
+    ["a tracking query with a filter", new Request(`${HUB}?fbclid=1&category=Food`)],
+    ["a spot page with its own query", new Request(`${SPOT}?data_candidate=1`)],
     ["authorization", new Request(HUB, { headers: { authorization: "Bearer x" } })],
     ["router data", new Request(HUB, { headers: { rsc: "1" } })],
     ["POST", new Request(HUB, { method: "POST" })],
