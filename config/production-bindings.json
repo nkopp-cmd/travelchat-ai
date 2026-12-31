@@ -300,6 +300,10 @@
    "type": "plain_text"
   },
   {
+   "name": "PAGE_VERSIONS",
+   "type": "plain_text"
+  },
+  {
    "name": "SHARED_PAGES",
    "type": "plain_text"
   },

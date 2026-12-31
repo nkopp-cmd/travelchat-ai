@@ -980,7 +980,7 @@ describe("shared page copies (KV)", () => {
       (fresh) => withSplitFlight(fresh, cache, "https://www.localley.io", 90_000), () => clock,
       env.SHARED_PAGES === "on" ? {
         stored: (r, entry) => writeSharedPage(r, entry, version, env, cache, () => clock),
-        gone: (r, status) => dropSharedPage(r, status, version, env),
+        gone: (r, status) => dropSharedPage(r, status, env),
       } : undefined);
     const text = await response.text();
     while (pending.length) await Promise.all(pending.splice(0));
@@ -1024,18 +1024,47 @@ describe("shared page copies (KV)", () => {
     expect(env.SHARED_PAGE_COPIES.get).toHaveBeenCalledTimes(2);
   });
 
-  it("the key holds the build version and the page with its flight file is one value", async () => {
+  it("a page of an unnamed other version is refused, and the page with its flight file is one value", async () => {
     const env = environment();
     await visit(new Request(SPOT), env, location(), () => spotPage("old build"), "v1");
-    expect([...env.SHARED_PAGE_COPIES.store.keys()]).toEqual([`page:1:v1:${new URL(SPOT).pathname}`]);
+    expect([...env.SHARED_PAGE_COPIES.store.keys()]).toEqual([`page:2:${new URL(SPOT).pathname}`]);
     const next = await visit(new Request(SPOT), env, location(), () => spotPage("new build"), "v2");
     expect(next.origin).toHaveBeenCalledTimes(1);
     expect(next.text).toContain("new build");
-    expect(env.SHARED_PAGE_COPIES.store.size).toBe(2);
+    // The new build replaces the value at once, also inside the write interval.
+    expect(env.SHARED_PAGE_COPIES.store.size).toBe(1);
+    expect((await visit(new Request(SPOT), env, location(), () => spotPage("no"), "v2")).text).toContain("new build");
     // Also a value under a wrong key is refused.
     const kv = env.SHARED_PAGE_COPIES;
-    kv.store.set(`page:1:v3:${new URL(SPOT).pathname}`, [...kv.store.values()][0]);
-    expect((await visit(new Request(SPOT), env, location(), () => spotPage("third build"), "v3")).text).toContain("third build");
+    kv.store.set(`page:2:${new URL(HUB).pathname}`, [...kv.store.values()][0]);
+    expect((await visit(new Request(HUB), env, location(), () => page("hub"), "v2")).text).toContain("hub");
+  });
+
+  it("after a release one reader gets the page of an earlier release at once; every later reader gets the new page", async () => {
+    const env = environment();
+    await visit(new Request(SPOT), env, location(), () => spotPage("old release"), "v1");
+    clock += 60_000; // younger than the page's own time limit: it is renewed all the same
+    const released = { ...env, PAGE_VERSIONS: "v2,v1" };
+    const place = location();
+    const first = await visit(new Request(SPOT), released, place, () => spotPage("new release"), "v3");
+    expect(first.text).toContain("old release");
+    expect([first.response.headers.get("x-localley-cache-front"), first.response.headers.get(EDGE_CACHE_HEADER)]).toEqual(["SHARED", "STALE"]);
+    expect(first.origin).toHaveBeenCalledTimes(1);
+    const flight = /self\.__llF="([^"]+)"/.exec(first.text)?.[1];
+    expect(await (await place.match(new Request(`https://www.localley.io${flight}`)))?.text()).toContain("old release");
+    for (const there of [place, location()]) {
+      const next = await visit(new Request(SPOT), released, there, () => { throw new Error("no render"); }, "v3");
+      expect(next.text).toContain("new release");
+      expect(next.response.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    }
+  });
+
+  it.each([["none"], [undefined], ["v0"]])("a rollback or a release without the old files (PAGE_VERSIONS=%s) serves no page of another version", async (value) => {
+    const env = environment();
+    await visit(new Request(SPOT), env, location(), () => spotPage("taken back"), "v2");
+    const { text, origin } = await visit(new Request(SPOT), { ...env, PAGE_VERSIONS: value }, location(), () => spotPage("good"), "v1");
+    expect(text).toContain("good");
+    expect(origin).toHaveBeenCalledTimes(1);
   });
 
   it("without its flight file a spot page is not shared", async () => {
@@ -1197,13 +1226,13 @@ describe("shared page copies (KV)", () => {
     expect(busy.SHARED_PAGE_COPIES.put).not.toHaveBeenCalled();
   });
 
-  it("no location answers with a copy of 24 hours or more, also when later writes fail or KV keeps it too long", async () => {
+  it("no location answers with a copy of 48 hours or more, also when later writes fail or KV keeps it too long", async () => {
     const env = environment();
     await visit(new Request(SPOT), env, location(), () => spotPage("first"));
     expect(env.SHARED_PAGE_COPIES.put.mock.calls[0][2].expirationTtl).toBe(MAX_AGE_SECONDS);
-    expect(MAX_AGE_SECONDS).toBe(24 * 3600);
+    expect(MAX_AGE_SECONDS).toBe(48 * 3600);
     env.SHARED_PAGE_COPIES.put.mockRejectedValue(new Error("KV down"));
-    clock += 24 * HOUR - 1000;
+    clock += 48 * HOUR - 1000;
     expect((await visit(new Request(SPOT), env, location(), () => spotPage("second"))).text).toContain("first");
     clock += 1000;
     const late = location();
