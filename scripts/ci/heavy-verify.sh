@@ -576,6 +576,7 @@ VITEST_FILES=(
   __tests__/lib/geography-seed-tools.test.ts
   __tests__/lib/glm-provider-env.test.ts
   __tests__/lib/itinerary-display-payload.test.ts
+  __tests__/lib/trip-photo-credits.test.ts
   __tests__/lib/itinerary-map-links.test.ts
   __tests__/lib/itinerary-select-columns.test.ts
   __tests__/lib/localley-map-style.test.ts
@@ -873,6 +874,9 @@ ESLINT_FILES=(
   app/api/places/photo/route.ts
   __tests__/api/place-photo-fallback.test.ts
   lib/spots/own-photo.ts
+  lib/itineraries/photo-credits.ts
+  components/itinerary/trip-photo-credits.tsx
+  __tests__/lib/trip-photo-credits.test.ts
   __tests__/lib/own-spot-photo.test.tsx
   lib/itineraries/grounded-generation.ts
   __tests__/api/itinerary-spot-numbers.test.ts
