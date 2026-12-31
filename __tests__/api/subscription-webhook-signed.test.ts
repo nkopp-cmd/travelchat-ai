@@ -7,8 +7,8 @@ import path from "node:path";
 import { D1Sqlite } from "../helpers/d1-sqlite";
 
 // Push CK4: the first payment must turn into Pro/Premium access with no manual fix.
-// Real Stripe signature check (no mock of lib/stripe), an in-memory subscriptions table with Postgres upsert
-// semantics (only the given columns change), and both Stripe event orders plus a full replay.
+// Real Stripe signature check (no mock of lib/stripe), an in-memory subscriptions table with guarded
+// updates, and both Stripe event orders plus a full replay.
 const SECRET = "whsec_offline_ck4";
 const m = vi.hoisted(() => ({ signature: "", mail: vi.fn(), funnel: vi.fn(), rows: [] as Record<string, unknown>[] }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "stripe-signature": m.signature }) }));
@@ -22,7 +22,7 @@ vi.mock("@/lib/supabase", () => ({
     from: (table: string) => {
       if (table !== "subscriptions") throw new Error(`unexpected table ${table}`);
       const filters: [string, unknown][] = [];
-      const hits = () => m.rows.filter((row) => filters.every(([key, value]) => row[key] === value));
+      const hits = () => m.rows.filter((row) => filters.every(([key, value]) => (row[key] ?? null) === value));
       let patch: Record<string, unknown> | null = null;
       const query = {
         eq(key: string, value: unknown) { filters.push([key, value]); return query; },
@@ -30,7 +30,7 @@ vi.mock("@/lib/supabase", () => ({
         select() { return query; },
         single: async () => {
           const row = hits()[0];
-          if (!row || !patch) return { error: { message: "no update" } };
+          if (!row || !patch) return { error: { code: "PGRST116", message: "no update" } };
           Object.assign(row, patch);
           return { data: row, error: null };
         },
@@ -41,10 +41,9 @@ vi.mock("@/lib/supabase", () => ({
       return {
         select: () => query,
         update: (data: Record<string, unknown>) => { patch = data; return query; },
-        upsert: async (data: Record<string, unknown>, options: { onConflict: string }) => {
-          const key = options.onConflict;
-          const existing = m.rows.find((row) => row[key] === data[key]);
-          if (existing) Object.assign(existing, data); else m.rows.push({ ...data });
+        insert: async (data: Record<string, unknown>) => {
+          if (m.rows.some(row => row.clerk_user_id === data.clerk_user_id)) return { error: { code: "23505" } };
+          m.rows.push({ ...data });
           return { error: null };
         },
       };
@@ -143,12 +142,19 @@ describe("signed invoice.paid -> billing_invoices revenue row (Push OD4)", () =>
     expect(row()).toMatchObject({ clerk_user_id: "user_ck4", status: "active" });
   });
 
-  it("still answers 200 and keeps access when the revenue table is missing", async () => {
+  it("requests a retry after an invoice insert failure and preserves paid access", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    (globalThis as Record<symbol, unknown>)[ctx] = { env: { APP_DB: new D1Sqlite() } };
+    const d1 = new D1Sqlite();
+    (globalThis as Record<symbol, unknown>)[ctx] = { env: { APP_DB: d1 } };
     retrieve.mockResolvedValue(subscription("price_pro_ck4"));
-    expect((await send(payload("evt_1", "checkout.session.completed", checkout))).status).toBe(200);
-    expect((await send(payload("evt_3", "invoice.paid", invoice))).status).toBe(200);
+    const event = payload("evt_3", "invoice.paid", invoice);
+    expect((await send(event)).status).toBe(500);
+    expect(row()).toMatchObject({ tier: "pro", status: "active" });
+    d1.sqlite.exec(readFileSync(path.resolve(__dirname, "../../migrations/app-preview/0054_billing_invoices.sql"), "utf8"));
+    for (let i = 0; i < 2; i++) expect((await send(event)).status).toBe(200);
+    expect(d1.sqlite.prepare("SELECT id FROM billing_invoices").all()).toEqual([{ id: "in_ck4" }]);
+    expect(m.mail).toHaveBeenCalledTimes(1);
+    d1.sqlite.close();
     expect(row()).toMatchObject({ clerk_user_id: "user_ck4", status: "active" });
     log.mockRestore();
   });

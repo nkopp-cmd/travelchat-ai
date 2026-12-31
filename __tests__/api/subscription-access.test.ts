@@ -38,8 +38,8 @@ const session = { id: "cs_B", mode: "subscription", payment_status: "paid", cust
 const invoice = { customer, parent: { subscription_details: { subscription: "sub_B" } } };
 let db: D1Sqlite;
 let post: typeof import("@/app/api/subscription/webhook/route").POST;
-const send = (type: string, object: unknown) => post(new NextRequest("https://example.test/api/subscription/webhook", {
-  method: "POST", body: JSON.stringify({ type, data: { object } }),
+const send = (type: string, object: unknown, id = "evt_" + type) => post(new NextRequest("https://example.test/api/subscription/webhook", {
+  method: "POST", body: JSON.stringify({ id, type, data: { object } }),
 }));
 const status = async () => (await GET(new NextRequest("https://example.test/api/subscription/status"))).json();
 const row = () => db.sqlite.prepare("SELECT stripeSubscriptionId, tier, status, currentPeriodEnd FROM legacy_subscriptions").get();
@@ -142,5 +142,113 @@ describe("payment events and actual access", () => {
     expect((await send("invoice.paid", invoice)).status).toBe(200);
     expect(await paidReturn()).toBe("paid");
     expect(await getFreshUserTier("buyer")).toBe("premium");
+  });
+});
+
+describe("overlapping Stripe deliveries", () => {
+  const premium = plan();
+  const pro = plan();
+  pro.items.data[0].price.id = "price_pro";
+  const canceled = plan("sub_B", "canceled");
+  const failed = plan("sub_B", "past_due");
+  const update = "customer.subscription.updated";
+
+  async function checkAccess(tier: string, credits: number) {
+    expect(row()).toMatchObject({ stripeSubscriptionId: "sub_B", tier, status: tier === "free" ? "canceled" : "active" });
+    expect(await getFreshUserTier("buyer")).toBe(tier);
+    expect(await status()).toMatchObject({ tier, limits: { aiImagesPerMonth: credits } });
+    expect(await paidReturn()).toBe(tier === "free" ? "pending" : "paid");
+  }
+
+  beforeEach(() => {
+    // All deliveries can share a timestamp, even when the status and price do not change.
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  for (const pause of ["provider", "write"]) {
+    it.each([
+      ["deletion", update, premium, premium, "customer.subscription.deleted", canceled, canceled, "free", 0],
+      ["recovery", "invoice.payment_failed", invoice, failed, "invoice.paid", invoice, premium, "premium", 200],
+      ["downgrade", update, premium, premium, update, pro, pro, "pro", 50],
+      ["paid invoice", "invoice.paid", invoice, premium, update, pro, pro, "pro", 50],
+      ["checkout", "checkout.session.completed", session, premium, update, pro, pro, "pro", 50],
+    ] as const)(`preserves %s across a late ${pause} and duplicate deliveries`, async (
+      _case, oldType, oldObject, captured, newType, newObject, current, tier, credits,
+    ) => {
+      expect((await send("customer.subscription.created", premium)).status).toBe(200);
+      let resume!: () => void;
+      let paused!: () => void;
+      const gate = new Promise<void>(resolve => { resume = resolve; });
+      const started = new Promise<void>(resolve => { paused = resolve; });
+      fake.retrieve.mockResolvedValue(captured);
+      if (pause === "provider") {
+        fake.retrieve.mockImplementationOnce(async () => { paused(); await gate; return captured; });
+      } else {
+        const batch = db.batch.bind(db);
+        vi.spyOn(db, "batch").mockImplementationOnce(async statements => { paused(); await gate; return batch(statements); });
+      }
+      const late = send(oldType, oldObject, "evt_old");
+      await started;
+      fake.retrieve.mockResolvedValue(current);
+      const twice = async () => {
+        for (let i = 0; i < 2; i++) expect((await send(newType, newObject, "evt_new")).status).toBe(200);
+        await checkAccess(tier, credits);
+      };
+      try { await twice(); } finally { resume(); }
+      expect((await late).status).toBe(200);
+      await checkAccess(tier, credits);
+      await twice();
+    });
+  }
+
+  it.each([
+    ["customer.subscription.deleted", canceled, canceled, false],
+    ["invoice.payment_failed", invoice, failed, false],
+    ["customer.subscription.deleted", canceled, canceled, true],
+    ["invoice.payment_failed", invoice, failed, true],
+  ] as const)("keeps Free when %s arrives before the first subscription save (case %#)", async (type, object, current, replacement) => {
+    if (replacement) {
+      expect((await send("customer.subscription.deleted", plan("sub_A", "canceled"))).status).toBe(200);
+      expect(row()).toMatchObject({ stripeSubscriptionId: "sub_A", status: "canceled" });
+    }
+    fake.retrieve.mockImplementationOnce(async () => {
+      fake.retrieve.mockResolvedValue(current);
+      for (let i = 0; i < 2; i++) expect((await send(type, object)).status).toBe(200);
+      return premium;
+    });
+    expect((await send("customer.subscription.created", premium)).status).toBe(200);
+    expect(await getFreshUserTier("buyer")).toBe("free");
+    expect((await status()).limits.aiImagesPerMonth).toBe(0);
+    expect(await paidReturn()).toBe("pending");
+    expect(fake.mail).not.toHaveBeenCalled();
+  });
+
+  it("does not revive a deleted ID even if the provider returns active again", async () => {
+    await send(update, premium);
+    await send("customer.subscription.deleted", canceled);
+    for (const [type, object] of [[update, premium], ["invoice.payment_failed", invoice]] as const) {
+      expect((await send(type, object)).status).toBe(200);
+      await checkAccess("free", 0);
+    }
+  });
+
+  it("accepts two simultaneous deliveries with one upgrade confirmation", async () => {
+    const responses = await Promise.all([send(update, premium), send(update, premium)]);
+    expect(responses.map(r => r.status)).toEqual([200, 200]);
+    await checkAccess("premium", 200);
+    expect(fake.mail).toHaveBeenCalledTimes(1);
+  });
+
+  it("reconciles from fresh data after a crash between retrieval and the local save", async () => {
+    vi.spyOn(db, "batch").mockRejectedValueOnce(new Error("worker interrupted"));
+    expect((await send(update, premium)).status).toBe(500);
+    expect(fake.retrieve).toHaveBeenCalledWith("sub_B");
+    expect(row()).toMatchObject({ stripeSubscriptionId: null, tier: "free" });
+    expect(fake.mail).not.toHaveBeenCalled();
+    fake.retrieve.mockResolvedValue(pro);
+    for (let i = 0; i < 2; i++) expect((await send(update, premium)).status).toBe(200);
+    await checkAccess("pro", 50);
+    expect(fake.mail).toHaveBeenCalledTimes(1);
   });
 });

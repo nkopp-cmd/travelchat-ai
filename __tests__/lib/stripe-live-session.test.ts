@@ -36,6 +36,24 @@ it("L1 allows only one payable annual Premium session across concurrent tabs", a
   expect(m.create.mock.calls[0][1].idempotencyKey).toBeTruthy();
 });
 
+it("L1 closes the orphan after a crash between provider creation and the session save", async () => {
+  const { env: { APP_DB: db } } = (globalThis as Record<symbol, { env: { APP_DB: D1Sqlite } }>)[context];
+  m.create.mockImplementationOnce(async ({ client_reference_id }) => {
+    const orphan = { id: "cs_orphan", mode: "subscription", status: "open", client_reference_id };
+    m.sessions.mockResolvedValue({ data: [orphan], has_more: false });
+    vi.spyOn(db, "prepare").mockImplementationOnce(() => { throw new Error("worker interrupted"); });
+    return orphan;
+  });
+  await expect(create(params)).rejects.toThrow("worker interrupted");
+  await expect(create(params)).rejects.toThrow(/already starting/);
+  expect(m.create).toHaveBeenCalledTimes(1);
+  db.sqlite.exec("UPDATE subscription_checkouts SET locked_until = 0");
+  expect((await create(params))?.id).toBe("cs_owned");
+  expect(m.expire).toHaveBeenCalledWith("cs_orphan");
+  expect(m.expire.mock.invocationCallOrder[0]).toBeLessThan(m.create.mock.invocationCallOrder[1]);
+  expect(db.sqlite.prepare("SELECT session_id FROM subscription_checkouts").get()).toEqual({ session_id: "cs_owned" });
+});
+
 it("L1 retries an uncertain creation with the same provider request ID", async () => {
   m.create.mockRejectedValueOnce(new Error("lost response"));
   await expect(create(params)).rejects.toThrow("lost response");

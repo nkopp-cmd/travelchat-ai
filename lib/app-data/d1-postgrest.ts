@@ -172,6 +172,15 @@ export const TABLES: Record<string, TableSpec> = {
       updated_at: { kind: "text", d1: "updatedAt", default: nowTimestamptz },
     },
     beforeUpdate: touchUpdatedAt,
+    // Subscription webhooks use updated_at as a version. Advance it even for two
+    // identical writes in one millisecond or a worker whose clock is behind.
+    updateSql: (patch) => ({
+      updated_at: {
+        sql: `CASE WHEN julianday(updatedAt) >= julianday(?)
+              THEN strftime('%Y-%m-%dT%H:%M:%f+00:00', updatedAt, '+0.001 seconds') ELSE ? END`,
+        params: [String(patch.updated_at), String(patch.updated_at)],
+      },
+    }),
     beforeInsert: ensureOwner,
     checks: (row) =>
       row.tier !== undefined && !["free", "pro", "premium"].includes(String(row.tier)) ? "subscriptions_tier_check"
