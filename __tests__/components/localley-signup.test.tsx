@@ -16,6 +16,14 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("LocalleySignup", () => {
+  it("names the newsletter on the payment guide button and keeps its source", () => {
+    const html = renderToStaticMarkup(<LocalleySignup source="help-pay" />);
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Subscribe to newsletter<\/button>/);
+    expect(html).toContain('name="source" value="help-pay"');
+    expect(html).toContain("About twice a month, free.");
+    expect(html).toContain("We send a confirmation link first.");
+  });
+
   it("is a plain no-JS form posting to the double opt-in API with a hidden honeypot", () => {
     const html = renderToStaticMarkup(<LocalleySignup source="city-hub" city="seoul" />);
     expect(html).toContain(`action="${NEWSLETTER_SUBSCRIBE_ACTION}"`);

@@ -33,7 +33,7 @@ export function LocalleySignup({ source, city, className, heading = "The Localle
           <label htmlFor={`newsletter-website-${source}`}>Website</label>
           <input id={`newsletter-website-${source}`} type="text" name="website" tabIndex={-1} autoComplete="off" />
         </div>
-        <Button type="submit" className="min-h-12 font-semibold">Sign up</Button>
+        <Button type="submit" className="min-h-12 font-semibold">Subscribe to newsletter</Button>
         {/* Push N3: Turnstile renders here after the first focus (api.js loads lazily); interaction-only widgets
             stay invisible for most people. */}
         <div className="cf-turnstile basis-full empty:hidden" data-sitekey={TURNSTILE_SITE_KEY} data-action="newsletter-signup"

@@ -33,7 +33,28 @@ describe('borderless navigation state',()=>{
  it('lets a signed-out visitor open the planner and the public catalog',()=>{
   state.loaded=true;render(<Navbar/>);expect(screen.getByRole('link',{name:'Start planning'}).getAttribute('href')).toBe('/itineraries/new');expect(screen.getByRole('link',{name:'Explore'}).getAttribute('href')).toBe('/spots');
  });
- it.each([['/spots','/spots'],['/','/'],['/sign-up','/'],['/sign-in','/'],['/help/japan/menu','/help/japan/menu']])('gives a signed-out visitor on %s a Join free link that returns to %s (Push AF3)',(path,back)=>{
+ it.each(['/', '/help/singapore/pay'])('keeps one Join free link beside the guest planner on %s at desktop width', path => {
+  state.pathname = path;
+  render(<Navbar />);
+  const join = screen.getByRole('link', { name: /^Join free/ });
+  expect(join.getAttribute('href')).toBe(`/sign-up?redirect_url=${encodeURIComponent(path)}`);
+  expect(join.className).not.toContain('hidden');
+  expect(join.textContent).toBe('Join free to save places');
+  const planner = screen.getByRole('link', { name: 'Start planning' });
+  expect(planner.getAttribute('href')).toBe('/itineraries/new');
+  expect(planner.className).toContain('sm:inline-flex');
+  expect(join.nextElementSibling).toBe(planner);
+ });
+ it('keeps the guide referral in the account return path on intent', () => {
+  state.pathname = '/help/singapore/pay';
+  window.history.replaceState(null, '', state.pathname + '?ref=guide');
+  render(<Navbar />);
+  const join = screen.getByRole('link', { name: /^Join free/ });
+  fireEvent.focus(join);
+  expect(join.getAttribute('href')).toBe('/sign-up?redirect_url=%2Fhelp%2Fsingapore%2Fpay%3Fref%3Dguide');
+  window.history.replaceState(null, '', '/');
+ });
+ it.each([['/spots','/spots'],['/seoul/book','/seoul/book'],['/sign-up','/'],['/sign-in','/'],['/help/japan/menu','/help/japan/menu']])('gives a signed-out visitor on %s a Join free link that returns to %s (Push AF3)',(path,back)=>{
   state.pathname=path;state.loaded=true;render(<Navbar/>);const join=screen.getByRole('link',{name:'Join free'});
   expect(join.getAttribute('href')).toBe(`/sign-up?redirect_url=${encodeURIComponent(back)}`);expect(join.className).toContain('sm:hidden');
  });
@@ -49,7 +70,7 @@ describe('borderless navigation state',()=>{
   window.history.replaceState(null,'','/pricing');state.pathname='/pricing';view.rerender(<Navbar/>);
   expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in?redirect_url=%2Fpricing');
   window.history.replaceState(null,'','/?ref=x');state.pathname='/';view.rerender(<Navbar/>);fireEvent.focus(screen.getByRole('link',{name:'Sign in'}));
-  expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in');expect(screen.getByRole('link',{name:'Join free'}).getAttribute('href')).toBe('/sign-up?redirect_url=%2F');
+  expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in');expect(screen.getByRole('link',{name:/^Join free/}).getAttribute('href')).toBe('/sign-up?redirect_url=%2F');
   window.history.replaceState(null,'','/');
  });
  it('sends a visitor on a 404 back to / after intent, never to the dead URL (Push SU1)',()=>{
@@ -69,7 +90,7 @@ describe('borderless navigation state',()=>{
  });
  it.each(['/','/sign-in','/sign-up','//evil.example','/\\evil.example'])('header auth links on %s carry no return target (Push BR4)',path=>{
   state.pathname=path;state.loaded=true;render(<Navbar/>);
-  expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in');expect(screen.getByRole('link',{name:'Join free'}).getAttribute('href')).toBe('/sign-up?redirect_url=%2F');
+  expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in');expect(screen.getByRole('link',{name:/^Join free/}).getAttribute('href')).toBe('/sign-up?redirect_url=%2F');
  });
  it.each(['/','/spots','/pricing','/itineraries/new'])('uses the same main links on %s',path=>{
   state.pathname=path;state.loaded=true;render(<Navbar/>);const nav=screen.getByRole('navigation',{name:'Main pages'});

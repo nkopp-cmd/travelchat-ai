@@ -194,6 +194,7 @@ export function authBackLink(redirectUrl: string | null | undefined): AuthBackLi
     if (path === "/spots" || path === "/explore") return { href: "/spots", label: "Back to Explore" };
     // Push FF1: a city hub is a path now (/spots/city/<slug>); go back to that city, still without the query.
     if (path && hubCityFromPath(path)) return { href: path, label: "Back to Explore" };
+    if (path === "/help/singapore/pay") return { href: path, label: "Back to Singapore payment guide" };
     if (path === "/blog") return { href: "/blog", label: "Back to the blog" };
     if (path && BLOG_POST.test(path)) return { href: path, label: "Back to the article" };
     return null;
