@@ -207,6 +207,11 @@ describe("spot page tips link (Push BP2)", () => {
 });
 
 describe("authBackLink (Push BS2 + BS4)", () => {
+    it.each(["/help/japan/pay", "/help/singapore/pay/other", "//help/singapore/pay"])(
+        "does not offer the Singapore guide for %s", (path) => {
+            expect(authBackLink(path)).toBeNull();
+        },
+    );
     it.each([
         ["/pricing", "/pricing", "Back to pricing"],
         ["/pricing?checkout=pro-monthly", "/pricing", "Back to pricing"],
@@ -214,6 +219,8 @@ describe("authBackLink (Push BS2 + BS4)", () => {
         ["/spots", "/spots", "Back to Explore"],
         ["/explore", "/spots", "Back to Explore"],
         ["/explore?city=tokyo", "/spots", "Back to Explore"],
+        ["/help/singapore/pay", "/help/singapore/pay", "Back to Singapore payment guide"],
+        ["/help/singapore/pay?ref=guide#cards", "/help/singapore/pay", "Back to Singapore payment guide"],
         ["/blog", "/blog", "Back to the blog"],
         ["/blog/paying-in-seoul#tips", "/blog/paying-in-seoul", "Back to the article"],
     ])("links %s back to %s without the query", (target, href, label) => {

@@ -67,7 +67,7 @@ export function Navbar() {
   const [drawerMounted, setDrawerMounted] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   return <header data-app-chrome className={`sticky top-0 z-50 w-full bg-background/95 shadow-surface backdrop-blur-xl transition-transform duration-[var(--ll-motion-short)] motion-reduce:transition-none${isHidden ? " -translate-y-full focus-within:translate-y-0 md:translate-y-0" : ""}`}>
-    <div className="container flex h-[var(--ll-topbar-height)] items-center justify-between gap-3 px-4">
+    <div className={`container flex h-[var(--ll-topbar-height)] items-center justify-between gap-3 px-4 ${showDesktopJoin ? "md:gap-1 md:px-1 lg:gap-3 lg:px-4" : ""}`}>
       <div className="flex items-center gap-2">
         <button type="button" data-slot="button" ref={menuButton} className={`${buttonVariants({ variant: "ghost", size: "icon" })} md:hidden`} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} onPointerEnter={preloadDrawer} onFocus={preloadDrawer} onTouchStart={preloadDrawer} onClick={() => { setDrawerMounted(true); setMenuOpen(true); }}><Menu className="size-5" /></button>
         {drawerMounted && <NavbarDrawer open={menuOpen} onOpenChange={setMenuOpen} returnFocusTo={menuButton} pathname={pathname} isLanding={isLanding} />}
@@ -75,12 +75,14 @@ export function Navbar() {
       </div>
       <nav aria-label="Main pages" className="hidden items-center gap-1 md:flex">{routes.map(route => {
         const active = pathname === route.href || (route.href === '/spots' && pathname === '/dashboard');
-        return <IntentLink key={route.href} href={route.href} aria-current={active ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl ${showDesktopJoin ? "px-1" : "px-3"} py-2 lg:px-4 text-sm hover:bg-raised hover:text-foreground ${active ? "bg-raised font-semibold text-foreground" : "text-muted-foreground"}`}><route.icon className="hidden size-4 lg:block" />{route.label}</IntentLink>;
+        return <IntentLink key={route.href} href={route.href} aria-current={active ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl py-2 ${showDesktopJoin ? "px-1 lg:px-2 xl:px-4" : "px-3 lg:px-4"} text-sm hover:bg-raised hover:text-foreground ${active ? "bg-raised font-semibold text-foreground" : "text-muted-foreground"}`}><route.icon className="hidden size-4 lg:block" />{route.label}</IntentLink>;
       })}</nav>
       <div className={`flex min-h-11 items-center gap-2 ${showDesktopJoin ? "lg:gap-4" : "sm:gap-4"}`}>
         {!isLoaded && accountHint ? <div role="status" aria-label="Checking account" className="h-11 w-20 rounded-xl bg-raised"><span className="sr-only">Checking account</span></div> : isSignedIn ? <NavbarAccount /> : <>
           <IntentLink data-slot="button" className={buttonVariants({ variant: "ghost", size: "sm" })} href={signInHref} {...authIntent}>Sign in</IntentLink>
-          <IntentLink data-slot="button" className={`${buttonVariants({ size: "sm" })} ${showDesktopJoin ? "" : "sm:hidden"}`} href={joinHref} {...authIntent}>Join free</IntentLink>
+          <IntentLink data-slot="button" className={`${buttonVariants({ size: "sm" })} ${showDesktopJoin ? "" : "sm:hidden"}`} href={joinHref} {...authIntent}>
+            Join free{showDesktopJoin && <span className="hidden xl:inline"> to save places</span>}
+          </IntentLink>
           <IntentLink data-slot="button" className={`${buttonVariants({ size: "sm" }).replace("inline-flex ", "")} hidden sm:inline-flex`} href="/itineraries/new">Start planning</IntentLink>
         </>}
       </div>
