@@ -13,6 +13,7 @@ const flight = "(self.__next_f=self.__next_f||[]).push([0])";
 const fixture = `<!DOCTYPE html><html><head><script>${REFERRAL_BEACON_SCRIPT}</script>
 <link rel="preload" as="script" href="/_next/static/app.js">
 <script src="/_next/static/app.js" async></script></head><body>
+<article><h1>Post</h1></article><h2 id="help-pay">How to pay</h2>
 <img class="ll-hero-poster"><h2 id="pay-cards">Cards</h2>
 <a href="/sign-up?redirect_url=%2F">Join free</a>
 <script>${flight}</script><script>self.__next_f.push([1,"hello"])</script></body></html>`;
@@ -20,7 +21,11 @@ const fixture = `<!DOCTYPE html><html><head><script>${REFERRAL_BEACON_SCRIPT}</s
 let dir: string;
 afterEach(async () => { if (dir) await rm(dir, { recursive: true, force: true }); });
 
-it.each(["/", "/help/singapore/pay"])("keeps the first view small and the ordered hydration data intact on %s", async route => {
+it.each([
+  "/", "/help/singapore/pay", "/help", "/blog/paying-in-bangkok",
+  "/blog/three-easy-days-in-chiang-mai-for-first-time-visitors",
+  "/blog/seoul-street-food", "/blog/singapore-at-a-slow-pace-for-four-days",
+])("keeps the first view small and the ordered hydration data intact on %s", async route => {
   dir = await mkdtemp(join(tmpdir(), "entry-"));
   const html = await entryDocument(fixture, route, dir);
   expect(html).toContain(`<script>${REFERRAL_BEACON_SCRIPT}</script>`);
@@ -33,7 +38,7 @@ it.each(["/", "/help/singapore/pay"])("keeps the first view small and the ordere
 });
 
 it("leaves all other routes and unfamiliar Next output alone", async () => {
-  for (const route of ["/help/japan/pay", "/pricing", "/seoul/book", "/seoul/book/venue", "/seoul/reservations"]) {
+  for (const route of ["/blog/paying-in-seoul", "/help/japan/pay", "/pricing", "/seoul/book", "/seoul/book/venue", "/seoul/reservations"]) {
     expect(await entryDocument(fixture, route)).toBe(fixture);
   }
   for (const changed of [fixture.replace(flight, ""), fixture.replace(" async", ""), fixture.replace("ll-hero-poster", "")]) {

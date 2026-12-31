@@ -18,6 +18,7 @@ import path from "node:path";
 import postcss from "postcss";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
+import { ENTRY_POSTS } from "../lib/landing/entry-posts.mjs";
 import { blogSlugs } from "./blog-index.mjs";
 import { createHash } from "node:crypto";
 import { deferChunkScripts, HOME_HERO, loaderScript } from "./cf-defer-scripts.mjs";
@@ -68,7 +69,7 @@ export const STATIC_PUBLIC_PAGES = {
  * Pages whose HTML gets inlined critical CSS (Push AL3, home LCP). The 25 KB gzip global sheet blocked the first
  * paint for one extra round trip: Lighthouse mobile LCP 2.1 s with the hero image already at fetchpriority high.
  * "/" first (the landing page). Push CI1: the journal posts too; their text LCP equals FCP, and the three blocking sheets
- * (29 KB) held FCP at 1.2 s in PSI mobile on paying-in-singapore. Posts have no hero, so their scripts stay unchanged.
+ * (29 KB) held FCP at 1.2 s in PSI mobile on paying-in-singapore. The lead paragraph is usually the largest text.
  * Push DJ2: "/pricing" (the checkout page) too; its H1 text LCP equalled FCP at 1205 ms in PSI mobile (3 runs, budget
  * 1200 ms), held by the same three blocking sheets. No hero, so its scripts stay unchanged.
  * Other pages keep the exact bytes.
@@ -76,7 +77,7 @@ export const STATIC_PUBLIC_PAGES = {
  * The Help menu uploader also has a text first view and uses the same blocking sheets.
  */
 export const CRITICAL_CSS_PAGES = new Set([
-  "/", "/help/singapore/pay", "/pricing", ...HELP_MENU_ROUTES, ...blogSlugs().map((slug) => `/blog/${slug}`), "/vs/wanderlog",
+  "/", "/help", "/help/singapore/pay", "/pricing", ...HELP_MENU_ROUTES, ...blogSlugs().map((slug) => `/blog/${slug}`), "/vs/wanderlog",
 ]);
 
 const STYLESHEET_LINK = /<link\b[^>]*\brel="stylesheet"[^>]*>/g;
@@ -197,8 +198,21 @@ export function assertStaticPrerender(route, manifest, html) {
 }
 
 // Keep the full Next application for members and interactive controls. Reading
-// these two documents needs only the small entry script and native HTML.
-const GUIDE_TEXT = { marker: /id="pay-cards"/, selector: 'section[aria-labelledby="pay-cards"] li' };
+// these documents needs only the small entry script and native HTML.
+// A blocked script must not leave the mobile drawer button inert. Expose
+// the same server-rendered navigation links, without duplicating the menu.
+const MENU_FALLBACK = `<style id="entry-menu-fallback">@media(max-width:47.99rem){
+header[data-app-chrome]>div{height:auto;flex-wrap:wrap}
+header[data-app-chrome] button[aria-haspopup="dialog"]{display:none}
+header[data-app-chrome] nav{display:flex;order:1;width:100%;overflow-x:auto}
+}</style>`;
+const POST_TEXT = { marker: /<article><h1\b/, selector: "article > p:nth-of-type(2)" };
+const ENTRY_TARGETS = new Map([
+  ["/", HOME_HERO],
+  ["/help/singapore/pay", { marker: /id="pay-cards"/, selector: 'section[aria-labelledby="pay-cards"] li' }],
+  ["/help", { marker: /id="help-pay"/, selector: "main header p" }],
+  ...Array.from(ENTRY_POSTS, slug => [`/blog/${slug}`, POST_TEXT]),
+]);
 const FLIGHT = /<script>((?:\(self\.__next_f=self\.__next_f\|\|\[\]\)|self\.__next_f)\.push\([\s\S]*?\))<\/script>/g;
 
 // The map competes with the whole site's icon sprite and five pin photos.
@@ -223,7 +237,7 @@ function prioritizeMap(html) {
 }
 
 export async function entryDocument(html, route, assets) {
-  const hero = route === "/" ? HOME_HERO : route === "/help/singapore/pay" ? GUIDE_TEXT : null;
+  const hero = ENTRY_TARGETS.get(route);
   if (!hero || !hero.marker.test(html)) return html;
   const bodies = [...html.matchAll(FLIGHT)].map(match => match[1]);
   if (!bodies[0]?.startsWith("(self.__next_f=")) return html;
@@ -248,7 +262,11 @@ export async function entryDocument(html, route, assets) {
   if (result === shell) return html;
   await mkdir(path.dirname(path.join(assets, src)), { recursive: true });
   await writeFile(path.join(assets, src), flight);
-  return route === "/" ? prioritizeMap(result) : result;
+  if (route === "/") return prioritizeMap(result);
+  if (route === "/help" || hero === POST_TEXT) {
+    return result.replace("</head>", `${MENU_FALLBACK}<script>document.getElementById("entry-menu-fallback").disabled=true</script></head>`);
+  }
+  return result;
 }
 
 export async function packageStaticPublicHtml(root = process.cwd()) {

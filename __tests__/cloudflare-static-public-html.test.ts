@@ -50,7 +50,7 @@ describe("static public HTML assets", () => {
 
   it("inlines critical CSS for the menu uploaders and Journal posts", () => {
     expect([...CRITICAL_CSS_PAGES]).toEqual([
-      "/", "/help/singapore/pay", "/pricing", ...HELP_COUNTRY_SLUGS.map((slug: string) => `/help/${slug}/menu`),
+      "/", "/help", "/help/singapore/pay", "/pricing", ...HELP_COUNTRY_SLUGS.map((slug: string) => `/help/${slug}/menu`),
       ...BLOG_POSTS.map((p) => `/blog/${p.slug}`), "/vs/wanderlog",
     ]);
   });
