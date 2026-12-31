@@ -9,7 +9,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { carryPrevious, listFiles, replaceArchive } from "./keep-static.mjs";
+import { archiveRelease, carryPrevious, forgetAfter, listFiles } from "./keep-static.mjs";
 import { busyReason, runKeepingStderr } from "./busy-reason.mjs";
 import { uploadFailure, uploadWithRetry } from "./upload-retry.mjs";
 import { promoteWithRetry } from "./promote-retry.mjs";
@@ -29,6 +29,7 @@ const VERSION_ASSET = path.join(ASSETS, "api/version");
 const STATIC = path.join(ASSETS, "_next/static");
 const OWN_STATIC = path.join(STATE, "static-own");
 const PROBE = path.join(STATE, "carried-probe.txt");
+const CARRIED = path.join(STATE, "carried-versions.json");
 const SITE = "https://www.localley.io";
 
 const stage = process.argv[2];
@@ -40,7 +41,7 @@ function fail(message, exitCode = 1) {
   process.exit(exitCode);
 }
 
-// The previous live release's /_next/static (keep-static.mjs). Release checkouts are removed after each run, so the
+// The /_next/static files of the releases of the last two days (keep-static.mjs). Release checkouts are removed after each run, so the
 // archive lives in the repository's shared git dir (one per host repo, never committed).
 function keepDir() {
   if (process.env.LOCALLEY_KEEP_STATIC_DIR) return path.resolve(process.env.LOCALLEY_KEEP_STATIC_DIR);
@@ -79,17 +80,18 @@ async function checkBindings(id, script = SCRIPT) {
   if (missing.length || extra.length) fail(`${script} bindings differ for ${id}. missing=${missing.join(",")} extra=${extra.join(",")}`);
 }
 
-async function deployCacheFront(originVersion) {
+// pageVersions: earlier app versions whose page copies the front may still serve, because this release carries their files.
+async function deployCacheFront(originVersion, pageVersions = []) {
   const env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT };
   const result = await uploadWithRetry(() => run([
     "node", "node_modules/wrangler/bin/wrangler.js", "deploy", "--config", "cloudflare/opennext/cache-front.wrangler.jsonc",
-    "--var", `ORIGIN_VERSION:${originVersion}`,
+    "--var", `ORIGIN_VERSION:${originVersion}`, "--var", `PAGE_VERSIONS:${pageVersions.join(",") || "none"}`,
   ], { env, capture: true }));
   if (result.status !== 0) fail(`cache front deploy failed (exit ${result.status}): ${uploadFailure(result)}`);
   const id = /(?:Current Version ID|Worker Version ID):\s*([0-9a-f-]{36})/.exec(result.stdout ?? "")?.[1];
   if (!id) fail("cache front deploy did not report a version id");
   await checkBindings(id, CACHE_FRONT);
-  console.log(`[release] cache front ${id} uses origin version ${originVersion}`);
+  console.log(`[release] cache front ${id} uses origin version ${originVersion}, page copies of ${pageVersions.length} earlier releases`);
 }
 
 // The spot room Durable Object lives in its own Worker (a DO class migration cannot ship through `versions upload`).
@@ -140,12 +142,14 @@ if (stage === "build") {
       try {
         rmSync(OWN_STATIC, { recursive: true, force: true });
         rmSync(PROBE, { force: true });
+        rmSync(CARRIED, { force: true });
         mkdirSync(STATE, { recursive: true });
         cpSync(STATIC, OWN_STATIC, { recursive: true });
         const archive = keepDir();
-        const carried = archive ? carryPrevious(archive, STATIC, { assetFiles: listFiles(ASSETS).length }) : { added: 0, skipped: "no-git-dir" };
+        const carried = archive ? carryPrevious(archive, STATIC, { assetFiles: listFiles(ASSETS).length }) : { added: 0, skipped: "no-git-dir", versions: [] };
         console.log(`[release] previous chunks carried: ${carried.added}${carried.skipped ? ` (${carried.skipped})` : ""}`);
         if (carried.probe) writeFileSync(PROBE, carried.probe);
+        writeFileSync(CARRIED, JSON.stringify(carried.versions));
       } catch (error) {
         console.warn(`[release] previous chunks not carried: ${error.message}`);
       }
@@ -182,7 +186,7 @@ if (stage === "deploy") {
   await checkBindings(id);
   // Point the front at the incoming version before promotion. Until that version writes to
   // its cache keys, the front misses and forwards to the currently live app.
-  await deployCacheFront(id);
+  await deployCacheFront(id, existsSync(CARRIED) ? JSON.parse(readFileSync(CARRIED, "utf8")) : []);
 
   // capture: the retry reads wrangler's error code; stderr is echoed so the lane log keeps it.
   const promote = await promoteWithRetry(() => {
@@ -215,7 +219,7 @@ if (stage === "deploy") {
   }
   const archive = keepDir();
   if (archive && existsSync(OWN_STATIC)) {
-    try { replaceArchive(OWN_STATIC, archive); } catch (error) { console.warn(`[release] chunk archive not updated: ${error.message}`); }
+    try { archiveRelease(OWN_STATIC, archive, id); } catch (error) { console.warn(`[release] chunk archive not updated: ${error.message}`); }
   }
   // The deployments API can confirm the promote before every edge serves it (7a3496d: smoke saw the old sha and
   // rolled back a good release). Wait for the new sha on the public site first; warning only.
@@ -239,6 +243,10 @@ if (stage === "rollback") {
   const result = run(["node", "node_modules/wrangler/bin/wrangler.js", "versions", "deploy", `${previous.version_id}@100%`, "--env", "production", "--yes",
     "--message", `rollback from ${sha.slice(0, 7)}`], { env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT } });
   if (result.status !== 0) fail(`rollback failed (exit ${result.status})`);
+  const archive = keepDir();
+  if (archive) {
+    try { forgetAfter(archive, previous.version_id); } catch (error) { console.warn(`[release] chunk archive not updated: ${error.message}`); }
+  }
   console.log(`[release] rolled back to ${previous.version_id}`);
   process.exit(0);
 }

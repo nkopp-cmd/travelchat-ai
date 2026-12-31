@@ -61,7 +61,7 @@ const worker = {
       Date.now,
       versionId && env.SHARED_PAGES === "on" ? {
         stored: (page, entry) => writeSharedPage(page, entry, versionId, env, cache),
-        gone: (page, status) => dropSharedPage(page, status, versionId, env),
+        gone: (page, status) => dropSharedPage(page, status, env),
       } : undefined,
     ), versionId));
   },
