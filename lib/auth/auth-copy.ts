@@ -21,8 +21,8 @@ const DEFAULT_COPY: Record<AuthMode, AuthCopy> = {
 
 const TRIP_COPY: Record<"preview" | "planner", Record<AuthMode, AuthCopy>> = {
     preview: {
-        "sign-up": { title: "Create an account to save your trip", subtitle: "Your plan stays in this browser while you sign up. Saving and editing come with Pro." },
-        "sign-in": { title: "Sign in to save your trip", subtitle: "Your plan is waiting on the next screen." },
+        "sign-up": { title: "Save your trip with Pro", subtitle: "Joining is free. It does not save your trip. Pro checkout opens next." },
+        "sign-in": { title: "Save your trip with Pro", subtitle: "Sign in to save. If you have a free account, Pro checkout opens next." },
     },
     planner: {
         "sign-up": { title: "Keep planning", subtitle: "Create a free account. Your trip settings stay as you left them." },

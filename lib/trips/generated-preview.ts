@@ -1,8 +1,21 @@
+import { activityTimeMinutes } from "../itineraries/activity-time";
+
 // Hand-written checks instead of zod: this module ships on the planner and preview pages, and zod added 31 KB gzip
 // to both. __tests__/lib/generated-preview-schema.test.ts proves the checks accept and return exactly what the old
 // zod schema did.
 export const GENERATED_PREVIEW_KEY = "localley.generated-preview.v1";
 export const GENERATED_PREVIEW_PATH = "/itineraries/preview";
+export const BROWSER_PREVIEW_DAYS = 30;
+export const SERVER_DRAFT_SECONDS = 86_400;
+const BROWSER_PREVIEW_MS = BROWSER_PREVIEW_DAYS * 86_400_000;
+
+/** Only format in the browser so the deadline uses the visitor's time zone. */
+export function browserPreviewDeadline(createdAt: number): string {
+  return new Date(createdAt + BROWSER_PREVIEW_MS).toLocaleString("en-US", {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+  });
+}
+
 const MAX_BYTES = 512_000;
 
 type Activity = { name: string; time?: string; description?: string; [key: string]: unknown };
@@ -36,11 +49,25 @@ export function checkGeneratedPreview(value: unknown): GeneratedPreview | null {
   return { version: 1, id: value.id, createdAt: value.createdAt, itinerary: value.itinerary };
 }
 
-export function parseGeneratedPreview(raw: string | null, now = Date.now()): GeneratedPreview | null {
+function parsePreview(raw: string | null, now: number, lifetime: number): GeneratedPreview | null {
   if (!raw || new TextEncoder().encode(raw).length > MAX_BYTES) return null;
   let value: GeneratedPreview | null;
   try { value = checkGeneratedPreview(JSON.parse(raw)); } catch { return null; }
-  return value && value.createdAt <= now && now - value.createdAt < 86_400_000 ? value : null;
+  if (!value || value.createdAt > now || now - value.createdAt >= lifetime) return null;
+  // Older cached plans and browser copies can predate the mixed-clock ordering fix.
+  for (const day of value.itinerary.dailyPlans) {
+    day.activities.sort((a, b) => activityTimeMinutes(a) - activityTimeMinutes(b));
+  }
+  return value;
+}
+
+export function parseGeneratedPreview(raw: string | null, now = Date.now()) {
+  return parsePreview(raw, now, BROWSER_PREVIEW_MS);
+}
+
+// A longer browser lifetime must not extend the server draft or its email link.
+export function parseServerDraft(raw: string | null, now = Date.now()) {
+  return parsePreview(raw, now, SERVER_DRAFT_SECONDS * 1000);
 }
 export function storeGeneratedPreview(storage: Pick<Storage, "setItem">, itinerary: unknown, now = Date.now(), id = crypto.randomUUID()) {
   const value = checkGeneratedPreview({ version: 1, id, createdAt: now, itinerary });
@@ -69,7 +96,7 @@ export function withPreviewDraft(target: string, raw: string | null = generatedP
   if ((at < 0 ? target : target.slice(0, at)) !== GENERATED_PREVIEW_PATH) return target;
   const params = new URLSearchParams(at < 0 ? "" : target.slice(at + 1));
   if (params.get("continue") !== "save" || params.has("draft")) return target;
-  const draft = parseGeneratedPreview(raw, now);
+  const draft = parseServerDraft(raw, now);
   if (!draft) return target;
   params.set("draft", draft.id);
   return `${GENERATED_PREVIEW_PATH}?${params.toString()}`;

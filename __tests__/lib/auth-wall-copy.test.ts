@@ -43,7 +43,7 @@ describe("wall copy on every signed-out wall (Push BP3)", async () => {
     });
   it("keeps the planner and the browser preview on their own copy, not the saved-trip copy", () => {
     expect(authCopy("sign-up", "/itineraries/new").title).toBe("Keep planning");
-    expect(authCopy("sign-up", "/itineraries/preview?continue=save").title).toBe("Create an account to save your trip");
+    expect(authCopy("sign-up", "/itineraries/preview?continue=save").title).toBe("Save your trip with Pro");
     expect(authCopy("sign-in", "/itineraries/abc-123/edit").title).toBe("Sign in to open your trip");
     expect(authCopy("sign-up", "/itineraries/abc/stories")).toEqual(DEFAULT["sign-up"]);
     expect(authCopy("sign-up", "/itineraries/new/edit").title).not.toBe("Open your saved trip");

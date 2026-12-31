@@ -15,7 +15,10 @@ describe("KeptTripLine", () => {
   it("names the kept trip with city and days", () => {
     storeGeneratedPreview(localStorage, plan(3));
     render(<KeptTripLine />);
-    expect(screen.getByTestId("kept-trip").textContent).toBe("Saving Tokyo like a local (Tokyo, 3 days)");
+    const text = screen.getByTestId("kept-trip").textContent;
+    expect(text).toContain("Tokyo like a local (Tokyo, 3 days)");
+    expect(text).toContain("In this browser until");
+    expect(text).not.toMatch(/saving|saved/i);
   });
 
   it("renders nothing without a kept trip or with a broken one", () => {

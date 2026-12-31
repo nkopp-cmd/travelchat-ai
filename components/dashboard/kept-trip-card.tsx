@@ -7,19 +7,12 @@ import { keptTripLabel } from "@/components/auth/kept-trip-line";
 import { cn } from "@/lib/utils";
 import {
   GENERATED_PREVIEW_PATH,
+  browserPreviewDeadline,
   generatedPreviewServerSnapshot,
   generatedPreviewSnapshot,
   parseGeneratedPreview,
   subscribeGeneratedPreview,
 } from "@/lib/trips/generated-preview";
-
-const DAY_MS = 86_400_000;
-
-/** How long this browser still keeps the unsaved plan: "20 more hours", "1 more hour", "less than an hour". */
-export function keptTripTimeLeft(createdAt: number, now = Date.now()): string {
-  const hours = Math.floor((createdAt + DAY_MS - now) / 3_600_000);
-  return hours < 1 ? "less than an hour" : `${hours} more ${hours === 1 ? "hour" : "hours"}`;
-}
 
 /**
  * A free plan is not saved to the account, so the dashboard and the trip list read as empty after the visitor made
@@ -45,7 +38,7 @@ export function KeptTripCard({ className }: { className?: string }) {
       <span className="min-w-0 flex-1">
         <span className="block break-words font-semibold">Open your plan: {trip.title}</span>
         <span className="block text-[13px] text-muted-foreground">
-          {trip.detail}. Not saved yet, kept in this browser for {keptTripTimeLeft(preview.createdAt)}.
+          {trip.detail}. Not saved. In this browser until {browserPreviewDeadline(preview.createdAt)}.
         </span>
       </span>
       <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
