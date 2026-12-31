@@ -49,6 +49,13 @@ export const venueBySlug = (slug: string) => SEOUL_BOOK_VENUES.find((v) => v.slu
 export const venueForSpot = (spotId: string | null | undefined) =>
   (spotId ? SEOUL_BOOK_VENUES.find((v) => v.spotId === spotId) : undefined) ?? null;
 
+/** Free planner link of a venue page. Only a venue that is a Localley spot can be named: the planner pins it in the plan. */
+export function venuePlanLink(v: Pick<SeoulBookVenue, "nameEn" | "spotId">): { href: string; label: string } {
+  return v.spotId
+    ? { href: `/itineraries/new?${new URLSearchParams({ spot: v.spotId, city: "Seoul" })}`, label: `Plan a free Seoul day with ${v.nameEn}` }
+    : { href: "/itineraries/new?city=Seoul", label: "Plan the rest of your Seoul day for free" };
+}
+
 /** A same-day queue or waitlist has no table to reserve, so no service can book one ahead. */
 export function takesTableBookings(v: Pick<SeoulBookVenue, "bookingMethod">): boolean {
   return v.bookingMethod !== "walk-in-queue" && v.bookingMethod !== "waitlist-app";

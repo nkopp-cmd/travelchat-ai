@@ -7,7 +7,7 @@ import { CONCIERGE_PRICE_CENTS } from "@/lib/concierge/request";
 import { pageMeta } from "@/lib/seo/meta";
 import { shareLinks } from "@/lib/seoul-book/share";
 import {
-  NO_BOOKING_ANCHOR, SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, sourceHost, takesTableBookings, venueBySlug, venueFaq, venuePath, venueTitle, verdict,
+  NO_BOOKING_ANCHOR, SEOUL_BOOK_PATH, SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, sourceHost, takesTableBookings, venueBySlug, venueFaq, venuePath, venuePlanLink, venueTitle, verdict,
 } from "@/lib/seoul-book/venues";
 
 // One static page per checked venue (B3), served as an asset (scripts/cf-static-public-html.mjs). No client JS.
@@ -33,6 +33,7 @@ export default async function SeoulBookVenuePage({ params }: Props) {
   if (!v) notFound();
   const faq = venueFaq(v);
   const concierge = conciergeHelps(v);
+  const plan = venuePlanLink(v);
   const notConfirmed = <span className="text-muted-foreground">Not confirmed</span>;
   return (
     <article className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 text-foreground sm:px-6" data-testid="seoul-book-venue">
@@ -85,6 +86,13 @@ export default async function SeoulBookVenuePage({ params }: Props) {
         <div className={ROW}><dt className="font-semibold">Deposit</dt><dd>{v.deposit ?? notConfirmed}</dd></div>
         <div className={ROW}><dt className="font-semibold">Walk-in</dt><dd>{v.walkIn ?? notConfirmed}</dd></div>
       </dl>
+
+      <p className="mt-6 text-base" data-testid="venue-plan">
+        <Link prefetch={false} href={plan.href} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary/80">
+          {plan.label}
+        </Link>
+        <span className="ml-1 text-muted-foreground">No account needed for your first plan.</span>
+      </p>
 
       {v.tips.length > 0 && (
         <section className="mt-8">

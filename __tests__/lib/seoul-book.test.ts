@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { bannedPhrases } from "@/lib/spots/guide";
 import { pageEntries, guideEntries } from "@/lib/seo/sitemap";
 import {
-  SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, methodTone, queueOnlyVenue, searchText, takesTableBookings, venueBySlug, venueFaq, venueTitle, verdict,
+  SEOUL_BOOK_VENUES, categoryLabel, conciergeHelps, methodTone, queueOnlyVenue, searchText, takesTableBookings, venueBySlug, venueFaq, venuePlanLink, venueTitle, verdict,
 } from "@/lib/seoul-book/venues";
 import { shareLinks } from "@/lib/seoul-book/share";
 // @ts-expect-error -- plain .mjs build script
 import { STATIC_PUBLIC_PAGES, seoulBookSlugs } from "../../scripts/cf-static-public-html.mjs";
 import data from "@/lib/seoul-book/venues.json";
+import { parsePlannerSpotId } from "@/lib/trips/planner-draft";
+import { renderToStaticMarkup } from "react-dom/server";
+import SeoulBookVenuePage from "@/app/seoul/book/[slug]/page";
 
 const METHODS = ["online-international", "online-korean-only", "phone-only", "walk-in-queue", "waitlist-app", "mixed", "unknown"];
 
@@ -21,6 +24,27 @@ describe("Seoul booking checker data (localley-seoul-book B2)", () => {
         expect(text).toContain(v.nameEn);
         expect(text).toContain(`/seoul/book/${v.slug}?utm_source=share&utm_medium=${l.channel}`);
       }
+    }
+  });
+
+  it("every venue leads to the free planner, and names the venue only when the planner can pin it", () => {
+    for (const v of SEOUL_BOOK_VENUES) {
+      const { href, label } = venuePlanLink(v);
+      const query = new URL(href, "https://www.localley.io").searchParams;
+      expect(query.get("city"), v.slug).toBe("Seoul");
+      expect(parsePlannerSpotId(query.get("spot")), v.slug).toBe(v.spotId ?? undefined);
+      expect(label.includes(v.nameEn), v.slug).toBe(Boolean(v.spotId));
+    }
+    expect(SEOUL_BOOK_VENUES.some((v) => v.spotId)).toBe(true);
+  });
+
+  it("the venue page renders the planner link and keeps the booking link first", async () => {
+    for (const slug of ["born-and-bred-seoul", "cafe-onion-anguk", "jinmi-sikdang-mapo"]) {
+      const v = venueBySlug(slug)!;
+      const html = renderToStaticMarkup(await SeoulBookVenuePage({ params: Promise.resolve({ slug }) }));
+      const plan = html.indexOf('data-testid="venue-plan"');
+      expect(plan, slug).toBeGreaterThan(html.indexOf('data-testid="venue-verdict"'));
+      expect(html, slug).toContain(`href="${venuePlanLink(v).href.replace("&", "&amp;")}"`);
     }
   });
 
