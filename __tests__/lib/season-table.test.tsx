@@ -46,7 +46,7 @@ describe("season table", () => {
 });
 
 describe("city conditions strip", () => {
-  const weather = summarizeForecast(fixture as never, "Asia/Seoul");
+  const weather = summarizeForecast(fixture as never, "Asia/Seoul", Date.parse(fixture.properties.timeseries[0].time));
 
   it("shows the season chip, current weather, a 7-day forecast and MET attribution", () => {
     const html = renderToStaticMarkup(

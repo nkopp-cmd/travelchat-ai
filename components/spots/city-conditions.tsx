@@ -56,7 +56,7 @@ export function CityConditions({ cityName, timeZone, season, weather }: {
                         ))}
                     </ol>
                     <p className="mt-2 text-xs text-muted-foreground">
-                        Forecast by <a href={MET_ATTRIBUTION_URL} className="underline underline-offset-2" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0), updated every 30–60 min.
+                        Forecast by <a href={MET_ATTRIBUTION_URL} className="underline underline-offset-2" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0), updated through the day.
                     </p>
                 </>
             )}
