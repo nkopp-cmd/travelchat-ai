@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEntryReady } from "@/components/landing/entry-ready";
 import { QUICK_START_OFFER } from "@/lib/offer-copy";
 import {
   createContext,
@@ -168,6 +169,7 @@ export function LandingPlanner({
   children: ReactNode;
 }) {
   const planner = usePlannerState(cities);
+  useEntryReady(planner.setSearchQuery);
   return (
     <PlannerContext.Provider value={planner}>
       {children}

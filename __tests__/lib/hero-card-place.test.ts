@@ -67,7 +67,7 @@ describe("hero card placement", () => {
   });
 
   it("places the card again when the card or the scene changes size (first pass can see a 20 px card)", () => {
-    const placer = readFileSync("components/landing/hero-card-placer.tsx", "utf8");
+    const placer = readFileSync("lib/landing/observe-hero-card.ts", "utf8");
     expect(placer).toMatch(/new ResizeObserver\(schedule\)/);
     expect(placer).toMatch(/observe\(card\)/);
     expect(placer).toMatch(/observe\(scene\)/);
