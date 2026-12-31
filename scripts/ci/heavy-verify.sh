@@ -282,6 +282,7 @@ VITEST_FILES=(
   __tests__/pages/chat-history-candidate.test.tsx
   __tests__/api/chat-candidate-route.test.ts
   __tests__/api/chat-route-provider.test.ts
+  __tests__/api/failed-call-gives-usage-back.test.ts
   __tests__/lib/app-data-preview-chat-request.test.ts
   __tests__/lib/app-data-preview-chat-spots.test.ts
   __tests__/lib/app-data-preview-chat-usage.test.ts
@@ -964,6 +965,7 @@ ESLINT_FILES=(
   __tests__/lib/app-data-preview-chat-history-page.test.ts
   __tests__/pages/chat-history-candidate.test.tsx
   app/api/chat/route.ts
+  __tests__/api/failed-call-gives-usage-back.test.ts
   lib/app-data/preview-chat-request.ts
   __tests__/api/chat-candidate-route.test.ts
   __tests__/lib/app-data-preview-chat-request.test.ts

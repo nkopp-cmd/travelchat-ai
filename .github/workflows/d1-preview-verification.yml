@@ -566,6 +566,7 @@ on:
       - '__tests__/lib/chat-conditions.test.ts'
       - '__tests__/api/chat-candidate-route.test.ts'
       - '__tests__/api/chat-route-provider.test.ts'
+      - '__tests__/api/failed-call-gives-usage-back.test.ts'
       - 'lib/app-data/**'
       - 'lib/notifications/**'
       - '__tests__/lib/auth-notification-store.test.ts'

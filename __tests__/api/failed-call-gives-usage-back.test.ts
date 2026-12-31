@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { D1Sqlite } from "@/__tests__/helpers/d1-sqlite";
 
-const m = vi.hoisted(() => ({ db: null as unknown, tier: "pro" as string, picture: vi.fn(), chat: vi.fn(), plan: vi.fn(), objects: new Map<string, unknown>() }));
+const m = vi.hoisted(() => ({ db: null as unknown, duringTier: vi.fn(), tier: "pro" as string, picture: vi.fn(), chat: vi.fn(), plan: vi.fn(), objects: new Map<string, unknown>() }));
 vi.mock("@/lib/app-data/backend", async (original) => ({
   ...(await original<typeof import("@/lib/app-data/backend")>()), appDataDb: () => m.db,
 }));
@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase", async () => {
   const { withMigratedTables } = await import("@/lib/app-data/hybrid-client");
   return { createSupabaseAdmin: () => withMigratedTables({ rpc: vi.fn(), from: vi.fn() }, { role: "service" }), createSupabaseClient: vi.fn() };
 });
-vi.mock("next/cache", async (original) => ({ ...(await original<object>()), unstable_cache: () => async () => m.tier }));
+vi.mock("next/cache", async (original) => ({ ...(await original<object>()), unstable_cache: () => async () => { m.duringTier(); return m.tier; } }));
 vi.mock("@/lib/early-adopters", () => ({ isBetaMode: () => false, isEarlyAdopter: async () => false }));
 vi.mock("@/lib/lifetime-premium", () => ({ isLifetimePremiumEmail: () => false }));
 vi.mock("@/lib/auth/server", () => ({ auth: async () => ({ userId: "u1" }), currentUser: async () => null }));
@@ -112,6 +112,29 @@ describe("story pictures (3 credits each)", () => {
 });
 
 describe("chat messages", () => {
+  it.each([
+    ["tier lookup", "2027-01-01"],
+    ["reply", "2026-12-31"],
+  ])("refunds the actual reservation day when the %s crosses midnight UTC", async (step, day) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-31T23:59:59.950Z"));
+      m.tier = "free";
+      const crossMidnight = () => vi.setSystemTime(new Date("2027-01-01T00:00:00.050Z"));
+      if (step === "tier lookup") m.duringTier.mockImplementationOnce(crossMidnight);
+      m.chat.mockImplementationOnce(async () => {
+        if (step === "reply") crossMidnight();
+        throw new Error("down");
+      });
+      expect((await ask()).status).toBeGreaterThanOrEqual(500);
+      expect(m.chat).toHaveBeenCalledTimes(1);
+      expect(db.sqlite.prepare("SELECT periodStart, usageType, count FROM legacy_usage ORDER BY usageType").all()).toEqual([
+        { periodStart: day, usageType: "chat_messages", count: 0 },
+        { periodStart: day, usageType: "chat_messages_failed", count: 1 },
+      ]);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("a failed answer costs nothing, a good one costs one", async () => {
     m.chat.mockRejectedValueOnce(new Error("down"));
     expect((await ask()).status).toBeGreaterThanOrEqual(500);

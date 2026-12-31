@@ -31,6 +31,7 @@ interface AtomicUsageResult {
     allowed: boolean;
     newCount: number;
     wasAtLimit: boolean;
+    periodStart?: string;
 }
 
 // Map usage type to limit key and period
@@ -133,7 +134,10 @@ export function parseAtomicUsage(data: unknown, limit: number): AtomicUsageResul
         console.error("[usage-tracking] Invalid atomic reservation response");
         return deniedAtomicUsage();
     }
-    return { allowed: row.allowed, newCount: row.new_count, wasAtLimit: row.was_at_limit };
+    return {
+        allowed: row.allowed, newCount: row.new_count, wasAtLimit: row.was_at_limit,
+        ...(row.allowed && typeof row.period_start === "string" ? { periodStart: row.period_start } : {}),
+    };
 }
 
 /** Reserve exactly one unit using the installed weighted atomic RPC. Never retry as a separate write. */
@@ -323,6 +327,7 @@ export async function checkAndIncrementUsage(
     allowed: boolean;
     usage: UsageCheckResult;
     tier: SubscriptionTier;
+    periodStart?: string;
 }> {
     const tier = await getUserTier(clerkUserId);
     const config = usageTypeConfig[usageType];
@@ -344,6 +349,7 @@ export async function checkAndIncrementUsage(
         allowed: result.allowed,
         usage,
         tier,
+        periodStart: result.periodStart,
     };
 }
 
