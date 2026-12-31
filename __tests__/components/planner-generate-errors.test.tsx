@@ -13,7 +13,8 @@ vi.mock("@/lib/funnel-analytics", () => ({ trackFunnelStep: vi.fn(), funnelSourc
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: nav.toast, dismiss: vi.fn(), toasts: [] }), toast: nav.toast }));
 import { CITY_CONTINUE_LABEL, GENERATE_FAILED_MESSAGE, ItineraryWizard, PICK_CITY_LABEL, getQuickStartLabel, parsePlanSuggestion, planSuggestionLabel } from "@/components/itineraries/wizard";
 import { Errors, apiError, ErrorCodes } from "@/lib/api-errors";
-import { GENERATED_PREVIEW_PATH, storeGeneratedPreview } from "@/lib/trips/generated-preview";
+import { parsePlannerDraft, PLANNER_DRAFT_KEY, PLANNER_RESUME_PATH } from "@/lib/trips/planner-draft";
+import { GENERATED_PREVIEW_KEY, GENERATED_PREVIEW_PATH, storeGeneratedPreview } from "@/lib/trips/generated-preview";
 
 const cities = [
   { slug: "tokyo", name: "Tokyo", emoji: "*", vibe: "Tokyo vibe", spotCount: 429, status: "recommended" },
@@ -49,6 +50,18 @@ describe("planner: every generate failure has a next step (push AP3)", () => {
     await waitFor(() => expect(nav.push).toHaveBeenCalledTimes(1));
     expect(nav.push.mock.calls[0][0]).toBe(GENERATED_PREVIEW_PATH);
     expect(nav.toast.mock.calls.at(-1)![0].description).toMatch(/Tokyo plan/);
+  });
+
+  it("keeps Tokyo pending when the browser still has yesterday's Seoul plan", async () => {
+    storeGeneratedPreview(localStorage, { title: "Seoul day", city: "Seoul", days: 1, dailyPlans: [{ day: 1, activities: [] }] }, Date.now() - 86_400_000);
+    const original = localStorage.getItem(GENERATED_PREVIEW_KEY);
+    vi.stubGlobal("fetch", vi.fn(ROUTES[0][1]));
+    render(<ItineraryWizard initialCities={cities} />);
+    fireEvent.click(screen.getByRole("button", { name: /Tokyo/ }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: getQuickStartLabel(3) })); });
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/sign-up?redirect_url=" + encodeURIComponent(PLANNER_RESUME_PATH)));
+    expect(parsePlannerDraft(localStorage.getItem(PLANNER_DRAFT_KEY))?.data.city).toBe("Tokyo");
+    expect(localStorage.getItem(GENERATED_PREVIEW_KEY)).toBe(original);
   });
 
   it.each(ROUTES)("%s", async (_name, answer, expected) => {

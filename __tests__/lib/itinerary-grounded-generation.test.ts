@@ -41,6 +41,30 @@ function spot(
 }
 
 describe("grounded itinerary generation", () => {
+  it("Bangkok: places the replacement meal after the 24-hour stops", () => {
+    const pool = [
+      spot("1", "Noodle carts", "Food"), spot("2", "Rice house", "Food"),
+      spot("3", "Mural walk", "Culture"), spot("4", "Canal cafe", "Cafe"),
+    ];
+    const activities = pool.map(({ id }, index) => ({
+      spotId: id, time: ["09:00", "09:00", "15:00", "18:00"][index], duration: "1 hour",
+    }));
+    const [day] = groundCoveredDays([{ day: 1, activities }], pool, { days: 1, pace: "active", interests: ["Food & Dining"] });
+    expect(day.activities?.map(({ name, time }) => [name, time])).toEqual([
+      ["Noodle carts", "09:00"], ["Mural walk", "15:00"], ["Canal cafe", "18:00"], ["Rice house", "9:00 PM"],
+    ]);
+  });
+
+  it("Taipei: sorts a reversed 24-hour day without detaching stop details", () => {
+    const pool = [spot("1", "Dumpling cafe", "Cafe"), spot("2", "Cellar jazz", "Nightlife")];
+    const activities = [
+      { spotId: "1", time: "15:00", duration: "1 hour", cost: "$8" },
+      { spotId: "2", time: "09:00", duration: "2 hours", cost: "$12" },
+    ];
+    const [day] = groundCoveredDays([{ day: 1, activities }], pool, { days: 1, pace: "relaxed", interests: ["Nightlife & Bars"] });
+    expect(day.activities).toMatchObject([activities[1], activities[0]]);
+  });
+
   it("gives the same plan when the model leaves out what the stored spot replaces", () => {
     const candidates = [
       spot("1", "Mangwon Food Alley", "Food"), spot("2", "Namdaemun Market", "Market"),

@@ -5,7 +5,7 @@ import axe from "axe-core";
 import PreviewClient from "@/app/itineraries/preview/preview-client";
 import { storeGeneratedPreview } from "@/lib/trips/generated-preview";
 
-// Push DI2: the generated preview ("Save this trip" -> sign-up/checkout) needs a stored plan, so the live axe walk
+// Push DI2: the generated preview ("Save with Pro" -> sign-up/checkout) needs a stored plan, so the live axe walk
 // (scripts/a11y-money-pages.mjs) never reaches its trip states. Axe runs here on each state instead.
 // jsdom has no layout, so colour contrast stays with the live walk and the design-token checks.
 const state = vi.hoisted(() => ({ signed: false, query: "", push: vi.fn(), fetch: vi.fn() }));
@@ -46,8 +46,8 @@ describe("generated preview accessibility (Push DI2)", { timeout: 30_000 }, () =
     storeGeneratedPreview(localStorage, plan);
     const { container } = view();
     await screen.findByRole("heading", { name: plan.title, level: 1 });
-    expect(screen.getByRole("button", { name: "Save this trip" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Save & unlock editing" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save with Pro" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save and edit with Pro" })).toBeTruthy();
     expect(await blockingViolations(container)).toEqual([]);
   });
 
@@ -58,7 +58,7 @@ describe("generated preview accessibility (Push DI2)", { timeout: 30_000 }, () =
       .mockResolvedValueOnce({ ok: false, json: async () => ({ error: { message: "Checkout is unavailable." } }) });
     const { container } = view();
     await screen.findByTestId("preview-checkout-closed");
-    fireEvent.click(screen.getByRole("button", { name: "Save this trip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save with Pro" }));
     await screen.findByRole("alert");
     expect(await blockingViolations(container)).toEqual([]);
   });

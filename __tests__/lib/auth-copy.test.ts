@@ -18,12 +18,12 @@ describe("authCopy", () => {
         expect(copy.subtitle).not.toMatch(/pro|trial|image/i);
     });
 
-    it("speaks to the saved trip when sign-up comes from the free-trip preview", () => {
-        expect(authCopy("sign-up", "/itineraries/preview").title).toBe("Create an account to save your trip");
-        expect(authCopy("sign-up", "/itineraries/preview?payment=canceled").title).toBe("Create an account to save your trip");
-        expect(authCopy("sign-in", "/itineraries/preview").title).toBe("Sign in to save your trip");
+    it("explains the paid step before sign-up from the free-trip preview", () => {
+        expect(authCopy("sign-up", "/itineraries/preview").title).toBe("Save your trip with Pro");
+        expect(authCopy("sign-up", "/itineraries/preview?payment=canceled").title).toBe("Save your trip with Pro");
+        expect(authCopy("sign-in", "/itineraries/preview").title).toBe("Save your trip with Pro");
         // Saving needs Pro (POST /api/itineraries/save answers 402 for free accounts): never call the save free.
-        expect(authCopy("sign-up", "/itineraries/preview").subtitle).toContain("Pro");
+        expect(authCopy("sign-up", "/itineraries/preview").subtitle).toContain("It does not save your trip. Pro checkout opens next.");
         expect(authCopy("sign-up", "/itineraries/preview").title).not.toMatch(/free/i);
     });
 
