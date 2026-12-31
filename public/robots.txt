@@ -5,8 +5,12 @@ Disallow: /spots/*/tips
 Disallow: /sign-up?
 Disallow: /sign-in?
 # Push DB3: Googlebot spent its few daily fetches on /api/auth/get-session while rendering spot pages
-# (session state, never content) and never fetched /pricing. Keep /api/spots/* (rendered reviews/photos).
+# (session state, never content) and never fetched /pricing. Keep /api/spots/*/reviews (rendered reviews).
 Disallow: /api/auth/
+# 10WH: 254 of 1,345 Googlebot requests in 7 days (24-31 Dec 2026) went to these two. /photos never gives a crawler a
+# photo (lib/places-guard.ts) and 40 of 40 sampled spot chats were empty. Open /room again when the chats hold real messages.
+Disallow: /api/spots/*/photos
+Disallow: /api/spots/*/room
 Disallow: /go/
 
 # Push DM1: SEO-tool crawlers (not search engines) walked every spot page and share card once a deploy changed the
@@ -25,6 +29,8 @@ Disallow: /spots/*/tips
 Disallow: /sign-up?
 Disallow: /sign-in?
 Disallow: /api/auth/
+Disallow: /api/spots/*/photos
+Disallow: /api/spots/*/room
 Disallow: /go/
 
 Sitemap: https://www.localley.io/sitemap.xml
