@@ -14,6 +14,8 @@ import { AppBackground } from "@/components/layout/app-background";
 import { HeroSection } from "@/components/itinerary/hero-section";
 import { ItineraryInsightsPanel } from "@/components/itinerary/itinerary-insights-panel";
 import { DayRouteSection } from "@/components/itinerary/day-route-section";
+import { TripPhotoCredits } from "@/components/itinerary/trip-photo-credits";
+import { tripPhotoCredits } from "@/lib/itineraries/photo-credits";
 import { buildItineraryDisplayPayload } from "@/lib/itineraries/display-payload";
 import { headers } from "next/headers";
 import { getPreviewSharedItinerary } from "@/lib/app-data/preview-itinerary-share";
@@ -326,6 +328,7 @@ export default async function SharedItineraryPage({ params, searchParams }: { pa
                         </div>
                     </CardContent>
                 </Card>
+                <TripPhotoCredits credits={tripPhotoCredits(dailyPlans)} />
                 </div>
             </AppBackground>
         </>
