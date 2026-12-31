@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { getCityImageUrl } from "@/lib/city-images";
 import { SUPPORTED_CITIES } from "@/lib/supported-cities";
 import { CityImageAvatar } from "@/components/ui/city-image";
+import { KeptTripCard } from "@/components/dashboard/kept-trip-card";
 
 interface RecentItinerary {
     id: string;
@@ -128,6 +129,8 @@ export function MobileDashboardContent({ itineraries }: MobileDashboardContentPr
                     ? "Continue a trip, browse real spots, or ask Alley for a tighter route."
                     : "Pick a city or use Alley to build the first version for you."}
             />
+
+            <KeptTripCard />
 
             <Link
                 href="/itineraries/new"

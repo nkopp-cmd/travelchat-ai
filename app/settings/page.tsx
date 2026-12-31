@@ -384,7 +384,7 @@ export default async function SettingsPage({ searchParams }: {
                 <CardContent className="space-y-4">
                     {subscription.tier === "free" ? (
                         <div className="rounded-xl bg-raised p-4 text-sm leading-6 text-muted-foreground">
-                            Choose Pro or Premium to start planning with Localley. Your billing-period usage will appear here after activation.
+                            Your free account builds {TIER_CONFIGS.free.limits.itinerariesPerMonth} trip plan a month. Pro saves your trips and unlocks editing. Your usage appears here with a paid plan.
                         </div>
                     ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

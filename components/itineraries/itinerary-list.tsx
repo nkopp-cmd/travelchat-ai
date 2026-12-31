@@ -3,6 +3,7 @@
 import { useState, useMemo, useDeferredValue } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { KeptTripCard } from "@/components/dashboard/kept-trip-card";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -260,6 +261,7 @@ export function ItineraryList({ initialItineraries }: ItineraryListProps) {
                 <div className="h-16 w-16 rounded-full bg-primary/15 flex items-center justify-center mb-4">
                     <Sparkles className="h-8 w-8 text-primary" />
                 </div>
+                <KeptTripCard className="mb-6 max-w-md" />
                 <h3 className="text-xl font-semibold mb-2">No itineraries yet</h3>
                 <p className="text-muted-foreground mb-6 text-center max-w-md">
                     Start planning your next adventure with AI-powered recommendations for hidden gems and local favorites
