@@ -47,6 +47,16 @@ beforeAll(() => {
 });
 
 describe("D1 spot query plans", () => {
+  it("the list of one city reads through spots_city, not the whole table", async () => {
+    const rows = await d1FilteredSpotKeys({ city: "seoul", category: null, score: null, sortBy: "score", search: null, page: 1, limit: 24 });
+    // The rows here have no city column value: the address match still finds them.
+    expect(rows.map((row) => row.id)).toEqual([id(1), id(2), id(3), id(4), id(6), id(7)]);
+    const { sql, params } = sent.at(-1)!;
+    const detail = plan(sql, params);
+    expect(detail.filter((line) => /USING INDEX spots_city \(city=\?\)/.test(line))).toHaveLength(2);
+    expect(detail.some((line) => /^SCAN s\b/.test(line))).toBe(false);
+  });
+
   it("related spots walk spots_related_order and stop at LIMIT (no full scan, no sort)", async () => {
     const result = await d1RelatedSpotSources("Seoul", id(1), 3, 24);
     // Postgres order: score DESC, local_percentage DESC NULLS FIRST, id; score 2 is below the minimum, Busan is out.
