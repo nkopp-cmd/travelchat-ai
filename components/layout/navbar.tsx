@@ -43,7 +43,8 @@ export function Navbar() {
   useEffect(() => { if (inboxOwner) prefetchInbox(inboxOwner); }, [inboxOwner]);
   const scrollDirection = useScrollDirection({ threshold: 20 });
   const isLanding = pathname === "/";
-  // Push AF3: phones show "Join free" (only one action fits next to Sign in); the visitor returns to this page after sign-up.
+  // Keep the desktop change on the two entry pages, away from the booking experiment.
+  const showDesktopJoin = !isSignedIn && (isLanding || pathname === "/help/singapore/pay");
   const joinTarget = !pathname || /^\/(?:sign-in|sign-up)(?:\/|$)/.test(pathname) ? "/" : pathname;
   // Push BR2: the query (/spots?sort=new) is read from location on intent, so the edge HTML stays static (no
   // useSearchParams bailout). It counts only for the path it was read on; a stale query never follows a navigation.
@@ -74,10 +75,14 @@ export function Navbar() {
       </div>
       <nav aria-label="Main pages" className="hidden items-center gap-1 md:flex">{routes.map(route => {
         const active = pathname === route.href || (route.href === '/spots' && pathname === '/dashboard');
-        return <IntentLink key={route.href} href={route.href} aria-current={active ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 lg:px-4 text-sm hover:bg-raised hover:text-foreground ${active ? "bg-raised font-semibold text-foreground" : "text-muted-foreground"}`}><route.icon className="hidden size-4 lg:block" />{route.label}</IntentLink>;
+        return <IntentLink key={route.href} href={route.href} aria-current={active ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl ${showDesktopJoin ? "px-1" : "px-3"} py-2 lg:px-4 text-sm hover:bg-raised hover:text-foreground ${active ? "bg-raised font-semibold text-foreground" : "text-muted-foreground"}`}><route.icon className="hidden size-4 lg:block" />{route.label}</IntentLink>;
       })}</nav>
-      <div className="flex min-h-11 items-center gap-2 sm:gap-4">
-        {!isLoaded && accountHint ? <div role="status" aria-label="Checking account" className="h-11 w-20 rounded-xl bg-raised"><span className="sr-only">Checking account</span></div> : isSignedIn ? <NavbarAccount /> : <><IntentLink data-slot="button" className={buttonVariants({ variant: "ghost", size: "sm" })} href={signInHref} {...authIntent}>Sign in</IntentLink><IntentLink data-slot="button" className={`${buttonVariants({ size: "sm" })} sm:hidden`} href={joinHref} {...authIntent}>Join free</IntentLink><IntentLink data-slot="button" className={`${buttonVariants({ size: "sm" }).replace("inline-flex ", "")} hidden sm:inline-flex`} href="/itineraries/new">Start planning</IntentLink></>}
+      <div className={`flex min-h-11 items-center gap-2 ${showDesktopJoin ? "lg:gap-4" : "sm:gap-4"}`}>
+        {!isLoaded && accountHint ? <div role="status" aria-label="Checking account" className="h-11 w-20 rounded-xl bg-raised"><span className="sr-only">Checking account</span></div> : isSignedIn ? <NavbarAccount /> : <>
+          <IntentLink data-slot="button" className={buttonVariants({ variant: "ghost", size: "sm" })} href={signInHref} {...authIntent}>Sign in</IntentLink>
+          <IntentLink data-slot="button" className={`${buttonVariants({ size: "sm" })} ${showDesktopJoin ? "" : "sm:hidden"}`} href={joinHref} {...authIntent}>Join free</IntentLink>
+          <IntentLink data-slot="button" className={`${buttonVariants({ size: "sm" }).replace("inline-flex ", "")} hidden sm:inline-flex`} href="/itineraries/new">Start planning</IntentLink>
+        </>}
       </div>
     </div>
   </header>;

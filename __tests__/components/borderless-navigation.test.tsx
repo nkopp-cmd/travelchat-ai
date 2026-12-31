@@ -33,7 +33,27 @@ describe('borderless navigation state',()=>{
  it('lets a signed-out visitor open the planner and the public catalog',()=>{
   state.loaded=true;render(<Navbar/>);expect(screen.getByRole('link',{name:'Start planning'}).getAttribute('href')).toBe('/itineraries/new');expect(screen.getByRole('link',{name:'Explore'}).getAttribute('href')).toBe('/spots');
  });
- it.each([['/spots','/spots'],['/','/'],['/sign-up','/'],['/sign-in','/'],['/help/japan/menu','/help/japan/menu']])('gives a signed-out visitor on %s a Join free link that returns to %s (Push AF3)',(path,back)=>{
+ it.each(['/', '/help/singapore/pay'])('keeps one Join free link beside the guest planner on %s at desktop width', path => {
+  state.pathname = path;
+  render(<Navbar />);
+  const join = screen.getByRole('link', { name: 'Join free' });
+  expect(join.getAttribute('href')).toBe(`/sign-up?redirect_url=${encodeURIComponent(path)}`);
+  expect(join.className).not.toContain('hidden');
+  const planner = screen.getByRole('link', { name: 'Start planning' });
+  expect(planner.getAttribute('href')).toBe('/itineraries/new');
+  expect(planner.className).toContain('sm:inline-flex');
+  expect(join.nextElementSibling).toBe(planner);
+ });
+ it('keeps the guide referral in the account return path on intent', () => {
+  state.pathname = '/help/singapore/pay';
+  window.history.replaceState(null, '', state.pathname + '?ref=guide');
+  render(<Navbar />);
+  const join = screen.getByRole('link', { name: 'Join free' });
+  fireEvent.focus(join);
+  expect(join.getAttribute('href')).toBe('/sign-up?redirect_url=%2Fhelp%2Fsingapore%2Fpay%3Fref%3Dguide');
+  window.history.replaceState(null, '', '/');
+ });
+ it.each([['/spots','/spots'],['/seoul/book','/seoul/book'],['/sign-up','/'],['/sign-in','/'],['/help/japan/menu','/help/japan/menu']])('gives a signed-out visitor on %s a Join free link that returns to %s (Push AF3)',(path,back)=>{
   state.pathname=path;state.loaded=true;render(<Navbar/>);const join=screen.getByRole('link',{name:'Join free'});
   expect(join.getAttribute('href')).toBe(`/sign-up?redirect_url=${encodeURIComponent(back)}`);expect(join.className).toContain('sm:hidden');
  });
