@@ -49,10 +49,11 @@ export function loaderScript(scripts, preloads, sheets = [], selector = HERO_SEL
   const json = (list) => JSON.stringify(list).replace(/</g, "\\u003c");
   return `<script>(function(){var S=${json(scripts)},P=${json(preloads)},C=${json(sheets)},d=0,h=document.head;`
     + `function go(){if(d)return;d=1;C.forEach(function(u){var l=document.createElement("link");l.rel="stylesheet";l.href=u;l.setAttribute("data-precedence","next");h.appendChild(l)});P.forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=u;h.appendChild(l)});`
-    + `var F=self.__llF;if(!F)run();else{S.forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=u;h.appendChild(l)});`
+    + (scripts.length ? `var F=self.__llF;if(!F)run();else{S.forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=u;h.appendChild(l)});`
     + `var e=document.createElement("script");e.src=F;e.onload=run;e.onerror=function(){try{if(!sessionStorage.getItem("llnf")){sessionStorage.setItem("llnf","1");`
     + `document.cookie="${FLIGHT_INLINE_COOKIE}=1; path=/; max-age=120; samesite=lax";location.reload()}}catch(x){}};h.appendChild(e)}}`
     + `function run(){S.forEach(function(u){var e=document.createElement("script");e.src=u;e.async=true;h.appendChild(e)})}`
+      : `dispatchEvent(new Event("localley:entry-painted"))}`)
     + `function later(){requestAnimationFrame(function(){setTimeout(go,0)})}`
     + `var i=document.querySelector(${JSON.stringify(selector).replace(/</g, "\\u003c")});`
     + `var L=0,H=0,M=0,t=self.PerformanceObserver,y=t&&t.supportedEntryTypes;`
@@ -67,7 +68,7 @@ export function loaderScript(scripts, preloads, sheets = [], selector = HERO_SEL
 }
 
 /** The HTML with chunk scripts started by the loader; the same bytes when the page has no hero or no chunks. */
-export function deferChunkScripts(html, hero = HOME_HERO) {
+export function deferChunkScripts(html, hero = HOME_HERO, renderLoader = loaderScript) {
   if (!hero.marker.test(html)) return html;
   const scripts = [...html.matchAll(CHUNK_SCRIPT)].map((m) => m[1]);
   if (!scripts.length) return html;
@@ -77,9 +78,10 @@ export function deferChunkScripts(html, hero = HOME_HERO) {
   const sheets = [...new Set([...head.matchAll(ASYNC_SHEET)].map((m) => m[1]))];
   const withoutSheets = headEnd < 0 ? html : html.slice(0, headEnd).replace(/(<noscript>[\s\S]*?<\/noscript>)|<link\b[^>]*>/gi,
     (tag, noscript) => (noscript || !new RegExp(ASYNC_SHEET.source, "i").test(tag) ? tag : "")) + html.slice(headEnd);
+  const loader = renderLoader(scripts, [...new Set(preloads)], sheets, hero.selector);
   const out = withoutSheets.replace(CHUNK_SCRIPT, "").replace(SCRIPT_PRELOAD, "")
-    .replace("</body>", `${loaderScript(scripts, [...new Set(preloads)], sheets, hero.selector)}</body>`);
+    .replace("</body>", () => `${loader}</body>`);
   assert.equal([...out.matchAll(CHUNK_SCRIPT)].length, 0, "a chunk script still starts before the hero");
-  assert.ok(out.includes("</body>") && out.length < html.length + 2048, "loader not inserted");
+  assert.ok(out.includes(`${loader}</body>`) && out.length <= html.length + loader.length, "loader not inserted");
   return out;
 }

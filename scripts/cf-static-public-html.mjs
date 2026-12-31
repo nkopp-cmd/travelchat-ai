@@ -19,7 +19,8 @@ import postcss from "postcss";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { blogSlugs } from "./blog-index.mjs";
-import { deferChunkScripts } from "./cf-defer-scripts.mjs";
+import { createHash } from "node:crypto";
+import { deferChunkScripts, HOME_HERO, loaderScript } from "./cf-defer-scripts.mjs";
 
 // route -> file in .next/server/app and in the asset directory
 // ("/pricing" resolves to pricing.html under the default html_handling).
@@ -75,7 +76,7 @@ export const STATIC_PUBLIC_PAGES = {
  * The Help menu uploader also has a text first view and uses the same blocking sheets.
  */
 export const CRITICAL_CSS_PAGES = new Set([
-  "/", "/pricing", ...HELP_MENU_ROUTES, ...blogSlugs().map((slug) => `/blog/${slug}`), "/vs/wanderlog",
+  "/", "/help/singapore/pay", "/pricing", ...HELP_MENU_ROUTES, ...blogSlugs().map((slug) => `/blog/${slug}`), "/vs/wanderlog",
 ]);
 
 const STYLESHEET_LINK = /<link\b[^>]*\brel="stylesheet"[^>]*>/g;
@@ -195,6 +196,61 @@ export function assertStaticPrerender(route, manifest, html) {
   assert.doesNotMatch(html, /\bnonce="[^"]+"/, `${route} prerender carries a nonce`);
 }
 
+// Keep the full Next application for members and interactive controls. Reading
+// these two documents needs only the small entry script and native HTML.
+const GUIDE_TEXT = { marker: /id="pay-cards"/, selector: 'section[aria-labelledby="pay-cards"] li' };
+const FLIGHT = /<script>((?:\(self\.__next_f=self\.__next_f\|\|\[\]\)|self\.__next_f)\.push\([\s\S]*?\))<\/script>/g;
+
+// The map competes with the whole site's icon sprite and five pin photos.
+// Inline just the symbols used on this page. Keep their original IDs for
+// <use>, and the license comment from the generated Phosphor file.
+function prioritizeMap(html) {
+  const hints = html.match(/<link rel="preload" as="image" imagesrcset="\/images\/landing\/[^"]+"[^>]*>/g);
+  if (hints && html.includes("<style>")) {
+    // React expects the originals in the body. The browser coalesces identical hints.
+    html = html.replace("<style>", () => hints.join("") + "<style>");
+  }
+  // The full stylesheet restores the photos over the icons after map paint.
+  html = html.replace(/(<style>[^<]*?\.ll-hero-pin-photo\{[^}]*?)background:var\(--ll-pin-photo\)[^;]+;/, "$1");
+  const sprite = html.match(/<use href="(\/icons\/sprite-[a-f0-9]+\.svg)#/)?.[1];
+  if (!sprite) return html;
+  const source = readFileSync(new URL("../public" + sprite, import.meta.url), "utf8");
+  const symbols = source.replace(/<symbol id="([^"]+)"[\s\S]*?<\/symbol>/g,
+    (symbol, id) => html.includes(`${sprite}#${id}"`) ? symbol : "");
+  const inline = symbols.replace("<svg ", `<svg data-entry-icons="${sprite}" aria-hidden="true" style="display:none" `);
+  return html.replaceAll(`<use href="${sprite}#`, '<use href="#')
+    .replace("</body>", () => inline + "</body>");
+}
+
+export async function entryDocument(html, route, assets) {
+  const hero = route === "/" ? HOME_HERO : route === "/help/singapore/pay" ? GUIDE_TEXT : null;
+  if (!hero || !hero.marker.test(html)) return html;
+  const bodies = [...html.matchAll(FLIGHT)].map(match => match[1]);
+  if (!bodies[0]?.startsWith("(self.__next_f=")) return html;
+  const shell = html.replace(FLIGHT, "");
+  if (shell.includes("self.__next_f")) return html;
+
+  // Keep the content-addressed Flight payload with the archived Next chunks.
+  const flight = bodies.join(";\n") + ";\n";
+  const hash = createHash("sha256").update(flight).digest("hex").slice(0, 32);
+  const src = `/_next/static/chunks/entry-${hash}.js`;
+  const { build } = await import("esbuild");
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL("./public-entry.ts", import.meta.url))],
+    bundle: true, minify: true, write: false, format: "iife", globalName: "LocalleyEntry", target: "es2020",
+  });
+  const result = deferChunkScripts(shell, hero, (scripts, _preloads, sheets, selector) => {
+    const urls = JSON.stringify([src, ...scripts]).replace(/</g, "\\u003c");
+    // Full CSS still arrives after first paint even without interaction.
+    return loaderScript([], [], sheets, selector)
+      + `<script>${outputFiles[0].text}LocalleyEntry.startEntry(${urls})</script>`;
+  });
+  if (result === shell) return html;
+  await mkdir(path.dirname(path.join(assets, src)), { recursive: true });
+  await writeFile(path.join(assets, src), flight);
+  return route === "/" ? prioritizeMap(result) : result;
+}
+
 export async function packageStaticPublicHtml(root = process.cwd()) {
   const app = path.join(root, ".next", "server", "app");
   const assets = path.join(root, ".open-next", "assets");
@@ -205,8 +261,10 @@ export async function packageStaticPublicHtml(root = process.cwd()) {
     assertStaticPrerender(route, manifest, await readFile(source, "utf8"));
     await mkdir(path.dirname(path.join(assets, file)), { recursive: true });
     if (CRITICAL_CSS_PAGES.has(route)) {
-      await writeFile(path.join(assets, file), deferChunkScripts(await inlineCriticalCss(await readFile(source, "utf8"), assets)));
-      copied.push(`${route} -> ${file} (critical CSS${route === "/" ? ", JS after hero" : ""})`);
+      const styled = await inlineCriticalCss(await readFile(source, "utf8"), assets);
+      const entry = await entryDocument(styled, route, assets);
+      await writeFile(path.join(assets, file), entry === styled ? deferChunkScripts(styled) : entry);
+      copied.push(`${route} -> ${file} (critical CSS${entry !== styled ? ", on-demand JS" : ""})`);
     } else {
       await copyFile(source, path.join(assets, file));
       copied.push(`${route} -> ${file}`);

@@ -1,3 +1,4 @@
+import { EntryReady } from "@/components/landing/entry-ready";
 import type { Metadata } from "next";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { HelpPlanLink } from "@/components/help/help-plan-link";
@@ -44,6 +45,7 @@ export default async function HelpPayPage({ params }: { params: Promise<{ countr
   const journal = helpCountryPosts(country.slug);
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
+      {country.slug === "singapore" && <EntryReady />}
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Help", url: "/help" }, { name: country.name, url: `/help/${country.slug}` }, { name: "How to pay", url: `/help/${country.slug}/pay` }]} />
       <Link href={`/help/${country.slug}`} prefetch={false} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> {country.name} phrases
