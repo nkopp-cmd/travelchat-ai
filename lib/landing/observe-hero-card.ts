@@ -57,6 +57,8 @@ export function observeHeroCard() {
         card.style.top = `${result.dy}px`;
         card.style.bottom = "auto";
         card.dataset.side = result.side;
+        // Not display:none: the card must keep its size for the ResizeObserver and the next placement.
+        card.style.visibility = result.hidden ? "hidden" : "";
         others.forEach((pin, index) => {
             if (result.covered.includes(index)) pin.dataset.covered = "";
             else delete pin.dataset.covered;
