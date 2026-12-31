@@ -57,10 +57,16 @@ const SHARED_PATHS = new Set(["/spots", "/itineraries/new", "/trending", "/credi
 export const isSharedPagePath = (pathname: string) => SHARED_PATHS.has(pathname) || isSpotDetailPath(pathname)
   || SPOTS_CITY_HUB_PATH.test(pathname) || SPOTS_AZ_PATH.test(pathname) || VIRAL_EVENT_PATH.test(pathname) || CREDITS_CITY_PATH.test(pathname);
 
-/** A plain, signed-out GET of a known public page on the live host. Any query, also a tracking one, stays out. */
+/** A query that the edge cache ignores (isEdgeCacheable): the page is the plain page, also in the local cache. */
+const hasOwnQuery = (request: Request) => {
+  const [asked, plain] = [request.url, request.url.split("?")[0]].map((url) => edgeCacheKey(new Request(url), "").url);
+  return asked !== plain;
+};
+
+/** A signed-out GET of a known public page on the live host. A query that changes the page stays out. */
 export function isSharedPageRequest(request: Request): boolean {
   const url = new URL(request.url);
-  return url.hostname === CANONICAL_HOST && !url.search && isSharedPagePath(url.pathname) && isEdgeCacheable(request)
+  return url.hostname === CANONICAL_HOST && !(url.search && hasOwnQuery(request)) && isSharedPagePath(url.pathname) && isEdgeCacheable(request)
     && !request.headers.has("authorization") && !hasCookie(request, SESSION_COOKIE_NAMES);
 }
 
