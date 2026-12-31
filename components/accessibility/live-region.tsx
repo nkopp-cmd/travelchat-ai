@@ -15,7 +15,7 @@ interface LiveRegionProps {
     politeness?: "polite" | "assertive";
     /**
      * Clear the message after announcement to allow re-announcement of same message.
-     * Defaults to true.
+     * Defaults to 1000 ms. Use zero to keep the message.
      */
     clearAfter?: number;
 }
@@ -40,43 +40,29 @@ export function LiveRegion({
     politeness = "polite",
     clearAfter = 1000,
 }: LiveRegionProps) {
-    const [currentMessage, setCurrentMessage] = useState("");
-    const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const region = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (message) {
-            // Clear any pending timeout
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
+        // Mount the empty region before updating its text so assistive technology sees the change.
+        const element = region.current;
+        if (!element) return;
+        element.textContent = message;
+        if (!message || clearAfter <= 0) return;
 
-            // Set the message
-            setCurrentMessage(message);
-
-            // Clear after delay to allow re-announcement of same message
-            if (clearAfter > 0) {
-                timeoutRef.current = setTimeout(() => {
-                    setCurrentMessage("");
-                }, clearAfter);
-            }
-        }
-
-        return () => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
-        };
+        const timeout = setTimeout(() => {
+            element.textContent = "";
+        }, clearAfter);
+        return () => clearTimeout(timeout);
     }, [message, clearAfter]);
 
     return (
         <div
+            ref={region}
             role="status"
             aria-live={politeness}
             aria-atomic="true"
             className="sr-only"
-        >
-            {currentMessage}
-        </div>
+        />
     );
 }
 

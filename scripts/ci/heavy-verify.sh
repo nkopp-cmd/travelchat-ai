@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 # Heavy CI verification for the D1 candidate workflow, run inside ONE run-heavy slot.
-# The checks were 96 vitest + 77 eslint + 30 node commands in series (~21 min). They now run
-# as four independent lanes in parallel: one vitest run, one eslint run, tsc, and the node lane
-# (proof containers and node --test files keep their original order). Every lane must pass.
-# Add a new test file to VITEST_FILES (or a source file to ESLINT_FILES) AND to the workflow
-# paths filter; scripts/ci/heavy-verify.test.mjs fails when a listed file can skip CI.
+# Run full discovery for lint and Vitest. Keep the existing inventory for --list:
+# its contract tests also detect removed paths and missing workflow triggers.
+# Node proofs and native tests run in their own lane alongside lint, Vitest and tsc.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -1415,11 +1413,12 @@ ESLINT_FILES=(
 
 # 6 workers (2026-12-14): measured on ci-1 inside the runner's 5G/6G memory limit, 577 files in ~90 s
 # (2 workers: ~505 s). 8 was no faster. Logic/API tests run in the vitest `node` project (vitest.config.ts).
-lane_vitest() { npx vitest run "${VITEST_FILES[@]}" --maxWorkers="${VITEST_WORKERS:-6}"; }
-lane_eslint() { npx eslint "${ESLINT_FILES[@]}"; }
+lane_vitest() { npx vitest run --maxWorkers="${VITEST_WORKERS:-6}"; }
+lane_eslint() { npm run lint; }
 lane_tsc() { npx tsc --noEmit; }
 lane_node() {
   set -e
+  node --test scripts/ci/heavy-verify.test.mjs
   node --test scripts/check-embedded-borders.checks.mjs
   node --test scripts/business-metrics.checks.mjs
   node --test scripts/seoul-book/daily-report-lib.test.mjs

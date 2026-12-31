@@ -4,6 +4,14 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '**/*.js'
+      - '**/*.cjs'
+      - '**/*.mjs'
+      - '**/*.jsx'
+      - '**/*.ts'
+      - '**/*.cts'
+      - '**/*.mts'
+      - '**/*.tsx'
       - 'package.json'
       - '__tests__/providers/query-provider-scope.test.ts'
       - '__tests__/focus-not-obscured.test.ts'

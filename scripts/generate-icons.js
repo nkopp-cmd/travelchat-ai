@@ -8,15 +8,19 @@
  * npm install sharp --save-dev
  */
 
-const fs = require('fs');
-const path = require('path');
+const sizes = [192, 512];
 
-// Check if sharp is available
-let sharp;
-try {
-    sharp = require('sharp');
-} catch {
-    console.log(`
+async function generateIcons() {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const inputSvg = path.join(__dirname, '../public/icons/icon.svg');
+    const outputDir = path.join(__dirname, '../public/icons');
+
+    let sharp;
+    try {
+        ({ default: sharp } = await import('sharp'));
+    } catch {
+        console.log(`
 ╔════════════════════════════════════════════════════════════════╗
 ║                   PWA Icon Generation                          ║
 ╠════════════════════════════════════════════════════════════════╣
@@ -38,14 +42,9 @@ try {
 ║                                                                ║
 ╚════════════════════════════════════════════════════════════════╝
 `);
-    process.exit(0);
-}
+        return;
+    }
 
-const sizes = [192, 512];
-const inputSvg = path.join(__dirname, '../public/icons/icon.svg');
-const outputDir = path.join(__dirname, '../public/icons');
-
-async function generateIcons() {
     console.log('Generating PWA icons...\n');
 
     // Ensure output directory exists

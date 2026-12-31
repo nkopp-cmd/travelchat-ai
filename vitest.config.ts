@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 const EXT = '{js,mjs,cjs,ts,mts,cts,jsx,tsx}';
-const EXCLUDE = ['node_modules', '.next', '.open-next', '.wrangler', 'dist', 'e2e/**', '.codex-*/**'];
+// These suites register with node:test. Both test:run and CI run them with Node.
+// The CI inventory test verifies that every matching file runs in the native lane.
+const EXCLUDE = ['scripts/**/*.test.mjs', 'node_modules', '.next', '.open-next', '.wrangler', 'dist', 'e2e/**', '.codex-*/**'];
 
 // CI speed (2026-12-14): jsdom + @testing-library setup cost ~2/3 of vitest time, but logic, API and script tests
 // need no DOM. They run in the `node` project with only the Next.js mocks; UI tests keep jsdom.
