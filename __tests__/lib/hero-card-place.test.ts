@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { heroCardPlace, type Box, type HeroCardInput } from "@/lib/landing/hero-card-place";
 
@@ -15,7 +16,7 @@ const base: HeroCardInput = {
 
 describe("hero card placement", () => {
   it("keeps the preferred side when it is free", () => {
-    expect(heroCardPlace(base)).toEqual({ side: "below", dx: 0, dy: 10, covered: [] });
+    expect(heroCardPlace(base)).toEqual({ side: "below", dx: 0, dy: 10, covered: [], hidden: false });
   });
 
   it("moves away from a pin under the card (the 390 px Euljiro case)", () => {
@@ -42,6 +43,49 @@ describe("hero card placement", () => {
       pins: [pinAt(240, 520), pinAt(400 - 20, 410), pinAt(80, 410), pinAt(240, 330), pinAt(160, 330)],
     });
     expect(place.covered.length).toBe(1);
+    expect(place.hidden).toBe(false);
+  });
+
+  it("hides the card and keeps every pin when no side is free of the copy (the 390 x 664 px case)", () => {
+    const place = heroCardPlace({
+      ...base,
+      anchor: { x: 263, y: 384 },
+      card: { width: 230, height: 74 },
+      pins: [pinAt(171, 399), pinAt(125, 474)],
+      avoid: [
+        { left: 16, top: 136, right: 343, bottom: 320 },
+        { left: 16, top: 432, right: 374, bottom: 476 },
+        { left: 16, top: 496, right: 374, bottom: 544 },
+      ],
+      bounds: { left: 0, top: 56, right: 390, bottom: 664 },
+    });
+    expect(place.hidden).toBe(true);
+    expect(place.covered).toEqual([]);
+  });
+
+  it("a visible card never covers copy or leaves the screen, whatever the layout", () => {
+    const box = (maxX: number, maxY: number) => fc.record({
+      left: fc.integer({ min: 0, max: maxX }), top: fc.integer({ min: 0, max: maxY }),
+      width: fc.integer({ min: 1, max: 360 }), height: fc.integer({ min: 1, max: 200 }),
+    }).map(({ left, top, width, height }): Box => ({ left, top, right: left + width, bottom: top + height }));
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 390 }), fc.integer({ min: 0, max: 844 }), fc.array(box(390, 844), { maxLength: 6 }),
+      (x, y, avoid) => {
+        const place = heroCardPlace({ ...base, anchor: { x, y }, avoid });
+        if (place.hidden) return;
+        const left = x + place.dx - base.card.width / 2;
+        const top = y + place.dy;
+        const right = left + base.card.width;
+        const bottom = top + base.card.height;
+        expect(left >= 0 && top >= 0 && right <= 390 && bottom <= 844).toBe(true);
+        expect(avoid.some((zone) => left < zone.right && right > zone.left && top < zone.bottom && bottom > zone.top)).toBe(false);
+      },
+    ));
+  });
+
+  it("hides the card without removing its size, so the next placement still measures it", () => {
+    const placer = readFileSync("lib/landing/observe-hero-card.ts", "utf8");
+    expect(placer).toMatch(/card\.style\.visibility = result\.hidden \? "hidden" : ""/);
   });
 
   it("slides inside the screen instead of covering the copy when the pin sits at the edge (768 px case)", () => {
