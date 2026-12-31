@@ -13,7 +13,7 @@
     "cf:upload:preview": "CLOUDFLARE_ACCOUNT_ID=664f242340bcec2f32daaeee15f58bde opennextjs-cloudflare upload",
     "lint": "eslint",
     "test": "vitest",
-    "test:run": "vitest run",
+    "test:run": "node --import tsx --test \"scripts/**/*.test.mjs\" && vitest run",
     "test:e2e": "playwright test",
     "test:e2e:live": "PLAYWRIGHT_BASE_URL=https://www.localley.io PLAYWRIGHT_ENFORCE_REAL_IMAGES=1 playwright test",
     "test:coverage": "vitest run --coverage",

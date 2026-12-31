@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 
 const workflowPath = '.github/workflows/d1-preview-verification.yml';
 const workflow = readFileSync(workflowPath, 'utf8');
@@ -67,4 +67,29 @@ test('docs-only changes skip the workflow', () => {
     assert.equal(triggers(file), false, file);
   }
   assert.deepEqual(pullRequestPaths().filter((glob) => glob.endsWith('.md')), []);
+});
+
+test('all source changes trigger full ESLint and Vitest discovery', () => {
+  const script = readFileSync('scripts/ci/heavy-verify.sh', 'utf8');
+  assert.match(script, /lane_eslint\(\) \{ npm run lint; \}/);
+  assert.match(script, /lane_vitest\(\) \{ npx vitest run --maxWorkers=/);
+  for (const file of ['components/accessibility/live-region.tsx', 'emails/welcome-email.tsx',
+    'scripts/generate-icons.js', 'lib/api-error-handler.ts', 'new/path/unlisted.test.mjs', 'future.ts']) {
+    assert.ok(triggers(file), file);
+  }
+});
+
+test('the native Node lane covers every script test routed away from Vitest', () => {
+  const script = readFileSync('scripts/ci/heavy-verify.sh', 'utf8');
+  const patterns = script.split('\n')
+    .filter((line) => /^\s*node .*--test /.test(line))
+    .flatMap((line) => line.split(/\s+/).filter((arg) => arg.endsWith('.test.mjs')))
+    .map(globToRegExp);
+  const files = globSync('scripts/**/*.test.mjs');
+  assert.ok(files.includes('scripts/ci/heavy-verify.test.mjs'));
+  for (const file of files) {
+    assert.match(readFileSync(file, 'utf8'), /node:test/, file);
+    assert.ok(patterns.some((pattern) => pattern.test(file)), file);
+    assert.ok(triggers(file), file);
+  }
 });
