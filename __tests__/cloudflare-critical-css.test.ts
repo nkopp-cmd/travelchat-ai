@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyCriticalCss, isCriticalCss, loadCriticalCss, PLANNER_CRITICAL_CSS_PATH, SPOT_CRITICAL_CSS_PATH, withCriticalCss, withoutSheetPreloads } from "@/cloudflare/opennext/critical-css";
+import { applyCriticalCss, CITY_CRITICAL_CSS_PATH, isCriticalCss, loadCriticalCss, PLANNER_CRITICAL_CSS_PATH, SPOT_CRITICAL_CSS_PATH, withCriticalCss, withoutSheetPreloads } from "@/cloudflare/opennext/critical-css";
 import { EDGE_CACHE_HEADER, serveWithEdgeCache } from "@/cloudflare/opennext/edge-html-cache";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { PLANNER_CRITICAL_CSS_ASSET, SPOT_CRITICAL_CSS_ASSET } from "../scripts/cf-static-public-html.mjs";
+import { CITY_CRITICAL_CSS_ASSET, PLANNER_CRITICAL_CSS_ASSET, SPOT_CRITICAL_CSS_ASSET, spotSprite } from "../scripts/cf-static-public-html.mjs";
 
 const A = "/_next/static/chunks/a.css";
 const B = "/_next/static/chunks/b.css";
@@ -10,6 +10,7 @@ const critical = { css: { [A]: ".hero{color:#fff}", [B]: "" } };
 // Spot page order (b before a) differs from the build's key order: the page order must win.
 const spot = `<!DOCTYPE html><html><head><meta charSet="utf-8"/><link rel="stylesheet" href="${B}" data-precedence="next"/>`
   + `<link rel="stylesheet" href="${A}" data-precedence="next"/><title>Spot</title></head><body><h1 class="hero">x</h1></body></html>`;
+const CITY_URL = "https://www.localley.io/spots/city/seoul";
 const SPOT_URL = "https://www.localley.io/spots/0022dc9c-5f13-41fd-9940-38a190795704";
 
 describe("spot critical CSS", () => {
@@ -35,6 +36,10 @@ describe("spot critical CSS", () => {
     expect(isCriticalCss({ css: { [A]: "</style><script>" } })).toBe(false);
     expect(isCriticalCss({ css: { [A]: 1 } })).toBe(false);
     expect(isCriticalCss(null)).toBe(false);
+    expect(isCriticalCss({ ...critical, sprite: {} })).toBe(false);
+    const unsafe = '<svg xmlns="http://www.w3.org/2000/svg"><script></script></svg>';
+    expect(isCriticalCss({ ...critical, sprite: { href: "/icons/sprite-abc.svg", source: unsafe } })).toBe(false);
+    expect(CITY_CRITICAL_CSS_PATH).toBe(`/${CITY_CRITICAL_CSS_ASSET}`);
     expect(SPOT_CRITICAL_CSS_PATH).toBe(`/${SPOT_CRITICAL_CSS_ASSET}`);
   });
 
@@ -96,8 +101,13 @@ describe("spot critical CSS", () => {
     expect(withoutSheetPreloads(`<${A}>; rel=preload; as="font"`, critical)).toBe(`<${A}>; rel=preload; as="font"`);
   });
 
-  it.each([SPOT_URL, "https://www.localley.io/itineraries/new?city=Seoul&days=1"])(
-    "edge cache stores the rewritten HTML only for eligible requests at %s", async (url) => {
+  it.each([
+    [SPOT_URL, "spot"],
+    ["https://www.localley.io/itineraries/new?city=Seoul&days=1", "planner"],
+    [CITY_URL, "city"],
+    ["https://www.localley.io/spots/city/tokyo?utm_source=google", "city"],
+  ])(
+    "edge cache stores the rewritten HTML only for eligible requests at %s", async (url, kind) => {
       const store = new Map<string, Response>();
       const cache = { match: async (r: Request) => store.get(r.url)?.clone(), put: async (r: Request, res: Response) => { store.set(r.url, res); } };
       const page = () => new Response(spot, { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -105,7 +115,7 @@ describe("spot critical CSS", () => {
       const pending: Promise<unknown>[] = [];
       const serve = (url: string) => serveWithEdgeCache(new Request(url), "v1", cache, (p) => pending.push(p), async () => page(), rewrite);
       const miss = await serve(url);
-      expect(rewrite).toHaveBeenCalledWith(expect.any(Response), url === SPOT_URL ? "spot" : "planner");
+      expect(rewrite).toHaveBeenCalledWith(expect.any(Response), kind);
       expect(miss.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
       expect(await miss.text()).toContain("<style>.hero{color:#fff}</style>");
       await Promise.all(pending);
@@ -113,6 +123,9 @@ describe("spot critical CSS", () => {
       expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
       expect(await hit.text()).toContain("<style>.hero{color:#fff}</style>");
       expect(rewrite).toHaveBeenCalledTimes(1);
+      for (const suffix of ["?view=map", "?page=2", "?category=Beauty"]) {
+        expect(await (await serve(CITY_URL + suffix)).text()).toBe(spot);
+      }
       expect(await (await serve("https://www.localley.io/pricing")).text()).toBe(spot);
       expect(await (await serve(`${SPOT_URL}?data_candidate=1`)).text()).toBe(spot);
       expect(rewrite).toHaveBeenCalledTimes(1);
@@ -133,6 +146,56 @@ describe("spot chunks start after the hero (Push AM2)", () => {
     expect(out).toContain(`var S=["/_next/static/chunks/main.js","/_next/static/chunks/page.js"]`);
     expect(out).toContain(`C=["${B}","${A}"]`);
     expect(out).toContain(`<noscript><link rel="stylesheet" href="${B}" data-precedence="next"/>`);
+  });
+
+  it("a city listing photo never defers the chunks or changes the page body", async () => {
+    const html = withChunks(hero);
+    const out = await (await withCriticalCss(new Response(html), critical, "city")).text();
+    expect(out).toContain('media="print"');
+    expect(out).toContain('src="/_next/static/chunks/main.js"');
+    expect(out.slice(out.indexOf("</head>"))).toBe(html.slice(html.indexOf("</head>")));
+  });
+
+  it("keeps the original tab icon and enables the manifest before hydration only for photo spots", async () => {
+    const links = '<link rel="manifest" href="/manifest.json"/><link rel="icon" href="/favicon.ico?v=1" sizes="48x48"/>';
+    const page = withChunks(hero).replace("</head>", links + "</head>");
+    const assets = { ...critical, iconBase64: "AAABAA==" };
+    expect(isCriticalCss(assets)).toBe(true);
+    expect(isCriticalCss({ ...assets, iconBase64: '"><script>' })).toBe(false);
+    const out = await (await withCriticalCss(new Response(page), assets)).text();
+    expect(out).toContain('<noscript><link rel="manifest" href="/manifest.json"/></noscript>');
+    expect(out).toContain('data-entry-icon="/favicon.ico?v=1" href="data:image/x-icon;base64,AAABAA=="');
+    expect(out).toContain('m.rel="manifest"');
+    expect(out.indexOf("t.href=t.dataset.entryIcon")).toBeGreaterThan(0);
+    expect(out.indexOf("t.href=t.dataset.entryIcon")).toBeLessThan(out.indexOf("e.src=u"));
+    expect(await (await withCriticalCss(new Response(page), assets, "city")).text()).toContain(links);
+    expect(await (await withCriticalCss(new Response(page.replace(hero, "")), assets)).text()).toContain(links);
+  });
+
+  it("accepts the generated Phosphor artwork packaged with the spot rules", async () => {
+    const sprite = await spotSprite(process.cwd());
+    expect(sprite?.source).toContain("<symbol");
+    expect(isCriticalCss({ ...critical, sprite })).toBe(true);
+  });
+
+  it("inlines only referenced symbols for a deferred photo and restores their URLs before hydration", async () => {
+    const href = "/icons/sprite-abc.svg";
+    const source = '<svg xmlns="http://www.w3.org/2000/svg"><!-- license --><symbol id="Map"><path d="M1 1"></path></symbol><symbol id="Other"></symbol></svg>';
+    expect(isCriticalCss({ ...critical, sprite: { href, source } })).toBe(true);
+    const icon = `<svg><use href="${href}#Map"></use></svg>`;
+    const rewrite = async (html: string) => (await withCriticalCss(new Response(html), { ...critical, sprite: { href, source } })).text();
+    const out = await rewrite(withChunks(hero + icon + icon));
+    expect(out).toContain(`data-spot-icons="${href}"`);
+    expect(out).toContain("<!-- license -->");
+    expect(out.match(/<symbol id="Map"/g)).toHaveLength(1);
+    expect(out).not.toContain('id="Other"');
+    expect(out.match(/<use data-spot-icon="" href="#Map"/g)).toHaveLength(2);
+    expect(out.indexOf('u.removeAttribute("data-spot-icon")')).toBeGreaterThan(0);
+    expect(out.indexOf('u.removeAttribute("data-spot-icon")')).toBeLessThan(out.indexOf("e.src=u"));
+    expect(await rewrite(withChunks(icon))).toContain(icon);
+    expect(await rewrite(withChunks(hero + icon + icon.replace("#Map", "#Unknown")))).toContain(icon);
+    expect(await rewrite(withChunks(hero + icon.replace("abc", "def")))).toContain("/icons/sprite-def.svg#Map");
+    expect(await rewrite(withChunks(hero + icon).replace(A, "/changed.css"))).toContain(icon);
   });
 
   it("push CI2: a spot without a photo defers behind its intro text; a page with neither keeps its chunks", async () => {

@@ -380,7 +380,7 @@ function cachedResponse(hit: Response, status: "HIT" | "STALE"): Response {
   return response;
 }
 
-type RewriteHtml = (response: Response, page: "spot" | "planner") => Promise<Response>;
+type RewriteHtml = (response: Response, page: "spot" | "planner" | "city") => Promise<Response>;
 
 export async function serveWithEdgeCache(
   request: Request,
@@ -388,7 +388,7 @@ export async function serveWithEdgeCache(
   cache: EdgeCache,
   waitUntil: (promise: Promise<unknown>) => void,
   handler: Handler,
-  // Rewrites fresh planner or spot HTML before it is stored and sent (critical CSS); the cached copy keeps the result.
+  // Rewrites fresh planner, city or spot HTML before it is stored and sent (critical CSS); the cached copy keeps the result.
   rewriteHtml?: RewriteHtml,
   now: () => number = Date.now,
   shared?: SharedCopies,
@@ -447,7 +447,9 @@ async function renderAndStore(
     ? new Request(`${url.origin}${url.pathname}`, request)
     : url.search !== asked.search ? new Request(url.toString(), request) : request);
   if (!storable(request, rendered)) return { response: rendered, stored: false };
-  const page = isSpotDetailPath(url.pathname) ? "spot" : url.pathname === "/itineraries/new" ? "planner" : null;
+  const page = isSpotDetailPath(url.pathname) ? "spot"
+    : url.pathname === "/itineraries/new" ? "planner"
+    : !url.search && SPOTS_CITY_HUB_PATH.test(url.pathname) ? "city" : null;
   const fresh = rewriteHtml && page ? await rewriteHtml(rendered, page).catch(() => rendered) : rendered;
   const stored = new Response(fresh.clone().body, fresh);
   // The Cache API honours Cache-Control on put; visitors still get Next's own header.

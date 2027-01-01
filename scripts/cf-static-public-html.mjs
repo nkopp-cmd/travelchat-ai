@@ -12,7 +12,7 @@
 // The bytes are copied unchanged except for the pages in CRITICAL_CSS_PAGES.
 // Their critical CSS is inlined and their full stylesheets load asynchronously.
 import assert from "node:assert/strict";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import Beasties from "beasties";
 import path from "node:path";
 import postcss from "postcss";
@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { ENTRY_POSTS } from "../lib/landing/entry-posts.mjs";
 import { blogSlugs } from "./blog-index.mjs";
 import { createHash } from "node:crypto";
-import { deferChunkScripts, HOME_HERO, loaderScript } from "./cf-defer-scripts.mjs";
+import { deferChunkScripts, HOME_HERO, loaderScript, prioritizePosterOverIcons } from "./cf-defer-scripts.mjs";
 
 // route -> file in .next/server/app and in the asset directory
 // ("/pricing" resolves to pricing.html under the default html_handling).
@@ -121,6 +121,11 @@ export async function inlineCriticalCss(html, assetsDir) {
 // render-blocking sheets as the home page.
 export const SPOT_CRITICAL_CSS_ASSET = "_localley/critical-spot.json";
 
+// Anonymous, unfiltered /spots/city/<slug>. Keep one of each repeated city chip,
+// both navigation bars and the intro. No content or generated chunk names.
+export const CITY_TEMPLATE_FIXTURE = "scripts/fixtures/city-critical.html";
+export const CITY_CRITICAL_CSS_ASSET = "_localley/critical-city.json";
+
 // The city picker is dynamic. Match the build's styles against its server markup,
 // with text, URLs, scripts and repeated cards stripped. Never serve this fixture.
 export const PLANNER_TEMPLATE_FIXTURE = "scripts/fixtures/planner-critical.html";
@@ -168,7 +173,7 @@ export function firstPaintRules(css) {
 }
 
 /**
- * Critical CSS per stylesheet for dynamic pages. Both the planner and spot detail use the same sheets as
+ * Critical CSS per stylesheet for dynamic pages. The planner, city hubs and spot detail use the same sheets as
  * "/" (root layout CSS), so their hrefs come from the home prerender; the order can differ between routes, so each
  * sheet is matched on its own and the Worker emits the entries in the page's own link order (cascade kept).
  * Returns null when "/" has no stylesheet. The Worker applies the CSS only when a page links exactly these sheets.
@@ -221,22 +226,8 @@ const ENTRY_TARGETS = new Map([
 ]);
 const FLIGHT = /<script>((?:\(self\.__next_f=self\.__next_f\|\|\[\]\)|self\.__next_f)\.push\([\s\S]*?\))<\/script>/g;
 
-// The manifest starts an icon fetch, and Chrome also requests the tab icon
-// at high priority while the poster is painting. Keep the exact ICO (all
-// sizes) in the entry document and let the existing paint/input gate restore
-// the manifest. Only rewrite the known local Next metadata in the head.
-function prioritizePosterOverIcons(html) {
-  const end = html.indexOf("</head>");
-  if (end < 0) return html;
-  const head = html.slice(0, end)
-    .replace('<link rel="manifest" href="/manifest.json">', tag =>
-      '<link data-entry-manifest href="/manifest.json"><noscript>' + tag + '</noscript>')
-    .replace(/<link rel="icon" href="(\/favicon\.ico(?:\?[^"]*)?)"[^>]*>/, (tag, href) => {
-      const ico = readFileSync(new URL("../app/favicon.ico", import.meta.url));
-      return tag.replace(`href="${href}"`, () =>
-        `data-entry-icon="${href}" href="data:image/x-icon;base64,${ico.toString("base64")}"`);
-    });
-  return head + html.slice(end);
+function tabIcon() {
+  return readFileSync(new URL("../app/favicon.ico", import.meta.url)).toString("base64");
 }
 
 // The map competes with the whole site's icon sprite and five pin photos.
@@ -286,11 +277,19 @@ export async function entryDocument(html, route, assets) {
   if (result === shell) return html;
   await mkdir(path.dirname(path.join(assets, src)), { recursive: true });
   await writeFile(path.join(assets, src), flight);
-  if (route === "/") return prioritizePosterOverIcons(prioritizeMap(result));
+  if (route === "/") return prioritizePosterOverIcons(prioritizeMap(result), tabIcon());
   if (route === "/help" || hero === POST_TEXT) {
     return result.replace("</head>", `${MENU_FALLBACK}<script>document.getElementById("entry-menu-fallback").disabled=true</script></head>`);
   }
   return result;
+}
+
+// Bundle the generated Phosphor file with the spot rules. A cache miss needs
+// no second asset read. The Worker selects only symbols in the rendered page.
+export async function spotSprite(root) {
+  const dir = path.join(root, "public/icons");
+  const file = (await readdir(dir)).find(name => /^sprite-[a-f0-9]+\.svg$/.test(name));
+  return file ? { href: "/icons/" + file, source: await readFile(path.join(dir, file), "utf8") } : undefined;
 }
 
 export async function packageStaticPublicHtml(root = process.cwd()) {
@@ -318,8 +317,13 @@ export async function packageStaticPublicHtml(root = process.cwd()) {
     : null;
   if (critical) {
     await mkdir(path.dirname(path.join(assets, SPOT_CRITICAL_CSS_ASSET)), { recursive: true });
-    await writeFile(path.join(assets, SPOT_CRITICAL_CSS_ASSET), JSON.stringify(critical));
+    await writeFile(path.join(assets, SPOT_CRITICAL_CSS_ASSET), JSON.stringify({ ...critical, sprite: await spotSprite(root), iconBase64: tabIcon() }));
     copied.push(`spot critical CSS -> ${SPOT_CRITICAL_CSS_ASSET} (${Object.values(critical.css).join("").length} B)`);
+
+    const hub = await readFile(path.join(root, CITY_TEMPLATE_FIXTURE), "utf8");
+    const city = await templateCriticalCss(home, hub, assets);
+    await writeFile(path.join(assets, CITY_CRITICAL_CSS_ASSET), JSON.stringify(city));
+    copied.push(`city critical CSS -> ${CITY_CRITICAL_CSS_ASSET}`);
 
     const picker = await readFile(path.join(root, PLANNER_TEMPLATE_FIXTURE), "utf8");
     const planner = await templateCriticalCss(home, picker, assets);

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, PLANNER_TEMPLATE_FIXTURE, seoulBookSlugs, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, templateCriticalCss, spotTemplate, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
+import { assertStaticPrerender, CITY_TEMPLATE_FIXTURE, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, PLANNER_TEMPLATE_FIXTURE, seoulBookSlugs, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, templateCriticalCss, spotTemplate, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
 import { HELP_COUNTRIES } from "../lib/help/phrases";
 import { BLOG_POSTS } from "../lib/blog/posts";
 import { NEWSLETTER_STATES } from "../lib/newsletter/states";
@@ -136,6 +136,21 @@ describe("static public HTML assets", () => {
     // Inline CSS resolves url() against the page, so relative font paths must become absolute.
     expect(result.css["/_next/static/chunks/font.css"]).toContain("url(/_next/static/media/g.woff2)");
     expect(await templateCriticalCss(page, template, root)).toBeNull();
+  });
+
+  it("city: includes the intro, booking links, city chips and both navigation bars", async () => {
+    const hub = await readFile(path.join(process.cwd(), CITY_TEMPLATE_FIXTURE), "utf8");
+    expect(hub).toContain('data-testid="concierge-line-hub"');
+    expect(hub).toContain('data-testid="hub-plan-trip"');
+    expect(hub).toContain("text-[15px] leading-6");
+    expect(hub).toContain("city-chip-on");
+    expect(hub).toContain("city-chip-off");
+    expect(hub).toContain('class="spot-nav-slot"');
+    expect(hub).toContain("spot-nav-action");
+    expect(hub).toContain("grid-cols-7");
+    expect(hub).toContain("spot-card-list");
+    expect(hub.match(/data-app-chrome=/g)).toHaveLength(2);
+    expect(hub).not.toMatch(/<script|<style|https?:/);
   });
 
   it("planner: the rules cover the reordered city picker, sticky actions and desktop intro", async () => {

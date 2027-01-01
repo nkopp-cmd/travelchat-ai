@@ -45,6 +45,23 @@ const CHUNK_SCRIPT = /<script\b(?=[^>]*\bsrc="(\/_next\/static\/[^"]+\.js)")(?=[
 const ASYNC_SHEET = /<link\b(?=[^>]*\brel="stylesheet")(?=[^>]*\bmedia="print")(?=[^>]*\bhref="(\/_next\/static\/[^"]+\.css)")[^>]*\/?>/gi;
 const SCRIPT_PRELOAD = /<link\b(?=[^>]*\brel="preload")(?=[^>]*\bas="script")(?=[^>]*\bhref="(\/_next\/static\/[^"]+\.js)")[^>]*\/?>/gi;
 
+// The manifest starts an icon fetch, and Chrome also requests the tab icon
+// at high priority while the poster is painting. Keep the exact ICO (all
+// sizes) in the entry document and let the existing paint/input gate restore
+// the manifest. Only rewrite the known local Next metadata in the head.
+export function prioritizePosterOverIcons(html, iconBase64) {
+  const end = html.indexOf("</head>");
+  if (end < 0) return html;
+  const head = html.slice(0, end)
+    .replace(/<link rel="manifest" href="\/manifest\.json"\/?>/, tag =>
+      '<link data-entry-manifest href="/manifest.json"><noscript>' + tag + '</noscript>')
+    .replace(/<link rel="icon" href="(\/favicon\.ico(?:\?[^"]*)?)"[^>]*>/, (tag, href) => {
+      return tag.replace(`href="${href}"`, () =>
+        `data-entry-icon="${href}" href="data:image/x-icon;base64,${iconBase64}"`);
+    });
+  return head + html.slice(end);
+}
+
 export function loaderScript(scripts, preloads, sheets = [], selector = HERO_SELECTOR) {
   const json = (list) => JSON.stringify(list).replace(/</g, "\\u003c");
   return `<script>(function(){var S=${json(scripts)},P=${json(preloads)},C=${json(sheets)},d=0,h=document.head;`
@@ -52,7 +69,13 @@ export function loaderScript(scripts, preloads, sheets = [], selector = HERO_SEL
     + (scripts.length ? `var F=self.__llF;if(!F)run();else{S.forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=u;h.appendChild(l)});`
     + `var e=document.createElement("script");e.src=F;e.onload=run;e.onerror=function(){try{if(!sessionStorage.getItem("llnf")){sessionStorage.setItem("llnf","1");`
     + `document.cookie="${FLIGHT_INLINE_COOKIE}=1; path=/; max-age=120; samesite=lax";location.reload()}}catch(x){}};h.appendChild(e)}}`
-    + `function run(){S.forEach(function(u){var e=document.createElement("script");e.src=u;e.async=true;h.appendChild(e)})}`
+    + `function run(){`
+    + (selector === SPOT_HERO.selector
+      ? `var m=h.querySelector("link[data-entry-manifest]");if(m){m.rel="manifest";m.removeAttribute("data-entry-manifest")}`
+        + `var t=h.querySelector("link[data-entry-icon]");if(t){t.href=t.dataset.entryIcon;t.removeAttribute("data-entry-icon")}`
+        + `var a=document.querySelector("svg[data-spot-icons]");if(a){document.querySelectorAll("use[data-spot-icon]").forEach(function(u){u.setAttribute("href",a.dataset.spotIcons+u.getAttribute("href"));u.removeAttribute("data-spot-icon")});a.remove()}`
+      : "")
+    + `S.forEach(function(u){var e=document.createElement("script");e.src=u;e.async=true;h.appendChild(e)})}`
       : `dispatchEvent(new Event("localley:entry-painted"))}`)
     + `function later(){requestAnimationFrame(function(){setTimeout(go,0)})}`
     + `var i=document.querySelector(${JSON.stringify(selector).replace(/</g, "\\u003c")});`
