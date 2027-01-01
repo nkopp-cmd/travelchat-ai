@@ -327,7 +327,7 @@
   .city-chip-off { @apply bg-[#100b1c] text-violet-50/85 hover:bg-violet-400/10 hover:text-white; }
 
   /* Push CB2: rows of the city A-Z list (/spots/a-z/<city>), styled from one wrapper class instead of per-row classes. */
-  .spot-az li { @apply truncate text-muted-foreground; }
+  .spot-az li { @apply min-w-0 text-muted-foreground sm:truncate; overflow-wrap: anywhere; }
   .spot-az li > a { @apply text-foreground underline-offset-2 hover:underline; }
 
   /* Premium glow effects */
@@ -1399,6 +1399,35 @@
 @keyframes ll-pick-caption {
     0%, 100% { opacity: 0.55; transform: translateY(calc(var(--pick-h) * -0.24)) scale(0.84); }
     50% { opacity: 1; transform: none; }
+}
+
+/* Keep the spot action beside the phone nav. A full-width nav would cover it
+   because AppBackground creates a separate stacking context. */
+@media (width < 48rem) {
+    body:has(.spot-nav-action) nav[data-app-chrome] {
+        right: 4rem;
+    }
+    body:has(.spot-nav-action) nav[data-app-chrome] > div {
+        gap: 0.25rem;
+        padding-inline: 0.25rem;
+    }
+    body:has(.spot-nav-action) nav[data-app-chrome] a {
+        flex: 1;
+        min-width: 0;
+        padding-inline: 0;
+        white-space: nowrap;
+    }
+    body:has(nav[data-app-chrome]) .spot-nav-action {
+        inset: auto 0 0 auto;
+        transform: none;
+        width: 4rem;
+        height: var(--ll-nav-clearance);
+        padding: 0 0 env(safe-area-inset-bottom, 0px);
+        border-radius: 0;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+    }
 }
 
 /* Full-screen :target cards (help phrases, show-to-driver) hide the app header and bottom nav while open. A z-index

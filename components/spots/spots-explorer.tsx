@@ -352,10 +352,10 @@ export function SpotsExplorer({
                 </div>
             </div>
 
-            {/* Phones: one floating Map button above the bottom nav (the switch above scrolls away). */}
+            {/* Keep Map available when the view switch scrolls away. */}
             {viewMode !== "map" && hasSpots && (
                 <button type="button" disabled={!controlsReady} onClick={() => setViewMode("map")}
-                    className="fixed bottom-[calc(var(--ll-nav-clearance)+1rem)] left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background shadow-overlay active:scale-[0.97] md:hidden">
+                    className="spot-nav-action fixed bottom-[calc(var(--ll-nav-clearance)+1rem)] left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background shadow-overlay active:scale-[0.97] md:hidden">
                     <Map className="h-4 w-4" aria-hidden="true" />
                     Map
                 </button>

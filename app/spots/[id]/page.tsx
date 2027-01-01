@@ -699,7 +699,7 @@ export default async function SpotPage({
         <Link
           href={cityHub ?? "/spots"}
           prefetch={false}
-          className="inline-flex min-h-10 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
+          className="inline-flex min-h-11 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
         >
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           {knownCity ? `Browse ${knownCity} spots` : "Browse all spots"}
@@ -930,7 +930,7 @@ export default async function SpotPage({
               <Link
                 href={`/spots/${spot.id}/tips`}
                 rel="nofollow"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary/10 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary/15"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary/10 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary/15"
               >
                 Traveller tips and photos
               </Link>

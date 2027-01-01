@@ -104,7 +104,7 @@ export function TemplatePicker({ templates }: TemplatePickerProps) {
               aria-pressed={paceFilter === pace}
               onClick={() => handlePaceFilterChange(pace)}
               className={cn(
-                "h-8 shrink-0 rounded-full px-3 text-xs font-semibold transition disabled:opacity-70",
+                "min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold transition disabled:opacity-70",
                 paceFilter === pace
                   ? " bg-primary text-primary-foreground"
                   : " bg-raised text-foreground hover:bg-raised",
