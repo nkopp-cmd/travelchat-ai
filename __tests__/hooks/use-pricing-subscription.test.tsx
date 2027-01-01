@@ -48,6 +48,13 @@ describe("usePricingSubscription (push EE3)", () => {
     expect(mocks.status).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the portal for a past-due buyer with free access", async () => {
+    mocks.auth = { isLoaded: true, isSignedIn: true };
+    mocks.status.mockResolvedValue({ tier: "free", billedTier: "premium", status: "past_due", hasBillingPortal: true });
+    const { result } = renderHook(() => usePricingSubscription());
+    await waitFor(() => expect(result.current).toMatchObject({ tier: "premium", hasBillingPortal: true }));
+  });
+
   it("signed in: a failed status read ends loading and treats the plan as free", async () => {
     mocks.auth = { isLoaded: true, isSignedIn: true };
     mocks.status.mockRejectedValue(new Error("500"));

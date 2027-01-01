@@ -38,7 +38,9 @@ export function usePricingSubscription() {
         await requestBillingPortal();
     }, []);
 
-    const tier: SubscriptionTier = status?.tier || "free";
+    // Pricing still routes a failed card to the portal, never to a second subscription.
+    const tier: SubscriptionTier = status?.status === "past_due" && status.hasBillingPortal && status.billedTier
+        ? status.billedTier : status?.tier || "free";
     return {
         tier,
         // Same contract as useSubscription: loading until auth is known, and while a signed-in status read runs.

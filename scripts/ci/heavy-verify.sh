@@ -260,6 +260,7 @@ VITEST_FILES=(
   __tests__/lib/checkout-trial-property.test.ts
   __tests__/api/subscription-webhook-live.test.ts
   __tests__/api/subscription-webhook-signed.test.ts
+  __tests__/api/subscription-access.test.ts
   __tests__/lib/stripe-customer-ownership.test.ts
   __tests__/lib/stripe-webhook-crypto.test.ts
   __tests__/components/preview-save-spot-button.test.tsx
@@ -918,6 +919,7 @@ ESLINT_FILES=(
   __tests__/lib/checkout-trial-property.test.ts
   __tests__/api/subscription-webhook-live.test.ts
   __tests__/api/subscription-webhook-signed.test.ts
+  __tests__/api/subscription-access.test.ts
   lib/stripe.ts
   app/api/subscription/checkout/route.ts
   app/api/subscription/webhook/route.ts
@@ -1311,6 +1313,7 @@ ESLINT_FILES=(
   lib/concierge/checkout.ts
   lib/concierge/refund.ts
   lib/billing/invoices.ts
+  lib/billing/checkout-attempt.ts
   lib/concierge/webhook.ts
   __tests__/api/newsletter-routes.test.ts
   app/api/auth/[...all]/route.ts

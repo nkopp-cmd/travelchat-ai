@@ -40,6 +40,7 @@ export async function readErrorMessage(response: Response, fallback: string): Pr
 
 export interface SubscriptionStatus {
     tier: SubscriptionTier;
+    billedTier?: SubscriptionTier;
     status: string;
     isActive: boolean;
     hasBillingPortal: boolean;

@@ -1,6 +1,6 @@
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { periodStart } from "@/lib/app-data/d1-rpc";
-import { SubscriptionTier, TIER_CONFIGS } from "@/lib/subscription";
+import { hasSubscriptionAccess, SubscriptionTier, TIER_CONFIGS } from "@/lib/subscription";
 import { isBetaMode, isEarlyAdopter } from "@/lib/early-adopters";
 import { unstable_cache } from "next/cache";
 import { cacheConfig, cacheKeys } from "@/lib/cache";
@@ -259,7 +259,7 @@ async function fetchUserTier(clerkUserId: string): Promise<SubscriptionTier> {
         .single();
 
     // Only return paid tier if subscription is active
-    if (data && ["active", "trialing"].includes(data.status)) {
+    if (data && hasSubscriptionAccess(data.status)) {
         return data.tier as SubscriptionTier;
     }
 

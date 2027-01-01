@@ -9,6 +9,10 @@
 
 export type SubscriptionTier = "free" | "pro" | "premium";
 
+export function hasSubscriptionAccess(status: string): boolean {
+    return status === "active" || status === "trialing";
+}
+
 /** One AI story picture (Gemini) uses 3 credits of `aiImagesPerMonth`. That limit counts credits, not pictures. */
 export const AI_PICTURE_CREDITS = 3;
 

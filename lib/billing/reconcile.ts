@@ -1,10 +1,10 @@
 /**
- * Push OD6: daily backfill of paid subscription invoices into D1 billing_invoices (advisor post-release review of
- * OD4: a failed webhook insert still returns 200, so Stripe never retries and the row would be lost).
+ * Push OD6: daily backfill of paid subscription invoices into D1 billing_invoices as a fallback
+ * when webhook retries do not complete.
  *
  * Bounded by design (Cloudflare cost safety): one Stripe list call per run (one page, max 100 invoices), one owner
  * lookup per distinct customer, no retry, no re-scheduling. It runs inside the existing daily 03:00 UTC Cron Trigger.
- * INSERT OR IGNORE on the invoice id keeps it idempotent with the webhook and with earlier runs.
+ * ON CONFLICT on the invoice id keeps it idempotent with the webhook and with earlier runs.
  */
 import type Stripe from "stripe";
 import { paidInvoiceRow, recordPaidInvoice, type InvoiceDb } from "./invoices";
