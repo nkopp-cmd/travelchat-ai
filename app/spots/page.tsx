@@ -292,6 +292,13 @@ export default async function SpotsPage({ searchParams }: SpotsPageProps) {
                                     {hubPlan.label}
                                 </IntentLink>
                             </Button>
+                            {hub.city && (
+                                <div className="mt-2 lg:hidden">
+                                    <a href="#spot-results" className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline underline-offset-4 hover:decoration-2">
+                                        See spots in {hub.city.name}
+                                    </a>
+                                </div>
+                            )}
                             {/* Push PX3: the hub's only booking step sat 9-22 phone screens down (Busan had none). Server HTML. */}
                             {/* Push OC2: a Seoul/Tokyo Beauty landing gets the "beauty tour" search instead (own probe bucket). */}
                             {hub.city ? <PostToursInline city={hub.city.name} source={landing && BEAUTY_TOUR_CITIES.has(hub.city.slug) ? "beauty-top" : "city-top"} /> : null}
