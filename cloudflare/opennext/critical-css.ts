@@ -1,5 +1,5 @@
 /**
- * Critical CSS for spot detail HTML (Push AL2, spot hero LCP).
+ * Critical CSS for planner and spot detail HTML (Push AL2, spot hero LCP).
  *
  * Spot pages render per request and are edge-cached for an hour (edge-html-cache.ts). Their three stylesheets
  * blocked the first paint: the hero photo arrived in 180 ms, LCP still waited on the 25 KB gzip global sheet.
@@ -11,6 +11,7 @@
  */
 import { deferChunkScripts, SPOT_HERO, SPOT_TEXT } from "../../scripts/cf-defer-scripts.mjs";
 
+export const PLANNER_CRITICAL_CSS_PATH = "/_localley/critical-planner.json";
 export const SPOT_CRITICAL_CSS_PATH = "/_localley/critical-spot.json";
 
 export interface CriticalCss {
@@ -71,17 +72,22 @@ interface AssetFetcher {
 
 // The finished value only, never the promise: a promise belongs to the request that started it, and when that visitor
 // leaves early every other request that waits on it answers 500.
-let loaded: CriticalCss | undefined;
+const loaded = new Map<string, CriticalCss>();
 
 /** Reads the build's critical CSS from the static assets once per isolate (a failed read retries on the next miss). */
-export async function loadCriticalCss(assets: AssetFetcher | undefined): Promise<CriticalCss | null> {
+export async function loadCriticalCss(
+  assets: AssetFetcher | undefined,
+  path: typeof SPOT_CRITICAL_CSS_PATH | typeof PLANNER_CRITICAL_CSS_PATH = SPOT_CRITICAL_CSS_PATH,
+): Promise<CriticalCss | null> {
   if (!assets) return null;
-  if (loaded) return loaded;
+  const cached = loaded.get(path);
+  if (cached) return cached;
   try {
-    const response = await assets.fetch(new Request(`https://assets.local${SPOT_CRITICAL_CSS_PATH}`));
+    const response = await assets.fetch(new Request(`https://assets.local${path}`));
     const body: unknown = response.ok ? await response.json() : null;
-    if (isCriticalCss(body)) loaded = body;
-    return loaded ?? null;
+    if (!isCriticalCss(body)) return null;
+    loaded.set(path, body);
+    return body;
   } catch {
     return null;
   }

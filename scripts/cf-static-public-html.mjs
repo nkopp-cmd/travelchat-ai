@@ -78,6 +78,7 @@ export const STATIC_PUBLIC_PAGES = {
  */
 export const CRITICAL_CSS_PAGES = new Set([
   "/", "/help", "/help/singapore/pay", "/pricing", ...HELP_MENU_ROUTES, ...blogSlugs().map((slug) => `/blog/${slug}`), "/vs/wanderlog",
+  "/seoul/reservations", "/seoul/book", ...seoulBookSlugs().map((slug) => `/seoul/book/${slug}`),
 ]);
 
 const STYLESHEET_LINK = /<link\b[^>]*\brel="stylesheet"[^>]*>/g;
@@ -119,6 +120,11 @@ export async function inlineCriticalCss(html, assetsDir) {
 // (cloudflare/opennext/critical-css.ts). Push AL2: the hero photo loaded in 180 ms, but LCP waited on the same three
 // render-blocking sheets as the home page.
 export const SPOT_CRITICAL_CSS_ASSET = "_localley/critical-spot.json";
+
+// The city picker is dynamic. Match the build's styles against its server markup,
+// with text, URLs, scripts and repeated cards stripped. Never serve this fixture.
+export const PLANNER_TEMPLATE_FIXTURE = "scripts/fixtures/planner-critical.html";
+export const PLANNER_CRITICAL_CSS_ASSET = "_localley/critical-planner.json";
 // The first screen of a live spot page (scripts and preloads removed), the template the rules are matched against.
 // Push NX5: only the content down to 1.2 screens (phone and desktop) plus the fixed header, bottom nav and chat button;
 // the async full sheet styles the rest long before anyone scrolls to it. Refresh it after a larger spot page
@@ -162,16 +168,16 @@ export function firstPaintRules(css) {
 }
 
 /**
- * Critical CSS for the spot template, one entry per stylesheet of this build. The spot route uses the same sheets as
+ * Critical CSS per stylesheet for dynamic pages. Both the planner and spot detail use the same sheets as
  * "/" (root layout CSS), so their hrefs come from the home prerender; the order can differ between routes, so each
  * sheet is matched on its own and the Worker emits the entries in the page's own link order (cascade kept).
- * Returns null when "/" has no stylesheet. The Worker applies the CSS only when a spot page links exactly these sheets.
+ * Returns null when "/" has no stylesheet. The Worker applies the CSS only when a page links exactly these sheets.
  */
-export async function spotCriticalCss(homeHtml, templateHtml, assetsDir) {
+export async function templateCriticalCss(homeHtml, templateHtml, assetsDir) {
   const head = homeHtml.slice(0, homeHtml.indexOf("</head>")).replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
   const sheets = [...new Set((head.match(STYLESHEET_LINK) ?? []).map(hrefOf).filter(Boolean))];
   if (!sheets.length) return null;
-  assert.ok((templateHtml.match(STYLESHEET_LINK) ?? []).length, "the spot template has no stylesheet link");
+  assert.ok((templateHtml.match(STYLESHEET_LINK) ?? []).length, "the template has no stylesheet link");
   const styleTags = (html) => html.match(/<style\b[^>]*>[\s\S]*?<\/style>/g) ?? [];
   const css = {};
   for (const href of sheets) {
@@ -183,7 +189,7 @@ export async function spotCriticalCss(homeHtml, templateHtml, assetsDir) {
     css[href] = firstPaintRules(css[href]);
     assert.doesNotMatch(css[href], /<\/style/i, "critical CSS would close its <style> tag");
   }
-  assert.ok(Object.values(css).some((rules) => rules.length > 0), "no critical CSS for the spot template");
+  assert.ok(Object.values(css).some((rules) => rules.length > 0), "no critical CSS for the template");
   return { css };
 }
 
@@ -290,12 +296,17 @@ export async function packageStaticPublicHtml(root = process.cwd()) {
   }
   const home = await readFile(path.join(app, STATIC_PUBLIC_PAGES["/"]), "utf8");
   const critical = (home.match(STYLESHEET_LINK) ?? []).length
-    ? await spotCriticalCss(home, await spotTemplate(root), assets)
+    ? await templateCriticalCss(home, await spotTemplate(root), assets)
     : null;
   if (critical) {
     await mkdir(path.dirname(path.join(assets, SPOT_CRITICAL_CSS_ASSET)), { recursive: true });
     await writeFile(path.join(assets, SPOT_CRITICAL_CSS_ASSET), JSON.stringify(critical));
     copied.push(`spot critical CSS -> ${SPOT_CRITICAL_CSS_ASSET} (${Object.values(critical.css).join("").length} B)`);
+
+    const picker = await readFile(path.join(root, PLANNER_TEMPLATE_FIXTURE), "utf8");
+    const planner = await templateCriticalCss(home, picker, assets);
+    await writeFile(path.join(assets, PLANNER_CRITICAL_CSS_ASSET), JSON.stringify(planner));
+    copied.push(`planner critical CSS -> ${PLANNER_CRITICAL_CSS_ASSET}`);
   }
   return copied;
 }
