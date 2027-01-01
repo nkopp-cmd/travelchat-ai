@@ -1,3 +1,4 @@
+import { EntryReady } from "@/components/landing/entry-ready";
 import type { Metadata } from "next";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { pageMeta, SITE_URL } from "@/lib/seo/meta";
@@ -31,6 +32,7 @@ export const dynamic = "force-static";
 export default function HelpPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
+      <EntryReady />
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Help", url: "/help" }]} />
       <PageHeader eyebrow="Help" eyebrowIcon={Languages} title="Help me say this"
         lede="Pick the country you are in. Tap a phrase and show the big card to staff or a driver. Works without signal once the page is open." />

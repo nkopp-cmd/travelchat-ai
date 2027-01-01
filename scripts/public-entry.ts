@@ -1,4 +1,4 @@
-// Bundled only into the two prerendered entry documents. Native links, referral
+// Bundled only into the prerendered entry documents. Native links, referral
 // counting and newsletter submission work independently of the app runtime.
 import { signInGateHref, signUpGateHref } from "../lib/auth/gate-href";
 import { getSessionSnapshot, subscribeSession } from "../lib/auth/session-store";
@@ -29,10 +29,12 @@ export function startEntry(scripts: string[]) {
     }
     // Ordered dynamic scripts fetch in parallel. The Flight payload must
     // execute first, even if a cached Next chunk finishes downloading first.
+    const fallback = document.querySelector<HTMLStyleElement>("#entry-menu-fallback");
     for (const src of scripts) {
       const script = document.createElement("script");
       script.async = false;
       script.src = src;
+      if (fallback) script.onerror = () => { fallback.disabled = false; };
       document.head.appendChild(script);
     }
   }
@@ -85,10 +87,10 @@ export function startEntry(scripts: string[]) {
     hydrate();
   }, { capture: true, signal });
 
-  // Match the guide's header while it is plain HTML. Restore the prerendered
+  // Match the non-landing header while it is plain HTML. Restore the prerendered
   // attributes before React takes over.
   const restore: (() => void)[] = [];
-  if (header && location.pathname === "/help/singapore/pay") {
+  if (header && location.pathname !== "/") {
     let last = scrollY;
     const move = () => {
       if (scrollY >= 20 && Math.abs(scrollY - last) < 20) return;

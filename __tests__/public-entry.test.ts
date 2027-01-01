@@ -22,18 +22,30 @@ afterEach(() => {
 });
 
 describe("static entry documents", () => {
-  it("keeps guide query attribution and native forms without starting Next", () => {
-    const path = "/help/singapore/pay";
-    window.history.replaceState(null, "", path + "?utm_source=guide&lang=en");
-    document.body.innerHTML = `<header data-app-chrome><a href="${signUpGateHref(path)}">Join free</a></header>
-      <form data-turnstile><button type="submit">Subscribe to newsletter</button></form>`;
+  it.each(["/help/singapore/pay", "/help", "/blog/seoul-street-food"])(
+    "keeps query attribution and native forms without starting Next on %s", path => {
+      window.history.replaceState(null, "", path + "?utm_source=guide&lang=en");
+      document.body.innerHTML = `<header data-app-chrome><a href="${signUpGateHref(path)}">Join free</a></header>
+        <form data-turnstile><button type="submit">Subscribe to newsletter</button></form>`;
+      startEntry(files);
+      const link = document.querySelector("a")!;
+      expect(link.getAttribute("href")).toBe(signUpGateHref(path + location.search));
+      document.querySelector("button")!.focus();
+      expect(scripts()).toEqual([]);
+      ready();
+      expect(link.getAttribute("href")).toBe(signUpGateHref(path));
+    });
+
+  it("exposes the native navigation when a chunk fails on the first tap", () => {
+    document.head.innerHTML = '<style id="entry-menu-fallback"></style>';
+    const fallback = document.querySelector("style")!;
+    fallback.disabled = true;
+    document.body.innerHTML = '<header data-app-chrome><button type="button">Menu</button></header>';
     startEntry(files);
-    const link = document.querySelector("a")!;
-    expect(link.getAttribute("href")).toBe(signUpGateHref(path + location.search));
-    document.querySelector("button")!.focus();
-    expect(scripts()).toEqual([]);
-    ready();
-    expect(link.getAttribute("href")).toBe(signUpGateHref(path));
+    document.querySelector("button")!.click();
+    expect(fallback.disabled).toBe(true);
+    document.head.querySelector("script")!.dispatchEvent(new Event("error"));
+    expect(fallback.disabled).toBe(false);
   });
 
   it("downloads once in order and replays a cold menu activation only once", () => {

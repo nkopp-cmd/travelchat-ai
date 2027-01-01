@@ -1,3 +1,5 @@
+import { EntryReady } from "@/components/landing/entry-ready";
+import { ENTRY_POSTS } from "@/lib/landing/entry-posts.mjs";
 import type { Metadata } from "next";
 import { clip } from "@/lib/seo/meta";
 import Link from "next/link";
@@ -60,6 +62,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <Link href="/blog" prefetch={false} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> Journal
       </Link>
+      {ENTRY_POSTS.has(post.slug) && <EntryReady />}
       <article>
         <h1 className="text-3xl font-bold leading-tight text-foreground sm:text-4xl">{post.title}</h1>
         <p className="mt-3 text-lg leading-7 text-muted-foreground">{post.description}</p>
