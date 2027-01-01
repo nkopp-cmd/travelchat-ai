@@ -95,7 +95,7 @@ describe("newsletter form placement", () => {
   });
 
   it.each([
-    ["app/help/[country]/page.tsx", 'source="help"', "</section>,", "<HelpPlanLink"],
+    ["app/help/[country]/page.tsx", 'source="help"', "</section>,", "<PostToursLink"],
     ["app/help/[country]/pay/page.tsx", 'source="help-pay"', "</section>,", "<HelpPlanLink"],
   ])("%s renders the form after the first guide block, not at the page end (Push NV2)", (file, source, block, end) => {
     const page = readFileSync(path.join(process.cwd(), file), "utf8");

@@ -71,8 +71,16 @@ function citySlug(cityName: string) {
   return cityName.toLowerCase().replace(/\s+/g, "-");
 }
 
-function encodedInterests(interests: string[]) {
-  return interests.join(",");
+function tripHref(city: string, days: number, interests: string[]) {
+  const params = new URLSearchParams({
+    city,
+    days: String(days),
+    interests: interests.join(","),
+    pace: days <= 2 ? "active" : "moderate",
+    budget: "moderate",
+    localness: "4",
+  });
+  return `/itineraries/new?${params}`;
 }
 
 const PlannerContext = createContext<ReturnType<typeof usePlannerState> | null>(
@@ -91,17 +99,7 @@ function usePlannerState(cities: CityOption[]) {
   const selectedCityMeta =
     cities.find((city) => city.name === selectedCity) ?? cities[0];
 
-  const itineraryHref = useMemo(() => {
-    const params = new URLSearchParams({
-      city: selectedCity,
-      days: String(days),
-      interests: encodedInterests(interests),
-      pace: days <= 2 ? "active" : "moderate",
-      budget: "moderate",
-      localness: "4",
-    });
-    return `/itineraries/new?${params.toString()}`;
-  }, [days, interests, selectedCity]);
+  const itineraryHref = tripHref(selectedCity, days, interests);
 
   const exploreHref = useMemo(() => {
     // Canonical hub URL (no sort): one indexable URL per city hub (indexing diagnosis F5).
@@ -133,12 +131,6 @@ function usePlannerState(cities: CityOption[]) {
     });
   };
 
-  const applyPreset = (preset: (typeof QUICK_PRESETS)[number]) => {
-    setSelectedCity(preset.city);
-    setDays(preset.days);
-    setInterests(preset.interests);
-  };
-
   return {
     cities,
     searchQuery,
@@ -153,7 +145,6 @@ function usePlannerState(cities: CityOption[]) {
     setDays,
     toggleInterest,
     handleSearch,
-    applyPreset,
   };
 }
 function usePlanner() {
@@ -241,15 +232,14 @@ export function LandingTripBuilder() {
   );
 }
 export function LandingPresets() {
-  const { applyPreset } = usePlanner();
   return (
     <section className="ll-below-fold bg-surface py-8">
       <div className="container mx-auto grid max-w-7xl gap-3 px-4 md:grid-cols-3 md:px-6">
         {QUICK_PRESETS.map((preset) => (
-          <button
+          <Link
             key={preset.title}
-            type="button"
-            onClick={() => applyPreset(preset)}
+            href={tripHref(preset.city, preset.days, preset.interests)}
+            prefetch={false}
             className="group overflow-hidden rounded-lg bg-raised text-left transition hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="relative h-24 overflow-hidden">
@@ -266,8 +256,11 @@ export function LandingPresets() {
               <p className="text-sm leading-6 text-muted-foreground">
                 {preset.detail}
               </p>
+              <span className="mt-3 block text-sm font-semibold text-primary group-hover:underline">
+                Plan {preset.days} {preset.days === 1 ? "day" : "days"} in {preset.city}
+              </span>
             </div>
-          </button>
+          </Link>
         ))}
       </div>
     </section>

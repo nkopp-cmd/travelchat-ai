@@ -14,6 +14,12 @@ describe("freePlannerHref (Push AC1)", () => {
     expect(freePlannerHref(null)).toBe("/itineraries/new");
   });
 
+  it("only sends catalog cities and supported whole trip lengths", () => {
+    expect(freePlannerHref("Singapore", 4)).toBe("/itineraries/new?city=Singapore&days=4");
+    expect(freePlannerHref("contact@example.invalid", 4)).toBe("/itineraries/new");
+    for (const days of [0, 1.5, 8, NaN]) expect(freePlannerHref("Seoul", days)).toBe("/itineraries/new?city=Seoul");
+  });
+
   it.each(["app/shared/[shareCode]/page.tsx", "app/users/[username]/page.tsx"])(
     "%s sends visitors to the free planner, never to a bare /sign-up",
     (file) => {
