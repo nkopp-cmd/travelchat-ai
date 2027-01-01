@@ -4,7 +4,7 @@ import { signInGateHref, signUpGateHref } from "../lib/auth/gate-href";
 import { getSessionSnapshot, subscribeSession } from "../lib/auth/session-store";
 import { observeHeroCard } from "../lib/landing/observe-hero-card";
 
-export function startEntry(scripts: string[], initialY?: number) {
+export function startEntry(scripts: string[], nativeButtons?: Set<HTMLButtonElement>) {
   const life = new AbortController();
   const { signal } = life;
   const header = document.querySelector<HTMLElement>("header[data-app-chrome]");
@@ -69,8 +69,11 @@ export function startEntry(scripts: string[], initialY?: number) {
 
   // Preserve the very first tap or keyboard activation while Next downloads.
   // Leave native links, details and the newsletter form alone.
-  const button = (e: Event) => e.target instanceof Element
-    ? e.target.closest<HTMLButtonElement>('header[data-app-chrome] button[type="button"],main button[type="button"]') : null;
+  const button = (e: Event) => {
+    const target = e.target instanceof Element
+      ? e.target.closest<HTMLButtonElement>('header[data-app-chrome] button[type="button"],main button[type="button"]') : null;
+    return target && !nativeButtons?.has(target) ? target : null;
+  };
   for (const type of ["focusin", "pointerover", "pointerdown"]) {
     document.addEventListener(type, e => {
       if (button(e) || e.target === search) hydrate();
@@ -106,7 +109,8 @@ export function startEntry(scripts: string[], initialY?: number) {
   // attributes before React takes over.
   const restore: (() => void)[] = [];
   if (header && location.pathname !== "/") {
-    let last = initialY ?? scrollY;
+    // City HTML can still be streaming. Avoid forcing layout just to read the initial offset.
+    let last = nativeButtons ? 0 : scrollY;
     const move = () => {
       if (scrollY >= 20 && Math.abs(scrollY - last) < 20) return;
       const hide = scrollY >= 20 && scrollY > last;

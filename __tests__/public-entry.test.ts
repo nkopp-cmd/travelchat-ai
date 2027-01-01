@@ -67,31 +67,74 @@ describe("static entry documents", () => {
     expect(fallback.disabled).toBe(false);
   });
 
-  it("queues the city Map tap until the explorer enables the filters", async () => {
-    window.history.replaceState(null, "", "/spots/city/seoul");
-    document.body.innerHTML = '<main><button type="button" class="spot-nav-action" disabled>Map</button>'
-      + '<fieldset aria-label="Spot filters" disabled></fieldset></main>';
+  it("serves city taps before React, then hands off once without replaying them", async () => {
+    window.history.replaceState(null, "", "/spots/city/seoul?utm_source=guide#start");
+    document.body.innerHTML = `<header data-app-chrome>
+      <button type="button" aria-haspopup="dialog">Open menu</button>
+      <nav aria-label="Main pages"><a href="/spots">Explore</a></nav>
+      </header><main><button type="button" class="spot-nav-action" disabled>Map</button>
+      <fieldset aria-label="Spot filters" disabled><div aria-label="Quick filters"><button>Food</button></div></fieldset>
+      <div id="spot-results"></div></main>`;
     const script = document.createElement("script");
     script.dataset.chunks = files.join(" ");
     const current = vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
     const disconnect = vi.fn();
+    const assign = vi.fn();
+    const href = location.origin + "/spots/city/seoul?utm_source=guide&view=map";
+    vi.stubGlobal("location", { href: location.href, pathname: location.pathname, search: location.search, assign });
     vi.stubGlobal("IntersectionObserver", class { observe = vi.fn(); disconnect = disconnect; });
+    const proto = HTMLDialogElement.prototype;
+    const modal = Object.getOwnPropertyDescriptor(proto, "showModal");
+    const show = vi.fn();
+    Object.defineProperty(proto, "showModal", { configurable: true, value: show });
     try {
       await import("../scripts/city-entry");
-      const map = document.querySelector("button")!;
-      const showMap = vi.fn();
-      map.addEventListener("click", showMap);
-      expect(scripts()).toEqual([]);
-      map.click();
+      const menu = document.querySelector("header button") as HTMLButtonElement;
+      const map = document.querySelector("main button") as HTMLButtonElement;
+      const onReactClick = vi.fn();
+      document.querySelector("main")!.addEventListener("click", onReactClick);
+      window.dispatchEvent(new Event("touchstart"));
       window.dispatchEvent(new Event("scroll"));
+      menu.focus();
+      menu.click();
+      expect(show).toHaveBeenCalledOnce();
+      const drawer = document.querySelector("dialog")!;
+      expect(drawer.querySelector('a[href="/spots"]')?.textContent).toBe("Explore");
+      expect(menu.getAttribute("aria-expanded")).toBe("true");
+      drawer.dispatchEvent(new Event("close"));
+      expect(document.activeElement).toBe(menu);
+      expect(document.querySelector("dialog")).toBeNull();
+      map.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      map.click();
+      map.click();
+      expect(assign).toHaveBeenCalledExactlyOnceWith(href);
+      expect(document.querySelector('[role="status"]')?.textContent).toContain("Opening map");
+      expect(onReactClick).not.toHaveBeenCalled();
+      expect(scripts()).toEqual([]);
+      window.dispatchEvent(new Event("pagehide"));
+      expect(map.hasAttribute("aria-busy")).toBe(false);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
       expect(scripts()).toEqual(files);
-      expect(showMap).not.toHaveBeenCalled();
       document.querySelector("fieldset")!.disabled = false;
       await Promise.resolve();
-      expect(showMap).toHaveBeenCalledOnce();
       expect(disconnect).toHaveBeenCalledOnce();
+      expect(onReactClick).not.toHaveBeenCalled();
+      map.click();
+      expect(onReactClick).toHaveBeenCalledOnce();
+      expect(assign).toHaveBeenCalledOnce();
+      const food = document.querySelector("fieldset button") as HTMLButtonElement;
+      food.click();
+      expect(food.getAttribute("aria-busy")).toBe("true");
+      document.querySelector("#spot-results")!.innerHTML = '<span class="animate-spin"></span>';
+      await Promise.resolve();
+      expect(food.getAttribute("aria-busy")).toBe("true");
+      document.querySelector("#spot-results")!.textContent = "Results";
+      await Promise.resolve();
+      expect(food.hasAttribute("aria-busy")).toBe(false);
     } finally {
       current.mockRestore();
+      if (modal) Object.defineProperty(proto, "showModal", modal);
+      else Reflect.deleteProperty(proto, "showModal");
     }
   });
 

@@ -116,12 +116,19 @@ export function deferCityChunks(html, entry) {
   if (!scripts.length || scripts.some(src => !/^\/_next\/static\/chunks\/[\w.~-]+\.js$/.test(src))) return html;
   // The streamed SpotsLoading placeholder animates 49 shapes even below the fold.
   // Let the browser skip that subtree and the offscreen grid until needed.
-  // Restore normal sizing as soon as the explorer enables the controls.
+  // Keep the offscreen rows skipped during filter transitions too. The
+  // grid changes opacity while the router fetches the next set of results.
   const cards = '<style>@media(scripting:enabled){'
     + '.space-y-6:has(>div>.animate-pulse){content-visibility:auto;contain-intrinsic-block-size:auto 1500px}'
-    + 'fieldset[aria-label="Spot filters"][disabled]~div [data-spot-view=grid]>.spot-card{content-visibility:auto;contain-intrinsic-block-size:auto clamp(510px,calc(325px + 54vw),590px)}'
+    + 'fieldset[aria-label="Spot filters"]~div [data-spot-view=grid]>.spot-card{content-visibility:auto;contain-intrinsic-block-size:auto clamp(510px,calc(325px + 54vw),590px)}'
+    + '[aria-label="Quick filters"] button{touch-action:manipulation}'
+    + '[aria-label="Quick filters"] button:is(:active,[aria-busy=true]){box-shadow:inset 0 0 0 2px currentColor;transition:none}'
     + '}</style>';
+  // Download in parallel at low priority. The browser reuses these responses
+  // when the entry attaches the ordered scripts, without executing Next now.
+  const preloads = [...new Set(scripts)].map(src =>
+    `<link rel="preload" as="script" fetchpriority="low" href="${src}">`).join("");
   // A stale or missing entry asset must still start the original app.
   const loader = `<script defer src="${entry}" data-chunks="${scripts.join(" ")}" onerror="this.dataset.chunks.split(' ').forEach(function(u){var s=document.createElement('script');s.src=u;s.async=false;document.head.appendChild(s)})"></script>`;
-  return html.replace(CHUNK_SCRIPT, "").replace(SCRIPT_PRELOAD, "").replace("</head>", () => cards + loader + "</head>");
+  return html.replace(CHUNK_SCRIPT, "").replace(SCRIPT_PRELOAD, "").replace("</head>", () => cards + loader + preloads + "</head>");
 }

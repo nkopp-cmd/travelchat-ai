@@ -168,10 +168,15 @@ describe("spot chunks start after the hero (Push AM2)", () => {
     const render = async (input: string) => (await withCriticalCss(new Response(input), assets, "city")).text();
     const out = await render(html);
     expect(out).toContain(`<script defer src="${cityEntry}" data-chunks="/_next/static/chunks/main.js /_next/static/chunks/page.js"`);
-    expect(out).not.toMatch(/<script src=|as="script"/);
+    expect(out).not.toContain("<script src=");
+    expect(out.match(/<link [^>]*as="script"[^>]*>/g)).toEqual([
+      '<link rel="preload" as="script" fetchpriority="low" href="/_next/static/chunks/main.js">',
+      '<link rel="preload" as="script" fetchpriority="low" href="/_next/static/chunks/page.js">',
+    ]);
     expect(out).toContain(filters + flight);
     expect(out).toContain(".space-y-6:has(>div>.animate-pulse){content-visibility:auto");
-    expect(out).toContain('[disabled]~div [data-spot-view=grid]>.spot-card{content-visibility:auto');
+    expect(out).toContain('[aria-label="Quick filters"] button:is(:active,[aria-busy=true])');
+    expect(out).toContain('fieldset[aria-label="Spot filters"]~div [data-spot-view=grid]>.spot-card{content-visibility:auto');
     expect(out).toContain('media="print"');
     expect(out).toContain("<noscript>");
     for (const other of [html.replace(filters, ""), html.replace(flight, ""), html.replace("page.js", "bad file.js")]) {
