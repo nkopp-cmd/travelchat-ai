@@ -50,7 +50,7 @@ describe("static public HTML assets", () => {
 
   it("inlines critical CSS for the menu uploaders and Journal posts", () => {
     expect([...CRITICAL_CSS_PAGES]).toEqual([
-      "/", "/pricing", ...HELP_COUNTRY_SLUGS.map((slug: string) => `/help/${slug}/menu`),
+      "/", "/help", "/help/singapore/pay", "/pricing", ...HELP_COUNTRY_SLUGS.map((slug: string) => `/help/${slug}/menu`),
       ...BLOG_POSTS.map((p) => `/blog/${p.slug}`), "/vs/wanderlog",
     ]);
   });
@@ -63,7 +63,7 @@ describe("static public HTML assets", () => {
     const all = Object.fromEntries(Object.keys(STATIC_PUBLIC_PAGES).map((r) => [r, route(false)]));
     const dir = await buildTree(all);
     expect(await packageStaticPublicHtml(dir)).toEqual(Object.entries(STATIC_PUBLIC_PAGES).map(([r, f]) => {
-      const treatment = r === "/" ? " (critical CSS, JS after hero)" : CRITICAL_CSS_PAGES.has(r) ? " (critical CSS)" : "";
+      const treatment = CRITICAL_CSS_PAGES.has(r) ? " (critical CSS)" : "";
       return `${r} -> ${f}${treatment}`;
     }));
     for (const file of Object.values(STATIC_PUBLIC_PAGES) as string[]) {

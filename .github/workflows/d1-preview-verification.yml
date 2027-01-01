@@ -4,6 +4,14 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '**/*.js'
+      - '**/*.cjs'
+      - '**/*.mjs'
+      - '**/*.jsx'
+      - '**/*.ts'
+      - '**/*.cts'
+      - '**/*.mts'
+      - '**/*.tsx'
       - 'package.json'
       - '__tests__/providers/query-provider-scope.test.ts'
       - '__tests__/focus-not-obscured.test.ts'
@@ -566,6 +574,7 @@ on:
       - '__tests__/lib/chat-conditions.test.ts'
       - '__tests__/api/chat-candidate-route.test.ts'
       - '__tests__/api/chat-route-provider.test.ts'
+      - '__tests__/api/failed-call-gives-usage-back.test.ts'
       - 'lib/app-data/**'
       - 'lib/notifications/**'
       - '__tests__/lib/auth-notification-store.test.ts'

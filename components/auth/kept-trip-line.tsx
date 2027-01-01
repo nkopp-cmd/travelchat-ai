@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import {
+  browserPreviewDeadline,
   generatedPreviewServerSnapshot,
   generatedPreviewSnapshot,
   parseGeneratedPreview,
@@ -23,11 +24,13 @@ export function keptTripLabel(preview: GeneratedPreview | null): { title: string
  */
 export function KeptTripLine() {
   const raw = useSyncExternalStore(subscribeGeneratedPreview, generatedPreviewSnapshot, generatedPreviewServerSnapshot);
-  const trip = keptTripLabel(parseGeneratedPreview(raw));
-  if (!trip) return null;
+  const preview = parseGeneratedPreview(raw);
+  const trip = keptTripLabel(preview);
+  if (!preview || !trip) return null;
   return (
     <p data-testid="kept-trip" className="mb-6 rounded-xl bg-muted/60 px-4 py-3 text-sm text-foreground">
-      Saving <strong className="font-semibold">{trip.title}</strong> <span className="text-muted-foreground">({trip.detail})</span>
+      <strong className="break-words font-semibold">{trip.title}</strong> ({trip.detail})
+      <span className="block text-muted-foreground">In this browser until {browserPreviewDeadline(preview.createdAt)}.</span>
     </p>
   );
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { checkGeneratedPreview, parseGeneratedPreview, type GeneratedPreview } from "./generated-preview";
+import { checkGeneratedPreview, parseServerDraft, SERVER_DRAFT_SECONDS, type GeneratedPreview } from "./generated-preview";
 
 /**
  * Server copy of the anonymous/free trip preview (shared/plans/localley-preview-server-draft.md).
@@ -8,7 +8,7 @@ import { checkGeneratedPreview, parseGeneratedPreview, type GeneratedPreview } f
  * falls back to the browser copy, as before. The id is a v4 UUID only this browser holds; the draft has no personal data.
  */
 export const DRAFT_COOKIE = "lly_draft";
-export const DRAFT_TTL_SECONDS = 86_400;
+export const DRAFT_TTL_SECONDS = SERVER_DRAFT_SECONDS;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const key = (id: string) => `draft:${id}`;
 
@@ -44,7 +44,7 @@ export async function keepServerDraft(itinerary: unknown, kv: DraftKv | null = p
 export async function readServerDraft(id: unknown, kv: DraftKv | null = previewDraftKv(), now = Date.now()): Promise<GeneratedPreview | null> {
   if (!kv || !isDraftId(id)) return null;
   try {
-    const preview = parseGeneratedPreview(await kv.get(key(id)), now);
+    const preview = parseServerDraft(await kv.get(key(id)), now);
     return preview?.id === id ? preview : null;
   } catch { return null; }
 }

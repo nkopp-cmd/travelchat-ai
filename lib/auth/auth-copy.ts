@@ -21,8 +21,8 @@ const DEFAULT_COPY: Record<AuthMode, AuthCopy> = {
 
 const TRIP_COPY: Record<"preview" | "planner", Record<AuthMode, AuthCopy>> = {
     preview: {
-        "sign-up": { title: "Create an account to save your trip", subtitle: "Your plan stays in this browser while you sign up. Saving and editing come with Pro." },
-        "sign-in": { title: "Sign in to save your trip", subtitle: "Your plan is waiting on the next screen." },
+        "sign-up": { title: "Save your trip with Pro", subtitle: "Joining is free. It does not save your trip. Pro checkout opens next." },
+        "sign-in": { title: "Save your trip with Pro", subtitle: "Sign in to save. If you have a free account, Pro checkout opens next." },
     },
     planner: {
         "sign-up": { title: "Keep planning", subtitle: "Create a free account. Your trip settings stay as you left them." },
@@ -194,6 +194,7 @@ export function authBackLink(redirectUrl: string | null | undefined): AuthBackLi
     if (path === "/spots" || path === "/explore") return { href: "/spots", label: "Back to Explore" };
     // Push FF1: a city hub is a path now (/spots/city/<slug>); go back to that city, still without the query.
     if (path && hubCityFromPath(path)) return { href: path, label: "Back to Explore" };
+    if (path === "/help/singapore/pay") return { href: path, label: "Back to Singapore payment guide" };
     if (path === "/blog") return { href: "/blog", label: "Back to the blog" };
     if (path && BLOG_POST.test(path)) return { href: path, label: "Back to the article" };
     return null;

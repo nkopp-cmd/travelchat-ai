@@ -22,8 +22,8 @@ describe("site URL fallback", () => {
       const hits = rules.filter((rule) => rule.re.test(url)).sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
       return hits[0]?.allow ?? true;
     };
-    for (const url of ["/spots/377bb2cb-1/tips", "/sign-up?redirect_url=%2Fspots%2Fx%2Ftips", "/sign-in?redirect_url=%2Fdashboard", "/api/auth/get-session"]) expect(allowed(url), url).toBe(false);
-    for (const url of ["/", "/spots/377bb2cb-1", "/spots/city/seoul", "/blog/tips-for-seoul", "/sign-up", "/itineraries/new?city=Seoul", "/pricing", "/api/spots/377bb2cb-1/reviews", "/api/spots/377bb2cb-1/photos"]) expect(allowed(url), url).toBe(true);
+    for (const url of ["/spots/377bb2cb-1/tips", "/sign-up?redirect_url=%2Fspots%2Fx%2Ftips", "/sign-in?redirect_url=%2Fdashboard", "/api/auth/get-session", "/api/spots/377bb2cb-1/photos", "/api/spots/377bb2cb-1/room"]) expect(allowed(url), url).toBe(false);
+    for (const url of ["/", "/spots/377bb2cb-1", "/spots/city/seoul", "/blog/tips-for-seoul", "/sign-up", "/itineraries/new?city=Seoul", "/pricing", "/api/spots/377bb2cb-1/reviews", "/api/spots", "/api/places/photo"]) expect(allowed(url), url).toBe(true);
   });
 
   it("slows SEO-tool crawlers and keeps them off share cards, but leaves search engines on the '*' rules (Push DM1)", () => {
@@ -43,6 +43,13 @@ describe("site URL fallback", () => {
     expect(star.rules).not.toContain("Disallow: /spots/*/og");
     // A named group replaces '*' for that bot: it must repeat every '*' Disallow.
     for (const rule of star.rules.filter((r) => r.startsWith("Disallow:"))) expect(tools.rules).toContain(rule);
+  });
+
+  it("closes the photo address only because it never gives a crawler a photo", async () => {
+    const { isAutomatedPlacesRequest } = await import("@/lib/places-guard");
+    for (const ua of ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"]) {
+      expect(isAutomatedPlacesRequest(new Headers({ "user-agent": ua })), ua).toBe(true);
+    }
   });
 
   it("gives every page a self canonical, og:image and a bounded description", () => {

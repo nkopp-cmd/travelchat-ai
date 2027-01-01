@@ -18,12 +18,12 @@ describe("authCopy", () => {
         expect(copy.subtitle).not.toMatch(/pro|trial|image/i);
     });
 
-    it("speaks to the saved trip when sign-up comes from the free-trip preview", () => {
-        expect(authCopy("sign-up", "/itineraries/preview").title).toBe("Create an account to save your trip");
-        expect(authCopy("sign-up", "/itineraries/preview?payment=canceled").title).toBe("Create an account to save your trip");
-        expect(authCopy("sign-in", "/itineraries/preview").title).toBe("Sign in to save your trip");
+    it("explains the paid step before sign-up from the free-trip preview", () => {
+        expect(authCopy("sign-up", "/itineraries/preview").title).toBe("Save your trip with Pro");
+        expect(authCopy("sign-up", "/itineraries/preview?payment=canceled").title).toBe("Save your trip with Pro");
+        expect(authCopy("sign-in", "/itineraries/preview").title).toBe("Save your trip with Pro");
         // Saving needs Pro (POST /api/itineraries/save answers 402 for free accounts): never call the save free.
-        expect(authCopy("sign-up", "/itineraries/preview").subtitle).toContain("Pro");
+        expect(authCopy("sign-up", "/itineraries/preview").subtitle).toContain("It does not save your trip. Pro checkout opens next.");
         expect(authCopy("sign-up", "/itineraries/preview").title).not.toMatch(/free/i);
     });
 
@@ -207,6 +207,11 @@ describe("spot page tips link (Push BP2)", () => {
 });
 
 describe("authBackLink (Push BS2 + BS4)", () => {
+    it.each(["/help/japan/pay", "/help/singapore/pay/other", "//help/singapore/pay"])(
+        "does not offer the Singapore guide for %s", (path) => {
+            expect(authBackLink(path)).toBeNull();
+        },
+    );
     it.each([
         ["/pricing", "/pricing", "Back to pricing"],
         ["/pricing?checkout=pro-monthly", "/pricing", "Back to pricing"],
@@ -214,6 +219,8 @@ describe("authBackLink (Push BS2 + BS4)", () => {
         ["/spots", "/spots", "Back to Explore"],
         ["/explore", "/spots", "Back to Explore"],
         ["/explore?city=tokyo", "/spots", "Back to Explore"],
+        ["/help/singapore/pay", "/help/singapore/pay", "Back to Singapore payment guide"],
+        ["/help/singapore/pay?ref=guide#cards", "/help/singapore/pay", "Back to Singapore payment guide"],
         ["/blog", "/blog", "Back to the blog"],
         ["/blog/paying-in-seoul#tips", "/blog/paying-in-seoul", "Back to the article"],
     ])("links %s back to %s without the query", (target, href, label) => {

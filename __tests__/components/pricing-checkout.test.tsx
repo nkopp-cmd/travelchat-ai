@@ -185,11 +185,13 @@ describe("/pricing subscribe flow", () => {
     mocks.authLoaded = loaded; mocks.subLoading = !loaded;
     render(<PricingPage />);
     for (const [tier, name] of [["pro", "Pro"], ["premium", "Premium"]] as const) {
-      const link = screen.getByRole("link", { name: tier === "pro" ? "Try Pro 7 days free" : `Subscribe to ${name}` });
+      const planLabel = tier === "pro" ? "Try Pro 7 days free" : `Subscribe to ${name}`;
+      const link = screen.getByRole("link", { name: planLabel });
+      expect(screen.queryByRole("button", { name: planLabel })).toBeNull();
       expect(link.getAttribute("href")).toBe(checkoutSignUpUrl(tier, "monthly"));
       expect(link.hasAttribute("disabled")).toBe(false);
     }
-    expect(screen.queryByRole("button", { name: /Subscribe to|days free/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Subscribe to newsletter" }).closest("form")?.getAttribute("action")).toBe("/api/newsletter/subscribe");
     fireEvent.click(screen.getByRole("switch", { name: "Toggle yearly billing" }));
     expect(screen.getByRole("link", { name: "Subscribe to Premium" }).getAttribute("href")).toBe(checkoutSignUpUrl("premium", "yearly"));
     expect(mocks.openCheckout).not.toHaveBeenCalled();

@@ -36,9 +36,9 @@ describe("D1 usage functions", () => {
   });
 
   it("weighted reservation never passes the limit and does not write when denied", async () => {
-    expect((await reserve(2)).data).toEqual([{ allowed: true, new_count: 2, was_at_limit: false }]);
+    expect((await reserve(2)).data).toEqual([{ allowed: true, new_count: 2, was_at_limit: false, period_start: periodStart("monthly") }]);
     expect((await reserve(2)).data).toEqual([{ allowed: false, new_count: 2, was_at_limit: false }]);
-    expect((await reserve(1)).data).toEqual([{ allowed: true, new_count: 3, was_at_limit: false }]);
+    expect((await reserve(1)).data).toEqual([{ allowed: true, new_count: 3, was_at_limit: false, period_start: periodStart("monthly") }]);
     expect((await reserve(1)).data).toEqual([{ allowed: false, new_count: 3, was_at_limit: true }]);
     expect((await reserve(1, 0)).data).toEqual([{ allowed: false, new_count: 3, was_at_limit: true }]);
     expect(db.sqlite.prepare("SELECT count(*) AS n, max(count) AS c FROM legacy_usage").get()).toEqual({ n: 1, c: 3 });

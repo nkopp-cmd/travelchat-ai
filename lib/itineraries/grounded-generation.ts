@@ -1,3 +1,4 @@
+import { activityTimeMinutes } from "./activity-time";
 import { getFirstRealDisplaySpotPhoto } from "@/lib/spots/display-images";
 import { parseSpotCoordinates } from "@/lib/spots/coordinates";
 
@@ -398,7 +399,7 @@ function spotSupportsActivityTime(spot: ItineraryGroundingSpot, activity: Genera
   if (!bestTimes) return true;
   const activityMinutes = activityTimeMinutes(activity);
   const isMorning = activity.type === "morning" || activityMinutes < 12 * 60;
-  const isEvening = activity.type === "evening" || activityMinutes >= 17 * 60;
+  const isEvening = activity.type === "evening" || (Number.isFinite(activityMinutes) && activityMinutes >= 17 * 60);
   if (/early|morning|breakfast/.test(bestTimes) && isEvening) return false;
   if (/late|night|evening/.test(bestTimes) && isMorning) return false;
   if (/lunch|noon/.test(bestTimes) && isEvening) return false;
@@ -648,14 +649,6 @@ function repairWideDay(
     if (!best) return;
     swap(best.index, best.spot);
   }
-}
-
-function activityTimeMinutes(activity: GeneratedActivity): number {
-  const value = activity.time?.trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)$/i);
-  if (!value) return Number.POSITIVE_INFINITY;
-  let hours = Number(value[1]) % 12;
-  if (value[3].toUpperCase() === "PM") hours += 12;
-  return hours * 60 + Number(value[2]);
 }
 
 const THEME_STOP_WORDS = new Set(["day", "the", "and", "local", "explore", "discoveries", "city"]);

@@ -485,15 +485,14 @@ export function ItineraryWizard({ initialData, initialStep, initialCities = null
         : typeof result.error?.message === "string" ? result.error.message : undefined;
       // Handle specific error types
       if (errorCode === "signup_required" || errorCode === "unauthorized") {
-        // Push BL3: the free plan from the last 24 h is still in this browser. Open it (Save -> sign-up/checkout)
-        // instead of a bare sign-up wall, so the visitor sees what they get before the account step.
+        // A kept plan for another city must not replace the new request on the way to sign-up.
         // Loaded on demand (push CH1): generated-preview is only needed after a generate call.
         const { GENERATED_PREVIEW_PATH, generatedPreviewSnapshot, parseGeneratedPreview } = await import("@/lib/trips/generated-preview");
         const kept = parseGeneratedPreview(generatedPreviewSnapshot());
-        if (kept) {
+        if (kept && kept.itinerary.city.toLowerCase() === data.city.toLowerCase()) {
           toast({
             title: "Your free plan is ready",
-            description: `Save your ${kept.itinerary.city} plan to keep it and build more trips.`,
+            description: `Open your ${kept.itinerary.city} plan here. Pro saves it to your account.`,
           });
           router.push(GENERATED_PREVIEW_PATH);
           return;

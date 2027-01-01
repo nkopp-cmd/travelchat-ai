@@ -38,7 +38,7 @@ async function checkAndIncrementUsageWeighted(db: PreviewAppDataReader, args: Ar
     journal(db, "usage_tracking", "upsert", { clerk_user_id: owner, usage_type: usageType, period_start: start, period_type: periodType }),
   ]);
   const written = upsert.results?.[0] as { count?: number } | undefined;
-  if (typeof written?.count === "number") return [{ allowed: true, new_count: written.count, was_at_limit: false }];
+  if (typeof written?.count === "number") return [{ allowed: true, new_count: written.count, was_at_limit: false, period_start: start }];
   const current = await db.prepare("SELECT count FROM legacy_usage WHERE ownerId = ? AND usageType = ? AND periodType = ? AND periodStart = ?")
     .bind(owner, usageType, periodType, start).first<{ count: number }>();
   const count = current?.count ?? 0;
