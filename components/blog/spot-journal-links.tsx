@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { plannerHref, spotJournalPosts, spotPagePosts } from "@/lib/blog/posts";
+import { spotJournalPosts, spotPagePosts } from "@/lib/blog/posts";
 
 /**
  * FD3: "In the Journal" on a spot page — the posts that link this spot, from the bundled posts (no DB call, no request).
@@ -7,10 +7,10 @@ import { plannerHref, spotJournalPosts, spotPagePosts } from "@/lib/blog/posts";
  * every post gets links from spot pages. A spot that no post links also gets a "Plan it" link when the planner offers
  * that city (push FG1).
  */
-export function SpotJournalLinks({ spotId, city, planCity }: {
+export function SpotJournalLinks({ spotId, city, planHref }: {
   spotId: string;
   city?: { name: string; slug: string } | null;
-  planCity?: string;
+  planHref?: string;
 }) {
   const spotPosts = spotJournalPosts(spotId);
   const posts = spotPagePosts(spotId, city);
@@ -26,11 +26,11 @@ export function SpotJournalLinks({ spotId, city, planCity }: {
           </li>
         ))}
       </ul>
-      {spotPosts.length === 0 && planCity && (
+      {spotPosts.length === 0 && planHref && (
         <p className="text-sm">
-          <Link href={plannerHref(planCity)} prefetch={false} data-testid="spot-journal-plan"
+          <Link href={planHref} prefetch={false} data-testid="spot-journal-plan"
             className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary/80">
-            Plan it: a free day-by-day {planCity} trip →
+            Plan it: a free day-by-day {city?.name} trip →
           </Link>
         </p>
       )}

@@ -1,3 +1,4 @@
+import { freePlannerHref } from "@/lib/planner-href";
 import bundle from "./posts.generated.json";
 import { tripStoryAlt } from "./trip-story";
 import { ENABLED_CITIES, getCityByName, getCityBySlug } from "@/lib/cities";
@@ -56,6 +57,36 @@ export function postPlannerCity(body: string): string | undefined {
 /** Planner URL for one city (the planner reads ?city= and opens at the trip-length step). */
 export function plannerHref(city: string): string {
   return `/itineraries/new?city=${encodeURIComponent(city)}`;
+}
+
+// These stories explicitly describe a slow or easy trip. A walking route alone
+// doesn't imply a pace. Leave ordinary city guides and multi-option articles alone.
+const relaxedStories = new Set([
+  "three-easy-days-in-chiang-mai-for-first-time-visitors",
+  "singapore-at-a-slow-pace-for-four-days",
+  "seoul-in-one-day-antiques-and-hillside-walks",
+  "osaka-in-3-days-at-an-easy-pace",
+  "tokyo-at-walking-pace-a-two-day-first-visit",
+  "a-slow-one-day-trip-around-kuala-lumpur-chinatown",
+  "bali-in-3-days-slow-paths-gardens-and-sea",
+]);
+
+export function postPlan(post: BlogPost) {
+  const city = post.plannerCity;
+  if (!city) return { body: post.body };
+  const original = plannerHref(city);
+  // Only illustrated trip stories have a fixed sequence of days. Never infer
+  // a length from numbers in the title (prices, dates, alternative trips).
+  const days = post.illustration ? post.body.match(/^## Day \d+:/gm)?.length
+    : post.slug === "seoul-trip-cost" ? 5 : undefined;
+  const pace = relaxedStories.has(post.slug) ? "relaxed" : undefined;
+  const href = days ? freePlannerHref(city, days, pace) : original;
+  return {
+    href,
+    days,
+    pace,
+    body: post.body.replaceAll(`](${original})`, `](${href})`),
+  };
 }
 
 /** One own place photo (R2, /media/spot) at the top of a post, with its credit line. */

@@ -153,6 +153,7 @@ export default async function SharedItineraryPage({ params, searchParams }: { pa
         notFound();
     }
 
+    const plannerHref = freePlannerHref(itinerary.city, itinerary.days);
     const { dailyPlans, insights: itineraryInsights } =
         buildItineraryDisplayPayload<DayPlan>(itinerary.activities);
 
@@ -209,7 +210,7 @@ export default async function SharedItineraryPage({ params, searchParams }: { pa
                                 </div>
                                 <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
                                     <SharedActions itineraryId={itinerary.id} shareCode={shareCode} candidate={candidate} />
-                                    <Link href={freePlannerHref(itinerary.city)} prefetch={false} data-testid="shared-plan-own">
+                                    <Link href={plannerHref} prefetch={false} data-testid="shared-plan-own">
                                         <Button className="h-10 rounded-xl bg-primary text-primary-foreground">
                                             <Sparkles className="mr-2 h-4 w-4" />
                                             Create mine
@@ -319,7 +320,7 @@ export default async function SharedItineraryPage({ params, searchParams }: { pa
                                 <h3 className="text-2xl font-bold mb-2">Ready to discover your own hidden gems?</h3>
                                 <p className="text-muted-foreground">Plan your own trip with real local spots. {QUICK_START_OFFER}.</p>
                             </div>
-                            <Link href={freePlannerHref(itinerary.city)} prefetch={false} data-testid="shared-plan-footer">
+                            <Link href={plannerHref} prefetch={false} data-testid="shared-plan-footer">
                                 <Button size="lg" className="bg-primary text-primary-foreground">
                                     <Sparkles className="mr-2 h-5 w-5" />
                                     Start planning

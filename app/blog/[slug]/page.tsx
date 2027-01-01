@@ -9,7 +9,7 @@ import { LocalleySignup } from "@/components/newsletter/localley-signup";
 import { PostPlannerLink } from "@/components/blog/post-planner-link";
 import { PostToursInline, PostToursLink } from "@/components/blog/post-tours-link";
 import { BlogMarkdown, TripStoryFigure, headingId } from "@/lib/blog/markdown";
-import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, plannerHref, postBookingCity, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
+import { BLOG_POSTS, blogPost, formatPostDate, relatedPosts, postPlan, postBookingCity, postToc, splitFirstSection, splitLead } from "@/lib/blog/posts";
 import { spotPhotoSrcSet } from "@/lib/spots/own-photo";
 import { blogBreadcrumbJsonLd, blogFaqJsonLd, blogPostingJsonLd, jsonLdHtml, postImage, postUrl } from "@/lib/blog/seo";
 
@@ -44,7 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const post = blogPost((await params).slug);
   if (!post) notFound();
-  const { lead, rest } = splitLead(post.body);
+  const plan = postPlan(post);
+  const { lead, rest } = splitLead(plan.body);
   // Push CI1: lead + first section come before the photo, so the phone LCP is text (the lazy photo starts below the fold).
   const { first, after } = splitFirstSection(rest);
   const related = relatedPosts(post, undefined, 14);
@@ -67,7 +68,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <h1 className="text-3xl font-bold leading-tight text-foreground sm:text-4xl">{post.title}</h1>
         <p className="mt-3 text-lg leading-7 text-muted-foreground">{post.description}</p>
         {lead && <BlogMarkdown source={lead} returnPath={`/blog/${post.slug}`} />}
-        <PostPlannerLink city={post.plannerCity} />
+        <PostPlannerLink city={post.plannerCity} plan={plan} />
         {toc.length > 0 && (
           <nav aria-labelledby="post-toc" className="mt-6 rounded-2xl bg-surface p-4 shadow-surface">
             <h2 id="post-toc" className="text-sm font-semibold text-foreground">On this page</h2>
@@ -118,13 +119,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           {post.photo && <> · <Link href="/credits" prefetch={false} className="underline-offset-2 hover:underline">Photo credits</Link></>}
         </p>
       </article>
-      {post.plannerCity && (
+      {post.plannerCity && plan.href && (
         <section className="mt-10 rounded-2xl bg-surface p-5 shadow-surface">
           <h2 className="text-xl font-semibold text-foreground">Plan your {post.plannerCity} days</h2>
           <p className="mt-2 text-base leading-7 text-muted-foreground">
             Get a free day-by-day {post.plannerCity} plan built from spots locals rate. Your first plan needs no account.
           </p>
-          <Link href={plannerHref(post.plannerCity)} prefetch={false}
+          <Link href={plan.href} prefetch={false}
             className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             Plan a free {post.plannerCity} trip
           </Link>
@@ -146,8 +147,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </ul>
           {/* Push EL3: crawl path from indexed posts to the templates and the trending list. */}
           <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            {post.plannerCity && (
-              <Link href={plannerHref(post.plannerCity)} prefetch={false} data-testid="related-plan" className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Plan it: a free {post.plannerCity} trip</Link>
+            {post.plannerCity && plan.href && (
+              <Link href={plan.href} prefetch={false} data-testid="related-plan" className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Plan it: a free {post.plannerCity} trip</Link>
             )}
             <Link href="/templates" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">Ready-made trip templates</Link>
             <Link href="/trending" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">See spots in the news</Link>

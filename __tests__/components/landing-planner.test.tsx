@@ -189,12 +189,17 @@ describe("landing planner islands", () => {
         .getAttribute("href"),
     ).toContain("/spots/city/tokyo");
   });
-  it("applies presets to the same shared route", () => {
+  it.each([
+    ["One night in Seoul", "Seoul", "1", "active", "Food & Dining,Nightlife & Bars"],
+    ["Tokyo cafe weekend", "Tokyo", "2", "active", "Cafes & Coffee,Art & Culture"],
+    ["Bangkok street-food run", "Bangkok", "3", "moderate", "Street Food,Food & Dining"],
+  ])("opens %s from the card without a second trip to the builder", (title, city, days, pace, interests) => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: /Tokyo cafe weekend/ }));
-    expect(tripParams().get("city")).toBe("Tokyo");
-    expect(tripParams().get("days")).toBe("2");
-    expect(tripParams().get("interests")).toBe("Cafes & Coffee,Art & Culture");
+    const card = screen.getByRole("link", { name: new RegExp(title) });
+    expect(card.getAttribute("target")).toBeNull();
+    const url = new URL(card.getAttribute("href")!, location.origin);
+    expect(url.pathname).toBe("/itineraries/new");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ city, days, interests, pace, budget: "moderate", localness: "4" });
   });
   it("retains at least one interest and at most three", () => {
     mount();
@@ -220,11 +225,12 @@ describe("landing planner islands", () => {
     mount();
     push.mockClear();
     fireEvent.click(
-      screen.getByRole("button", { name: /Bangkok street-food run/ }),
+      screen.getByRole("button", { name: /^Tokyo\s*Small streets$/ }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Food" }));
     fireEvent.submit(screen.getByRole("textbox").closest("form")!);
     expect(push).toHaveBeenCalledWith(
-      "/spots/city/bangkok?category=Street",
+      "/spots/city/tokyo?category=Cafes",
     );
   });
   it("passes button styling through and prevents speculative navigation", () => {

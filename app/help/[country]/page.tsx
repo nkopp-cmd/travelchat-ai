@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LocalleySignup } from "@/components/newsletter/localley-signup";
-import { HelpPlanLink } from "@/components/help/help-plan-link";
+import { DayPlanLink } from "@/components/help/help-plan-link";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { absoluteUrl, pageMeta } from "@/lib/seo/meta";
 import Link from "next/link";
@@ -78,7 +78,10 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
       {/* Push NV2: the form sat in the last phone screen (y 5705 of 6029); it now follows the first phrase group. */}
       {groups.map((group, index) => [
         <section key={group.id} aria-labelledby={`h-${group.id}`} className="mt-8">
-          <h2 id={`h-${group.id}`} className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+            <h2 id={`h-${group.id}`} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h2>
+            {index === 0 && <DayPlanLink countrySlug={country.slug} />}
+          </div>
           <ul className="flex flex-col gap-2">
             {group.phrases.map((phrase) => (
               <li key={phrase.id}>
@@ -109,7 +112,7 @@ export default async function HelpCountryPage({ params }: { params: Promise<{ co
       <PostToursLink city={country.name} placement="help" />
       {/* Push EI2: the country guide is indexable; the /pay tool that linked these posts is noindex. */}
       <HelpJournalLinks posts={helpCountryPosts(country.slug)} id="help-journal" />
-      <HelpPlanLink countrySlug={country.slug} />
+      {!groups.length && <DayPlanLink countrySlug={country.slug} />}
     </div>
   );
 }

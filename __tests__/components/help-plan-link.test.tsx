@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HELP_COUNTRIES } from "@/lib/help/phrases";
 import { ALL_CITIES } from "@/lib/cities";
 import { HELP_PLAN_CITY, HelpPlanLink, helpPlanHref } from "@/components/help/help-plan-link";
+import CountryGuide from "@/app/help/[country]/page";
 import HelpPage from "@/app/help/page";
 import TrendingPage from "@/app/trending/page";
 
@@ -31,6 +32,16 @@ describe("help guide link to the free planner", () => {
     expect(html).toContain("Plan a free day in Tokyo");
     expect(html).toContain("First plan free · no sign-up");
     expect(renderToStaticMarkup(<HelpPlanLink countrySlug="laos" />)).toBe("");
+  });
+
+  it.each(HELP_COUNTRIES)("puts the one-day plan next to the first group in $slug", async ({ slug }) => {
+    const html = renderToStaticMarkup(await CountryGuide({ params: Promise.resolve({ country: slug }) }));
+    const guide = document.createElement("div");
+    guide.innerHTML = html;
+    const first = guide.querySelector('a[id^="phrase-"]')!.closest("section")!;
+    const link = first.querySelector<HTMLAnchorElement>('[data-testid="help-plan-trip"]')!;
+    expect(link.getAttribute("href")).toBe(`${helpPlanHref(slug)}&days=1`);
+    expect(link.target).toBe("");
   });
 
   // Push AL1: the planner CTA was a grey button whose long label was cut off on phones.

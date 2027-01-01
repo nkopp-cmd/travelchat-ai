@@ -40,3 +40,15 @@ export function HelpPlanLink({ countrySlug }: { countrySlug: string }) {
   if (!href) return null;
   return <FreePlanLink href={href} label={`Plan a free day in ${HELP_PLAN_CITY[countrySlug]}`} testId="help-plan-trip" />;
 }
+
+/** Keep the action beside the first phrase even when translations wrap. */
+export function DayPlanLink({ countrySlug }: { countrySlug: string }) {
+  const href = helpPlanHref(countrySlug);
+  if (!href) return null;
+  return (
+    <Link href={`${href}&days=1`} prefetch={false} data-testid="help-plan-trip"
+      className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary/80">
+      Plan a free day in {HELP_PLAN_CITY[countrySlug]} →
+    </Link>
+  );
+}

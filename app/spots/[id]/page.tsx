@@ -664,7 +664,9 @@ export default async function SpotPage({
 
   // B11: a clinic page carries one risk note and no booking or partner link.
   const clinic = isClinicRow({ category: spot.category, subcategories: spot.subcategories });
-  const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity: knownCity, lat: spot.location.lat, lng: spot.location.lng, clinic }, offeredPlannerCities);
+  // The display name can be shorter than the catalog name (Ho Chi Minh vs Ho Chi Minh City).
+  const plannerCity = citySlug ? getCityBySlug(citySlug)?.name ?? null : null;
+  const plan = spotPlanLink({ id: spot.id, name: spot.name, plannerCity, lat: spot.location.lat, lng: spot.location.lng, clinic }, offeredPlannerCities);
   const gygLink = gygSpotLink({ name: spot.name, category: spot.category, city, subcategories: spot.subcategories }, gygPartnerId());
   const beautyLink = candidate ? null : beautyLandingLink(spot, citySlug && knownCity ? { slug: citySlug, name: knownCity } : null, directory);
 
@@ -896,7 +898,7 @@ export default async function SpotPage({
           <SpotJournalLinks
             spotId={spot.id}
             city={knownCity && citySlug ? { name: knownCity, slug: citySlug } : null}
-            planCity={knownCity && offeredPlannerCities?.has(knownCity) ? knownCity : undefined}
+            planHref={plannerCity && offeredPlannerCities?.has(plannerCity) ? plan.href : undefined}
           />
         )}
 

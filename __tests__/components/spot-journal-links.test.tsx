@@ -47,25 +47,25 @@ describe("spot -> Journal posts map (push FD3)", () => {
   it("the spot page renders the block with its city and planner city", () => {
     const src = readFileSync("app/spots/[id]/page.tsx", "utf8");
     expect(src).toMatch(/<SpotJournalLinks\s+spotId=\{spot\.id\}\s+city=/);
-    expect(src).toContain("offeredPlannerCities?.has(knownCity)");
+    expect(src).toContain("offeredPlannerCities?.has(plannerCity) ? plan.href");
   });
 
   it("push FG1: a spot without posts shows its city's guides, max 4, plus Plan it", () => {
     const NONE = "00000000-0000-0000-0000-000000000000";
     const bangkok = { name: "Bangkok", slug: "bangkok" };
-    const html = renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={bangkok} planCity="Bangkok" />);
+    const html = renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={bangkok} planHref={`/itineraries/new?spot=${NONE}&city=Bangkok`} />);
     expect(html).toContain("Travel guides from the Journal");
     const hrefs = [...html.matchAll(/href="(\/blog\/[^"]+)"/g)].map((m) => m[1]);
     expect(hrefs.length).toBe(4);
     expect(html).toContain("/blog/paying-in-bangkok");
-    expect(html).toContain('href="/itineraries/new?city=Bangkok"');
+    expect(html).toContain(`href="/itineraries/new?spot=${NONE}&amp;city=Bangkok"`);
     // no planner city -> no Plan it link; no city -> nothing
     expect(renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={bangkok} />)).not.toContain("/itineraries/new");
     expect(renderToStaticMarkup(<SpotJournalLinks spotId={NONE} city={null} />)).toBe("");
   });
 
   it("push FG1: a spot with its own posts keeps 'In the Journal' and gets no Plan it", () => {
-    const html = renderToStaticMarkup(<SpotJournalLinks spotId={GWANGJANG} city={{ name: "Seoul", slug: "seoul" }} planCity="Seoul" />);
+    const html = renderToStaticMarkup(<SpotJournalLinks spotId={GWANGJANG} city={{ name: "Seoul", slug: "seoul" }} planHref="/itineraries/new?city=Seoul" />);
     expect(html).toContain("In the Journal");
     expect(html).not.toContain("guides from the Journal");
     expect(html).not.toContain("/itineraries/new");
