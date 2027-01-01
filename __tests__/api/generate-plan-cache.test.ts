@@ -124,6 +124,30 @@ describe("POST /api/itineraries/generate plan cache", () => {
     vi.mocked(checkAndIncrementUsage).mockClear();
   });
 
+  it.each([null, "user-free"])("expands one-day stops before preview and cache for %s", async (userId) => {
+    state.userId = userId;
+    const { POST } = await import("@/app/api/itineraries/generate/route");
+    const generate = vi.mocked(generateItineraryTextWithFallback);
+    const rawContent = JSON.stringify({
+      title: "Seoul like a local", subtitle: "Markets and lanes", localScore: 8, estimatedCost: "$15",
+      highlights: [], insights: [], theme: "Day 1",
+      stops: [[1, "Gwangjang Market", "10:00", "morning", "1 h", "$10"], [2, "Ikseon-dong Lanes", "14:00", "afternoon", "1 h", "$5"]],
+    });
+    generate.mockResolvedValueOnce({ ...await generate.getMockImplementation()!({} as never), rawContent });
+    const body = { city: "seoul", days: 1 };
+    const first = await (await POST(post(body))).json();
+    const cached = await (await POST(post(body))).json();
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls[0][0].systemPrompt).toContain('"stops"');
+    expect(first.itinerary).toMatchObject({
+      city: "Seoul", days: 1,
+      dailyPlans: [{ day: 1, theme: "Day 1", activities: [{ name: "Gwangjang Market" }, { name: "Ikseon-dong Lanes" }] }],
+    });
+    expect(first.itinerary).not.toHaveProperty("stops");
+    expect(cached.itinerary).toEqual(first.itinerary);
+    expect(cached.meta.cached).toBe(true);
+  });
+
   it("serves the second identical anonymous request from the cache with the same response shape", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const { POST } = await import("@/app/api/itineraries/generate/route");

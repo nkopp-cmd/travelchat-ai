@@ -1,5 +1,6 @@
 import { TEXT_MODEL } from "@/lib/llm/env";
 import { parsePrivateItineraryJSON } from "./diagnostics";
+import { z } from "zod";
 import { OpenAI } from "openai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isTipLikeActivity, sanitizeGeneratedDailyPlans } from "./sanitize-itinerary";
@@ -18,7 +19,7 @@ export const getOpenAIClient = () => {
 // The model picks the places, the times and the trip texts only. hydrateActivity (lib/itineraries/grounded-generation.ts)
 // replaces the address, description, category and score of every stop with the stored spot, so text the model wrote for
 // them was thrown away after the visitor had waited for it.
-export const SYSTEM_PROMPT = `
+const GUIDE_RULES = `
 You are Alley, a savvy local travel guide who helps travelers discover authentic hidden gems and trendy alley spots while avoiding tourist traps.
 
 CRITICAL: You MUST respond with ONLY valid JSON. No markdown, no explanations, no extra text. Just pure JSON.
@@ -48,7 +49,17 @@ Generate detailed itineraries that emphasize:
 - Practical local notes separated into itinerary-level insights
 
 You MUST return ONLY this valid JSON structure (no markdown formatting, no backticks, no extra text), written on ONE line without spaces or line breaks between the fields:
-{
+`;
+
+const TITLE_RULES = `TITLE RULES:
+- Title must be SHORT (3-5 words max)
+- Use the subtitle for longer descriptions
+- Good titles: "Seoul Hidden Gems", "Tokyo Food Trail", "Taipei Family Adventure"
+- Bad titles: "7 Days of Exploring Seoul's Hidden Alleyways and Secret Food Spots"
+
+`;
+
+export const SYSTEM_PROMPT = `${GUIDE_RULES}{
   "title": "string (SHORT 3-5 words, e.g., 'Seoul Hidden Gems', 'Tokyo Food Adventure', 'Taipei with Baby')",
   "subtitle": "string (brief tagline, e.g., 'Exploring secret alleys and local favorites')",
   "city": "string",
@@ -81,13 +92,7 @@ You MUST return ONLY this valid JSON structure (no markdown formatting, no backt
   ]
 }
 
-TITLE RULES:
-- Title must be SHORT (3-5 words max)
-- Use the subtitle for longer descriptions
-- Good titles: "Seoul Hidden Gems", "Tokyo Food Trail", "Taipei Family Adventure"
-- Bad titles: "7 Days of Exploring Seoul's Hidden Alleyways and Secret Food Spots"
-
-EXAMPLE of a GOOD activity:
+${TITLE_RULES}EXAMPLE of a GOOD activity:
 {
   "spotId": 7,
   "time": "12:00 PM",
@@ -109,6 +114,50 @@ EXAMPLE of a GOOD insight (separate from dailyPlans):
   "kind": "transport"
 }
 `;
+
+// Keep the full name alongside the number: restoreSpotIds uses it to correct a slipped number.
+export const ONE_DAY_PROMPT = `${GUIDE_RULES}{
+  "title": "string (3-5 words)",
+  "subtitle": "string (brief tagline)",
+  "localScore": number (1-10, how local vs touristy),
+  "estimatedCost": "string (e.g., '$300-500')",
+  "highlights": ["string", "string", "string"],
+  "insights": [["Getting around", "Take the MRT, then walk the last few minutes.", "transport"]],
+  "theme": "string (e.g., 'Vintage Alleys & Coffee Culture')",
+  "stops": [[7, "Yongkang Beef Noodle", "12:00 PM", "afternoon", "1 hour", "$8-15"]]
+}
+
+This is one day. Repeat the example rows for all stops at the requested pace and all practical tips.
+Use arrays in exactly this order, without field labels:
+- stops: [spotId (number), name (copy exactly), time, type (morning/afternoon/evening), duration, cost]
+- insights: [short label, practical tip or transit note, kind (local/transport/insight)]
+${TITLE_RULES}`;
+
+const oneDayAnswer = z.object({
+  title: z.string().min(1),
+  subtitle: z.string(),
+  localScore: z.number(),
+  estimatedCost: z.string(),
+  highlights: z.array(z.string()),
+  insights: z.array(z.tuple([z.string(), z.string(), z.enum(["local", "transport", "insight"])])),
+  theme: z.string(),
+  stops: z.array(z.tuple([
+    z.number().int().positive(), z.string().min(1), z.string(), z.enum(["morning", "afternoon", "evening"]),
+    z.string(), z.string(),
+  ])),
+});
+
+function expandOneDay(raw: unknown, city: string) {
+  const { stops, theme, insights, ...plan } = oneDayAnswer.parse(raw);
+  const activities = stops.map(([spotId, name, time, type, duration, cost]) => ({
+    spotId, name, time, type, duration, cost,
+  }));
+  return {
+    ...plan, city, days: 1,
+    insights: insights.map(([label, text, kind]) => ({ label, text, kind })),
+    dailyPlans: [{ day: 1, theme, activities }],
+  };
+}
 
 type NumberedSpot = { id: string; name?: unknown };
 
@@ -133,8 +182,10 @@ function restoreSpotIds(dailyPlans: unknown[], spots: NumberedSpot[]) {
   }
 }
 
-export function parseAndSanitizeItinerary(rawContent: string, provider: string, spots: NumberedSpot[] = []) {
-  const itineraryData = parsePrivateItineraryJSON(rawContent);
+export function parseAndSanitizeItinerary(rawContent: string, provider: string, spots: NumberedSpot[] = [], oneDayCity?: string) {
+  const raw = parsePrivateItineraryJSON(rawContent);
+  // Accept the existing object format too. Both forms go through the same checks below.
+  const itineraryData = oneDayCity && raw?.dailyPlans === undefined ? expandOneDay(raw, oneDayCity) : raw;
 
   if (!itineraryData.title || !itineraryData.dailyPlans || !Array.isArray(itineraryData.dailyPlans)) {
     throw new Error(`Invalid itinerary structure from ${provider}`);

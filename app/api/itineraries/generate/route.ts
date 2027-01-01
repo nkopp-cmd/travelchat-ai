@@ -36,6 +36,7 @@ import { handleCorridorGeneration } from './corridor-generation';
 import {
   OPENAI_MODEL,
   SYSTEM_PROMPT,
+  ONE_DAY_PROMPT,
   generateWithOpenAI,
   getOrCreateUserDbId,
   parseAndSanitizeItinerary,
@@ -359,9 +360,11 @@ ${templatePrompt ? `\nIMPORTANT: Follow this template style:\n${templatePrompt}`
 Respect the pace, keep each day geographically coherent, avoid repeated categories, and prioritize the requested interests.
     `;
 
+    const oneDayCity = days === 1 && tier === "free" ? normalizedCity : undefined;
+    const systemPrompt = oneDayCity ? ONE_DAY_PROMPT : SYSTEM_PROMPT;
     const aiResponse = await generateItineraryTextWithFallback(
       {
-        systemPrompt: SYSTEM_PROMPT,
+        systemPrompt,
         userPrompt,
         temperature: 0.8,
         maxTokens: 3000,
@@ -381,16 +384,16 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
     // Parse and validate the response
     let itineraryData;
     try {
-      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots);
+      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots, oneDayCity);
     } catch {
       if (aiProvider === "glm") {
         logItineraryFormatFailure("glm", rawContent);
-        rawContent = await generateWithOpenAI(SYSTEM_PROMPT, userPrompt);
+        rawContent = await generateWithOpenAI(systemPrompt, userPrompt);
         aiProvider = "openai";
         aiModel = OPENAI_MODEL;
         fallbackUsed = true;
         fallbackReason = "glm_invalid_json";
-        itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots);
+        itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots, oneDayCity);
       } else {
         logItineraryFormatFailure("openai", rawContent);
         throw new Error("AI generated invalid response format. Please try again.");
