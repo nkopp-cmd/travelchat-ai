@@ -149,6 +149,7 @@ describe("bounded discovery map", () => {
         render(<SpotsExplorer {...props} />);
         await screen.findByTestId("map");
         expect(screen.getByRole("button", { name: "Map view" }).getAttribute("aria-pressed")).toBe("true");
+        expect(document.querySelector(".spot-nav-slot")).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Filter cafe" }));
         expect(state.push).toHaveBeenLastCalledWith("/spots/city/seoul?view=map&category=Cafe", { scroll: false });
         vi.useFakeTimers();
@@ -228,9 +229,12 @@ describe("map fit under the phone sheet", () => {
         expect(state.replace).toHaveBeenCalledWith("/spots?view=map", { scroll: false });
     });
 
-    it("offers a floating Map button on phones outside the map view", () => {
+    it("keeps Map in the phone bar until the map view opens", () => {
         render(<SpotsExplorer {...props} spotCount={3} />);
-        fireEvent.click(screen.getByRole("button", { name: "Map" }));
+        const button = screen.getByRole("button", { name: "Map" });
+        expect(button.closest(".spot-nav-slot")).not.toBeNull();
+        expect(button.querySelector("use")?.getAttribute("href")).toContain("#MapTrifold-fill");
+        fireEvent.click(button);
         expect(state.push).toHaveBeenCalledWith("/spots?view=map", { scroll: false });
         expect(window.localStorage.getItem("localley:spots-view")).toBe("map");
     });

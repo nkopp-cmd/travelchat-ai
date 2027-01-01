@@ -327,7 +327,7 @@
   .city-chip-off { @apply bg-[#100b1c] text-violet-50/85 hover:bg-violet-400/10 hover:text-white; }
 
   /* Push CB2: rows of the city A-Z list (/spots/a-z/<city>), styled from one wrapper class instead of per-row classes. */
-  .spot-az li { @apply truncate text-muted-foreground; }
+  .spot-az li { @apply min-w-0 text-muted-foreground sm:truncate; overflow-wrap: anywhere; }
   .spot-az li > a { @apply text-foreground underline-offset-2 hover:underline; }
 
   /* Premium glow effects */
@@ -1364,6 +1364,52 @@
   .planner-page:not(:has([data-planner-step="0"])) .planner-intro {
     display: none;
   }
+}
+
+/* AppBackground puts the action below the nav in the stacking order.
+   Give them adjoining opaque surfaces so the nav cannot intercept action taps. */
+.spot-nav-slot {
+    display: contents;
+}
+@media (width < 48rem) {
+    body:has(.spot-nav-slot) nav[data-app-chrome] {
+        right: 4rem;
+        background: rgb(var(--ll-surface));
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+    body:has(.spot-nav-slot) nav[data-app-chrome] > div {
+        gap: 0.25rem;
+        padding-inline: 0.5rem 0;
+    }
+    body:has(.spot-nav-slot) nav[data-app-chrome] a {
+        flex: 1;
+        min-width: 0;
+        padding-inline: 0;
+        white-space: nowrap;
+    }
+    body:has(nav[data-app-chrome]) .spot-nav-slot {
+        display: flex;
+        position: fixed;
+        inset: auto 0 0 auto;
+        z-index: 40;
+        width: 4rem;
+        height: var(--ll-nav-clearance);
+        padding: 0.5rem;
+        background: rgb(var(--ll-surface));
+    }
+    body:has(nav[data-app-chrome]) .spot-nav-action {
+        position: static;
+        transform: none;
+        width: 100%;
+        height: 3rem;
+        padding: 0;
+        border-radius: var(--ll-radius-control);
+        box-shadow: none;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+    }
 }
 
 @supports (animation-timeline: view()) {

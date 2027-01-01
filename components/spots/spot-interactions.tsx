@@ -162,7 +162,7 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
         <div className="flex gap-2">
             <details className="relative">
                 <Button asChild size="icon" variant="secondary"
-                    className="h-10 w-10 cursor-pointer list-none rounded-full bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 [&::-webkit-details-marker]:hidden">
+                    className="cursor-pointer list-none rounded-full bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 [&::-webkit-details-marker]:hidden">
                     <summary onClick={handleShare} aria-label={`Share ${spotName}`} aria-busy={isSharing}>
                         {isSharing ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
                     </summary>
@@ -175,7 +175,7 @@ export function SpotInteractions({ spotId, spotName }: SpotInteractionsProps) {
             <Button
                 size="icon"
                 variant="secondary"
-                className={`rounded-full h-10 w-10 backdrop-blur-sm transition-colors ${isLiked
+                className={`rounded-full backdrop-blur-sm transition-colors ${isLiked
                         ? "bg-red-500/80 text-white hover:bg-red-600/80"
                         : "bg-white/10 hover:bg-white/20 text-white"
                     }`}

@@ -28,6 +28,9 @@ import {
 } from "@/lib/spots/types";
 import { cn } from "@/lib/utils";
 
+// The badge clips pseudo-elements outside its bounds. Give the button its own tap area.
+const REMOVE_FILTER_CLASS = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted";
+
 // Quick filter chips with icons
 const QUICK_FILTERS = [
   {
@@ -440,7 +443,7 @@ export function SpotsFilterBar({
               <button
                 onClick={() => onFilterChange("search", null)}
                 aria-label="Remove search filter"
-                className="relative ml-1 flex-shrink-0 rounded-full p-0.5 hover:bg-muted after:absolute after:-inset-3.5 after:content-['']"
+                className={REMOVE_FILTER_CLASS}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -459,7 +462,7 @@ export function SpotsFilterBar({
               <button
                 onClick={() => onFilterChange("city", null)}
                 aria-label="Remove city filter"
-                className="relative ml-1 flex-shrink-0 rounded-full p-0.5 hover:bg-muted after:absolute after:-inset-3.5 after:content-['']"
+                className={REMOVE_FILTER_CLASS}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -473,7 +476,7 @@ export function SpotsFilterBar({
               <button
                 onClick={() => onFilterChange("category", null)}
                 aria-label="Remove category filter"
-                className="relative ml-1 flex-shrink-0 rounded-full p-0.5 hover:bg-muted after:absolute after:-inset-3.5 after:content-['']"
+                className={REMOVE_FILTER_CLASS}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -486,7 +489,7 @@ export function SpotsFilterBar({
               <button
                 onClick={() => onFilterChange("score", null)}
                 aria-label="Remove score filter"
-                className="relative ml-1 flex-shrink-0 rounded-full p-0.5 hover:bg-muted after:absolute after:-inset-3.5 after:content-['']"
+                className={REMOVE_FILTER_CLASS}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -501,7 +504,7 @@ export function SpotsFilterBar({
               <button
                 onClick={() => onFilterChange("sortBy", "score")}
                 aria-label="Reset sort filter"
-                className="relative ml-1 flex-shrink-0 rounded-full p-0.5 hover:bg-muted after:absolute after:-inset-3.5 after:content-['']"
+                className={REMOVE_FILTER_CLASS}
               >
                 <X className="h-3 w-3" />
               </button>

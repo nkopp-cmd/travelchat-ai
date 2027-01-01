@@ -118,14 +118,14 @@ function SocialSubmissionsUnavailable() {
       <div className="mx-auto max-w-3xl space-y-5 pb-8">
         <Link
           href="/spots"
-          className="inline-flex min-h-10 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
+          className="inline-flex min-h-11 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to spots
         </Link>
         <Link
           href="/spots/submissions"
-          className="ml-2 inline-flex min-h-10 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
+          className="ml-2 inline-flex min-h-11 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
         >
           <Images className="mr-2 h-4 w-4" />
           Track submissions
@@ -246,7 +246,7 @@ function SubmitSpotForm() {
       <div className="mx-auto max-w-5xl space-y-5 pb-8">
         <Link
           href="/spots"
-          className="inline-flex min-h-10 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
+          className="inline-flex min-h-11 items-center rounded-full bg-raised px-3 text-sm text-foreground transition-colors hover:bg-overlay"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to spots
