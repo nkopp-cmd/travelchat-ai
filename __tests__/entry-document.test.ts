@@ -62,3 +62,19 @@ it("prioritizes the unchanged map and embeds only the icons used on home", async
   expect(html).toContain("localley:entry-painted");
   expect(html).not.toContain("document.cookie");
 });
+
+it("keeps the original tab icon bytes and a no-script manifest only on the packaged home", async () => {
+  dir = await mkdtemp(join(tmpdir(), "entry-"));
+  const manifest = '<link rel="manifest" href="/manifest.json">';
+  const icon = '<link rel="icon" href="/favicon.ico?favicon.hash.ico" sizes="48x48" type="image/x-icon">';
+  const png = '<link rel="icon" href="/icon.png" sizes="192x192" type="image/png">';
+  const input = fixture.replace("</head>", manifest + icon + png + "</head>");
+  const home = await entryDocument(input, "/", dir);
+  expect(home).toContain(`<link data-entry-manifest href="/manifest.json"><noscript>${manifest}</noscript>`);
+  expect(home).toContain('data-entry-icon="/favicon.ico?favicon.hash.ico"');
+  expect(home).not.toContain(icon);
+  const bytes = home.match(/href="data:image\/x-icon;base64,([^"]+)"/)?.[1];
+  expect(Buffer.from(bytes!, "base64")).toEqual(await readFile("app/favicon.ico"));
+  expect(home).toContain(png);
+  expect(await entryDocument(input, "/help", dir)).toContain(manifest + icon + png);
+});
