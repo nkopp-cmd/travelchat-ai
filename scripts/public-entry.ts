@@ -13,9 +13,24 @@ export function startEntry(scripts: string[]) {
   let started = false;
   const pending: HTMLElement[] = [];
 
+  function enableManifest() {
+    const link = document.head.querySelector<HTMLLinkElement>("link[data-entry-manifest]");
+    if (link) {
+      link.removeAttribute("data-entry-manifest");
+      link.rel = "manifest";
+    }
+  }
+
   function hydrate() {
     if (started) return;
     started = true;
+    // Scrolling into the planner can start React even before the paint event.
+    enableManifest();
+    const icon = document.head.querySelector<HTMLLinkElement>("link[data-entry-icon]");
+    if (icon) {
+      icon.href = icon.dataset.entryIcon!;
+      icon.removeAttribute("data-entry-icon");
+    }
     // Put the original icon references back before React reconciles the DOM.
     const icons = document.querySelector<SVGElement>("svg[data-entry-icons]");
     if (icons) {
@@ -118,6 +133,7 @@ export function startEntry(scripts: string[]) {
   let unsubscribe: (() => void) | undefined;
   addEventListener("localley:entry-painted", () => {
     if (started) return;
+    enableManifest();
     unsubscribe = subscribeSession(() => {
       if (getSessionSnapshot().data?.user) hydrate();
     });

@@ -221,6 +221,24 @@ const ENTRY_TARGETS = new Map([
 ]);
 const FLIGHT = /<script>((?:\(self\.__next_f=self\.__next_f\|\|\[\]\)|self\.__next_f)\.push\([\s\S]*?\))<\/script>/g;
 
+// The manifest starts an icon fetch, and Chrome also requests the tab icon
+// at high priority while the poster is painting. Keep the exact ICO (all
+// sizes) in the entry document and let the existing paint/input gate restore
+// the manifest. Only rewrite the known local Next metadata in the head.
+function prioritizePosterOverIcons(html) {
+  const end = html.indexOf("</head>");
+  if (end < 0) return html;
+  const head = html.slice(0, end)
+    .replace('<link rel="manifest" href="/manifest.json">', tag =>
+      '<link data-entry-manifest href="/manifest.json"><noscript>' + tag + '</noscript>')
+    .replace(/<link rel="icon" href="(\/favicon\.ico(?:\?[^"]*)?)"[^>]*>/, (tag, href) => {
+      const ico = readFileSync(new URL("../app/favicon.ico", import.meta.url));
+      return tag.replace(`href="${href}"`, () =>
+        `data-entry-icon="${href}" href="data:image/x-icon;base64,${ico.toString("base64")}"`);
+    });
+  return head + html.slice(end);
+}
+
 // The map competes with the whole site's icon sprite and five pin photos.
 // Inline just the symbols used on this page. Keep their original IDs for
 // <use>, and the license comment from the generated Phosphor file.
@@ -268,7 +286,7 @@ export async function entryDocument(html, route, assets) {
   if (result === shell) return html;
   await mkdir(path.dirname(path.join(assets, src)), { recursive: true });
   await writeFile(path.join(assets, src), flight);
-  if (route === "/") return prioritizeMap(result);
+  if (route === "/") return prioritizePosterOverIcons(prioritizeMap(result));
   if (route === "/help" || hero === POST_TEXT) {
     return result.replace("</head>", `${MENU_FALLBACK}<script>document.getElementById("entry-menu-fallback").disabled=true</script></head>`);
   }
