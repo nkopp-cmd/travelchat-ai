@@ -43,11 +43,11 @@ describe("explicit planner resume", () => {
     render(<NewItineraryPage />);
     expect(props()).toEqual({ initialData: { city: "Seoul", selectedSpotId: saved.selectedSpotId }, initialStep: 0, initialCities: null });
   });
-  it("resolves a city slug before a deep link skips the city picker", () => {
+  it("resolves a city slug for the quick start with a supplied duration", () => {
     window.history.replaceState(null, "", "/itineraries/new?city=ho-chi-minh&days=2");
     const initialCities = [{ slug: "ho-chi-minh", name: "Ho Chi Minh City", emoji: "*", spotCount: 51, status: "available" as const }];
     render(<NewItineraryClient initialCities={initialCities} />);
-    expect(props()).toMatchObject({ initialData: { city: "Ho Chi Minh City", days: 2 }, initialStep: 2 });
+    expect(props()).toMatchObject({ initialData: { city: "Ho Chi Minh City", days: 2 }, initialStep: 0 });
   });
   it.each(["days=2", "city=NoSuchCity&days=2"])("keeps the picker first for %s", (query) => {
     window.history.replaceState(null, "", `/itineraries/new?${query}`);

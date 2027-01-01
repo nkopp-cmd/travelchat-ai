@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
@@ -145,13 +145,16 @@ export function getTemplateFooterControlsClass(compactTemplateFooter: boolean): 
 
 function WizardContent({
   onGenerate,
+  openingPreview,
 }: {
+  openingPreview: boolean;
   onGenerate: (data: WizardData) => Promise<void>;
 }) {
   const { currentStep, totalSteps, data, canProceed, nextStep, prevStep, goToStep, setData } = useWizard();
   const handoffSpotName = useHandoffSpotName(data.selectedSpotId);
   const { toast } = useToast();
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [requestPending, setRequestPending] = useState(false);
+  const isGenerating = requestPending || openingPreview;
   const [progressMessage, setProgressMessage] = useState("");
   const stepScrollRef = useRef<HTMLDivElement | null>(null);
   const destinationHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -197,7 +200,7 @@ function WizardContent({
   }, [currentStep]);
 
   const runGenerate = async (input: WizardData) => {
-    setIsGenerating(true);
+    setRequestPending(true);
     try {
       await onGenerate(input);
     } catch (error) {
@@ -231,7 +234,7 @@ function WizardContent({
         action: <LazyToastAction altText="Try again" onClick={() => void runGenerate(input)}>Try again</LazyToastAction>,
       });
     } finally {
-      setIsGenerating(false);
+      setRequestPending(false);
     }
   };
 
@@ -439,6 +442,8 @@ export function ItineraryWizard({ initialData, initialStep, initialCities = null
   const router = useRouter();
   const { toast } = useToast();
 
+  const [openingPreview, startPreview] = useTransition();
+
   // Failures throw to the wizard footer, which shows the toast with a Try again action.
   const handleGenerate = async (data: WizardData) => {
     // Preserve inputs before any request or authentication redirect. This grants no paid access.
@@ -446,7 +451,7 @@ export function ItineraryWizard({ initialData, initialStep, initialCities = null
     // Push BH3: count the Generate click before the request, so the funnel shows where planner visitors stop.
     trackFunnelStep("plan_requested", funnelSource(document.referrer, location.origin, location.search, clientNavLanding()));
     const isMultiCity = data.tripMode === "multi" && data.citySlugs.length >= 2;
-    const response = await fetch("/api/itineraries/generate", {
+    const request = fetch("/api/itineraries/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
@@ -476,6 +481,12 @@ export function ItineraryWizard({ initialData, initialStep, initialCities = null
       ),
     });
 
+    // Warm code only. Prefetching the route here could read the previous trip's server draft.
+    // The real import below still handles failures after the response.
+    if (!isMultiCity) {
+      void import("@/lib/trips/generated-preview").catch(() => {});
+    }
+    const response = await request;
     const result = await response.json().catch(() => null);
     if (!result) throw new Error(GENERATE_FAILED_MESSAGE);
 
@@ -530,7 +541,8 @@ export function ItineraryWizard({ initialData, initialStep, initialCities = null
       const serverId = typeof result.preview?.id === "string" && /^[0-9a-f-]{36}$/.test(result.preview.id) ? result.preview.id : undefined;
       const { GENERATED_PREVIEW_PATH, storeGeneratedPreview } = await import("@/lib/trips/generated-preview");
       storeGeneratedPreview(localStorage, { ...result.itinerary, city: result.itinerary.city || data.city, days: data.days }, Date.now(), serverId);
-      router.push(GENERATED_PREVIEW_PATH);
+      // Keep the form closed until navigation commits, so a second tap cannot submit again.
+      startPreview(() => router.push(GENERATED_PREVIEW_PATH));
     } else {
       // Authenticated user - redirect to saved itinerary
       toast({
@@ -550,7 +562,7 @@ export function ItineraryWizard({ initialData, initialStep, initialCities = null
     <PlannerCitiesContext.Provider value={initialCities}>
     <WizardProvider initialData={initialData} initialStep={initialStep}>
       <div className="flex min-w-0 flex-col bg-background sm:rounded-2xl md:rounded-none" onClickCapture={markPlannerStart} onInputCapture={markPlannerStart}>
-        <WizardContent onGenerate={handleGenerate} />
+        <WizardContent onGenerate={handleGenerate} openingPreview={openingPreview} />
       </div>
     </WizardProvider>
     </PlannerCitiesContext.Provider>

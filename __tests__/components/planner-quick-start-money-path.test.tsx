@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlannerCity } from "@/lib/cities-catalog";
@@ -7,6 +8,7 @@ const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: vi.fn(), prefetch: vi.fn() }) }));
 vi.mock("next/image", () => ({ default: (props: { alt: string }) => <span>{props.alt}</span> }));
 vi.mock("@/lib/funnel-analytics", () => ({ trackFunnelStep: vi.fn(), funnelSource: () => "direct", clientNavLanding: () => "" }));
+import { plannerStartFromQuery } from "@/lib/trips/planner-query";
 import { ItineraryWizard, getQuickStartLabel } from "@/components/itineraries/wizard";
 import { GENERATED_PREVIEW_KEY, GENERATED_PREVIEW_PATH } from "@/lib/trips/generated-preview";
 
@@ -33,6 +35,33 @@ function stubGenerate() {
 describe("one-tap free plan (push N, 2026-11-15)", () => {
   beforeEach(() => { localStorage.clear(); nav.push.mockReset(); Element.prototype.scrollTo = () => {}; });
   afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
+
+  it("keeps a city link's days and pace in one tap and stays busy until preview navigation commits", async () => {
+    const calls = stubGenerate();
+    const { initialData, initialStep } = plannerStartFromQuery("?city=Tokyo&days=3&pace=relaxed", null);
+    let finish!: () => void;
+    let loaded = false;
+    const pending = new Promise<void>((resolve) => { finish = () => { loaded = true; resolve(); }; });
+    function TestRoute() {
+      const [opening, setOpening] = useState(false);
+      nav.push.mockImplementation(() => setOpening(true));
+      if (opening && !loaded) throw pending;
+      if (opening) return <p>Preview open</p>;
+      return <ItineraryWizard initialCities={cities} initialData={initialData} initialStep={initialStep} />;
+    }
+    render(<TestRoute />);
+    expect(calls()).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Customize" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: getQuickStartLabel(3) }));
+    expect(calls()).toHaveLength(1);
+    const [, init] = calls()[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({ city: "Tokyo", days: 3, pace: "relaxed", interests: [] });
+    await act(async () => { release(); });
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith(GENERATED_PREVIEW_PATH));
+    expect(screen.queryByRole("button", { name: getQuickStartLabel(3) })).toBeNull();
+    await act(async () => { finish(); });
+    expect(await screen.findByText("Preview open")).toBeTruthy();
+  });
 
   it("brings the wizard step into view on Customize and Back", async () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
