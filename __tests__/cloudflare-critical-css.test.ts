@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyCriticalCss, isCriticalCss, loadCriticalCss, SPOT_CRITICAL_CSS_PATH, withCriticalCss, withoutSheetPreloads } from "@/cloudflare/opennext/critical-css";
+import { applyCriticalCss, isCriticalCss, loadCriticalCss, PLANNER_CRITICAL_CSS_PATH, SPOT_CRITICAL_CSS_PATH, withCriticalCss, withoutSheetPreloads } from "@/cloudflare/opennext/critical-css";
 import { EDGE_CACHE_HEADER, serveWithEdgeCache } from "@/cloudflare/opennext/edge-html-cache";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { SPOT_CRITICAL_CSS_ASSET } from "../scripts/cf-static-public-html.mjs";
+import { PLANNER_CRITICAL_CSS_ASSET, SPOT_CRITICAL_CSS_ASSET } from "../scripts/cf-static-public-html.mjs";
 
 const A = "/_next/static/chunks/a.css";
 const B = "/_next/static/chunks/b.css";
@@ -49,6 +49,18 @@ describe("spot critical CSS", () => {
     expect(await loadCriticalCss(undefined)).toBeNull();
   });
 
+  it("keeps the planner rules separate from the spot rules in the same isolate", async () => {
+    vi.resetModules();
+    const { loadCriticalCss: load } = await import("@/cloudflare/opennext/critical-css");
+    const planner = { css: { [A]: ".planner-page{display:flex}" } };
+    const fetch = vi.fn(async (request: Request) =>
+      Response.json(new URL(request.url).pathname === `/${PLANNER_CRITICAL_CSS_ASSET}` ? planner : critical));
+    expect(await load({ fetch }, PLANNER_CRITICAL_CSS_PATH)).toEqual(planner);
+    expect(await load({ fetch })).toEqual(critical);
+    expect(await load({ fetch }, PLANNER_CRITICAL_CSS_PATH)).toEqual(planner);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("a request never waits for the load of another request (that visitor may have left)", async () => {
     vi.resetModules();
     const { loadCriticalCss: load } = await import("@/cloudflare/opennext/critical-css");
@@ -84,25 +96,28 @@ describe("spot critical CSS", () => {
     expect(withoutSheetPreloads(`<${A}>; rel=preload; as="font"`, critical)).toBe(`<${A}>; rel=preload; as="font"`);
   });
 
-  it("edge cache: a spot MISS stores and serves the rewritten HTML; other pages are not rewritten", async () => {
-    const store = new Map<string, Response>();
-    const cache = { match: async (r: Request) => store.get(r.url)?.clone(), put: async (r: Request, res: Response) => { store.set(r.url, res); } };
-    const page = () => new Response(spot, { headers: { "content-type": "text/html; charset=utf-8" } });
-    const rewrite = vi.fn(async (response: Response) => withCriticalCss(response, critical));
-    const pending: Promise<unknown>[] = [];
-    const serve = (url: string) => serveWithEdgeCache(new Request(url), "v1", cache, (p) => pending.push(p), async () => page(), rewrite);
-    const miss = await serve(SPOT_URL);
-    expect(miss.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
-    expect(await miss.text()).toContain("<style>.hero{color:#fff}</style>");
-    await Promise.all(pending);
-    const hit = await serve(SPOT_URL);
-    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
-    expect(await hit.text()).toContain("<style>.hero{color:#fff}</style>");
-    expect(rewrite).toHaveBeenCalledTimes(1);
-    expect(await (await serve("https://www.localley.io/pricing")).text()).toBe(spot);
-    expect(await (await serve(`${SPOT_URL}?data_candidate=1`)).text()).toBe(spot);
-    expect(rewrite).toHaveBeenCalledTimes(1);
-  });
+  it.each([SPOT_URL, "https://www.localley.io/itineraries/new?city=Seoul&days=1"])(
+    "edge cache stores the rewritten HTML only for eligible requests at %s", async (url) => {
+      const store = new Map<string, Response>();
+      const cache = { match: async (r: Request) => store.get(r.url)?.clone(), put: async (r: Request, res: Response) => { store.set(r.url, res); } };
+      const page = () => new Response(spot, { headers: { "content-type": "text/html; charset=utf-8" } });
+      const rewrite = vi.fn(async (response: Response) => withCriticalCss(response, critical));
+      const pending: Promise<unknown>[] = [];
+      const serve = (url: string) => serveWithEdgeCache(new Request(url), "v1", cache, (p) => pending.push(p), async () => page(), rewrite);
+      const miss = await serve(url);
+      expect(rewrite).toHaveBeenCalledWith(expect.any(Response), url === SPOT_URL ? "spot" : "planner");
+      expect(miss.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+      expect(await miss.text()).toContain("<style>.hero{color:#fff}</style>");
+      await Promise.all(pending);
+      const hit = await serve(url);
+      expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+      expect(await hit.text()).toContain("<style>.hero{color:#fff}</style>");
+      expect(rewrite).toHaveBeenCalledTimes(1);
+      expect(await (await serve("https://www.localley.io/pricing")).text()).toBe(spot);
+      expect(await (await serve(`${SPOT_URL}?data_candidate=1`)).text()).toBe(spot);
+      expect(rewrite).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe("spot chunks start after the hero (Push AM2)", () => {

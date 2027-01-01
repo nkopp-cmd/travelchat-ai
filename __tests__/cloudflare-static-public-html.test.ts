@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM build script without type declarations
-import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, seoulBookSlugs, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, spotCriticalCss, spotTemplate, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
+import { assertStaticPrerender, CRITICAL_CSS_PAGES, firstPaintRules, HELP_COUNTRY_SLUGS, inlineCriticalCss, NEWSLETTER_STATE_SLUGS, packageStaticPublicHtml, PLANNER_TEMPLATE_FIXTURE, seoulBookSlugs, SPOT_CRITICAL_CSS_ASSET, SPOT_TEMPLATE_FIXTURE, templateCriticalCss, spotTemplate, STATIC_PUBLIC_PAGES } from "../scripts/cf-static-public-html.mjs";
 import { HELP_COUNTRIES } from "../lib/help/phrases";
 import { BLOG_POSTS } from "../lib/blog/posts";
 import { NEWSLETTER_STATES } from "../lib/newsletter/states";
@@ -48,10 +48,11 @@ describe("static public HTML assets", () => {
     expect(STATIC_PUBLIC_PAGES["/help/korea"]).toBe("help/korea.html");
   });
 
-  it("inlines critical CSS for the menu uploaders and Journal posts", () => {
+  it("inlines critical CSS for the menu uploaders, Journal posts and Seoul booking pages", () => {
     expect([...CRITICAL_CSS_PAGES]).toEqual([
       "/", "/help", "/help/singapore/pay", "/pricing", ...HELP_COUNTRY_SLUGS.map((slug: string) => `/help/${slug}/menu`),
       ...BLOG_POSTS.map((p) => `/blog/${p.slug}`), "/vs/wanderlog",
+      "/seoul/reservations", "/seoul/book", ...seoulBookSlugs().map((slug: string) => `/seoul/book/${slug}`),
     ]);
   });
 
@@ -127,14 +128,23 @@ describe("static public HTML assets", () => {
       + '<link rel="stylesheet" href="/_next/static/chunks/font.css" data-precedence="next"/></head><body class="home-only"></body></html>';
     const template = '<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/chunks/old.css"/></head>'
       + '<body><h1 class="spot-hero">Spot</h1></body></html>';
-    const result = await spotCriticalCss(home, template, root);
+    const result = await templateCriticalCss(home, template, root);
     expect(Object.keys(result.css)).toEqual(["/_next/static/chunks/big.css", "/_next/static/chunks/font.css"]);
     expect(result.css["/_next/static/chunks/big.css"]).toContain(".spot-hero{color:#fff}");
     expect(result.css["/_next/static/chunks/big.css"]).not.toContain("home-only");
     expect(result.css["/_next/static/chunks/big.css"]).not.toContain("unused-1");
     // Inline CSS resolves url() against the page, so relative font paths must become absolute.
     expect(result.css["/_next/static/chunks/font.css"]).toContain("url(/_next/static/media/g.woff2)");
-    expect(await spotCriticalCss(page, template, root)).toBeNull();
+    expect(await templateCriticalCss(page, template, root)).toBeNull();
+  });
+
+  it("planner: the rules cover the reordered city picker, sticky actions and desktop intro", async () => {
+    const picker = await readFile(path.join(process.cwd(), PLANNER_TEMPLATE_FIXTURE), "utf8");
+    expect(picker).toContain("planner-page");
+    expect(picker).toContain("planner-intro order-2 lg:order-1");
+    expect(picker).toContain("min-[390px]:grid-cols-2");
+    expect(picker).toContain("fixed inset-x-0 bottom-0");
+    expect(picker).not.toMatch(/<script|<style|https?:/);
   });
 
   it("spot: the committed template fixture is a real spot page with the hero and stylesheet links", async () => {
@@ -181,7 +191,7 @@ describe("static public HTML assets", () => {
     const home = '<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/chunks/app.css" data-precedence="next"/></head><body></body></html>';
     const template = await spotTemplate();
     expect(template.indexOf('data-fixture="first-screen-variants"')).toBeLessThan(template.indexOf("</body>"));
-    const css = (await spotCriticalCss(home, template, root)).css["/_next/static/chunks/app.css"];
+    const css = (await templateCriticalCss(home, template, root)).css["/_next/static/chunks/app.css"];
     for (const rule of [".ll-photo-tile-icon{", '.ll-photo-tile[data-tone="transport"]', ".h-5{", ".mt-0\\.5{"]) expect(css).toContain(rule);
     // The full stylesheet loads later. Keep chat beside the nav from the first paint.
     expect(css).toContain("nav[data-app-chrome]{right:4rem}");

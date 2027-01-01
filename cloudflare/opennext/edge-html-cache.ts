@@ -380,14 +380,16 @@ function cachedResponse(hit: Response, status: "HIT" | "STALE"): Response {
   return response;
 }
 
+type RewriteHtml = (response: Response, page: "spot" | "planner") => Promise<Response>;
+
 export async function serveWithEdgeCache(
   request: Request,
   version: string | undefined,
   cache: EdgeCache,
   waitUntil: (promise: Promise<unknown>) => void,
   handler: Handler,
-  // Rewrites a fresh spot detail HTML before it is stored and sent (critical CSS); the cached copy keeps the result.
-  rewriteSpotHtml?: (response: Response) => Promise<Response>,
+  // Rewrites fresh planner or spot HTML before it is stored and sent (critical CSS); the cached copy keeps the result.
+  rewriteHtml?: RewriteHtml,
   now: () => number = Date.now,
   shared?: SharedCopies,
 ): Promise<Response> {
@@ -403,13 +405,13 @@ export async function serveWithEdgeCache(
     if (stale) {
       // The refresh replaces the entry; a page that is gone now (404, error, cookie) drops it, so a removed spot
       // is never served stale for the rest of the window.
-      waitUntil(renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteSpotHtml, now, shared)
+      waitUntil(renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteHtml, now, shared)
         .then((result) => (result.stored ? undefined : Promise.all([cache.delete?.(key), shared?.gone(request, result.response.status)])))
         .then(() => undefined, () => undefined));
     }
     return response;
   }
-  const { response } = await renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteSpotHtml, now, shared);
+  const { response } = await renderAndStore(request, key, ttl, cache, waitUntil, handler, rewriteHtml, now, shared);
   if (!isPublicHtmlNotFound(response)) return response;
   const url = new URL(request.url);
   if (url.hostname === "www.localley.io" && !url.search && VIRAL_EVENT_PATH.test(url.pathname)
@@ -434,7 +436,7 @@ async function renderAndStore(
   cache: EdgeCache,
   waitUntil: (promise: Promise<unknown>) => void,
   handler: Handler,
-  rewriteSpotHtml: ((response: Response) => Promise<Response>) | undefined,
+  rewriteHtml: RewriteHtml | undefined,
   now: () => number,
   shared?: SharedCopies,
 ): Promise<{ response: Response; stored: boolean }> {
@@ -445,7 +447,8 @@ async function renderAndStore(
     ? new Request(`${url.origin}${url.pathname}`, request)
     : url.search !== asked.search ? new Request(url.toString(), request) : request);
   if (!storable(request, rendered)) return { response: rendered, stored: false };
-  const fresh = rewriteSpotHtml && isSpotDetailPath(url.pathname) ? await rewriteSpotHtml(rendered).catch(() => rendered) : rendered;
+  const page = isSpotDetailPath(url.pathname) ? "spot" : url.pathname === "/itineraries/new" ? "planner" : null;
+  const fresh = rewriteHtml && page ? await rewriteHtml(rendered, page).catch(() => rendered) : rendered;
   const stored = new Response(fresh.clone().body, fresh);
   // The Cache API honours Cache-Control on put; visitors still get Next's own header.
   stored.headers.set(ORIGIN_CACHE_CONTROL, fresh.headers.get("cache-control") ?? "");
