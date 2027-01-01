@@ -174,7 +174,9 @@ describe("static public HTML assets", () => {
     await mkdir(chunks, { recursive: true });
     const filler = Array.from({ length: 400 }, (_, i) => `.unused-${i}{color:red}`).join("");
     await writeFile(path.join(chunks, "app.css"), ".ll-photo-tile{display:grid}.ll-photo-tile-icon{width:clamp(20px,26%,56px)}"
-      + "body:has(nav[data-app-chrome]) .spot-nav-action{height:4rem}"
+      + "body:has(.spot-nav-slot) nav[data-app-chrome]{right:4rem}"
+      + "body:has(nav[data-app-chrome]) .spot-nav-slot{height:var(--ll-nav-clearance)}"
+      + "body:has(nav[data-app-chrome]) .spot-nav-action{border-radius:var(--ll-radius-control)}"
       + '.ll-photo-tile[data-tone="transport"]{--t:1}.h-5{height:1.25rem}.mt-0\\.5{margin-top:.125rem}.not-on-spot{color:red}' + filler);
     const home = '<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/chunks/app.css" data-precedence="next"/></head><body></body></html>';
     const template = await spotTemplate();
@@ -182,7 +184,9 @@ describe("static public HTML assets", () => {
     const css = (await spotCriticalCss(home, template, root)).css["/_next/static/chunks/app.css"];
     for (const rule of [".ll-photo-tile-icon{", '.ll-photo-tile[data-tone="transport"]', ".h-5{", ".mt-0\\.5{"]) expect(css).toContain(rule);
     // The full stylesheet loads later. Keep chat beside the nav from the first paint.
-    expect(css).toContain(".spot-nav-action{height:4rem}");
+    expect(css).toContain("nav[data-app-chrome]{right:4rem}");
+    expect(css).toContain(".spot-nav-slot{height:var(--ll-nav-clearance)}");
+    expect(css).toContain(".spot-nav-action{border-radius:var(--ll-radius-control)}");
     expect(css).not.toContain("not-on-spot");
   });
 

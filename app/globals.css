@@ -1366,29 +1366,46 @@
   }
 }
 
-/* Keep the spot action beside the phone nav. A full-width nav would cover it
-   because AppBackground creates a separate stacking context. */
+/* AppBackground puts the action below the nav in the stacking order.
+   Give them adjoining opaque surfaces so the nav cannot intercept action taps. */
+.spot-nav-slot {
+    display: contents;
+}
 @media (width < 48rem) {
-    body:has(.spot-nav-action) nav[data-app-chrome] {
+    body:has(.spot-nav-slot) nav[data-app-chrome] {
         right: 4rem;
+        background: rgb(var(--ll-surface));
+        box-shadow: none;
+        backdrop-filter: none;
     }
-    body:has(.spot-nav-action) nav[data-app-chrome] > div {
+    body:has(.spot-nav-slot) nav[data-app-chrome] > div {
         gap: 0.25rem;
-        padding-inline: 0.25rem;
+        padding-inline: 0.5rem 0;
     }
-    body:has(.spot-nav-action) nav[data-app-chrome] a {
+    body:has(.spot-nav-slot) nav[data-app-chrome] a {
         flex: 1;
         min-width: 0;
         padding-inline: 0;
         white-space: nowrap;
     }
-    body:has(nav[data-app-chrome]) .spot-nav-action {
+    body:has(nav[data-app-chrome]) .spot-nav-slot {
+        display: flex;
+        position: fixed;
         inset: auto 0 0 auto;
-        transform: none;
+        z-index: 40;
         width: 4rem;
         height: var(--ll-nav-clearance);
-        padding: 0 0 env(safe-area-inset-bottom, 0px);
-        border-radius: 0;
+        padding: 0.5rem;
+        background: rgb(var(--ll-surface));
+    }
+    body:has(nav[data-app-chrome]) .spot-nav-action {
+        position: static;
+        transform: none;
+        width: 100%;
+        height: 3rem;
+        padding: 0;
+        border-radius: var(--ll-radius-control);
+        box-shadow: none;
         flex-direction: column;
         gap: 0.25rem;
         font-size: 0.75rem;

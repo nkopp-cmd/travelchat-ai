@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 for (const width of [360, 390, 430]) {
@@ -31,3 +32,36 @@ for (const width of [360, 390, 430]) {
     });
   });
 }
+
+test("the spot action sits inside the bar above the phone safe area", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  // Use the built stylesheet and real nav without requiring a live spot or chat service.
+  await page.goto("/templates");
+  const nav = page.locator("nav[data-app-chrome]");
+  await expect(nav).toBeVisible();
+  // The desktop test runner can reserve a scrollbar gutter. Use the unbroken bar as the reference.
+  const rightEdge = await nav.evaluate(bar => bar.getBoundingClientRect().right);
+
+  const fixture = await readFile("scripts/fixtures/spot-critical.html", "utf8");
+  await page.evaluate(html => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    document.querySelector("main")!.append(doc.querySelector(".spot-nav-slot")!);
+  }, fixture);
+  const action = page.getByTestId("spot-chat-open");
+  await expect(action).toBeVisible();
+  const geometry = await action.evaluate((button, right) => {
+    const bar = document.querySelector("nav[data-app-chrome]")!;
+    const lastLink = bar.querySelector("a:last-child")!.getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
+    const safe = parseFloat(getComputedStyle(bar).paddingBottom);
+    return {
+      size: [rect.width, rect.height],
+      gaps: [rect.top - bar.getBoundingClientRect().top, right - rect.right,
+        innerHeight - safe - rect.bottom, rect.left - lastLink.right],
+      radius: getComputedStyle(button).borderRadius,
+      surface: getComputedStyle(button.parentElement!).backgroundColor === getComputedStyle(bar).backgroundColor,
+    };
+  }, rightEdge);
+  expect(geometry).toEqual({ size: [48, 48], gaps: [8, 8, 8, 8], radius: "12px", surface: true });
+  await action.click({ trial: true });
+});

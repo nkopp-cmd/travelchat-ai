@@ -81,10 +81,12 @@ export function SpotChatButton({ spotId, spotName }: { spotId: string; spotName:
     const [open, setOpen] = useState(false);
     return (
         <>
-            <button type="button" onClick={() => setOpen(true)} data-testid="spot-chat-open" aria-label="Chat about this spot"
-                className="spot-nav-action fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg md:bottom-6">
-                <MessageCircle className="h-6 w-6" aria-hidden="true" />
-            </button>
+            <div className="spot-nav-slot">
+                <button type="button" onClick={() => setOpen(true)} data-testid="spot-chat-open" aria-label="Chat about this spot"
+                    className="spot-nav-action fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg md:bottom-6">
+                    <MessageCircle weight="fill" className="h-6 w-6" aria-hidden="true" />
+                </button>
+            </div>
             <SpotRoomSheet spotId={spotId} spotName={spotName} open={open} onClose={() => setOpen(false)} />
         </>
     );
