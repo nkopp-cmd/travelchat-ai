@@ -102,7 +102,9 @@ export function plannerStartFromQuery(search: string, rawDraft: string | null, n
   const days = parseNumberParam(params.get("days"), minDays, PLANNER_URL_DAYS_MAX);
   if (days) {
     initialData.days = days;
-    initialStep = Math.max(initialStep, 2);
+    // Public trip links already have enough for the same quick start as a city-only link.
+    // Keep the duration in the offer. Customize still opens the full form with these values.
+    if (!city || template) initialStep = Math.max(initialStep, 2);
   }
   const interests = parseInterestsParam(params.get("interests"));
   if (interests) {
