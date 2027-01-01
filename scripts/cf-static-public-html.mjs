@@ -292,6 +292,21 @@ export async function spotSprite(root) {
   return file ? { href: "/icons/" + file, source: await readFile(path.join(dir, file), "utf8") } : undefined;
 }
 
+// The same content-addressed asset is shared by all city hubs in this build.
+export async function cityEntryAsset(assets) {
+  const { build } = await import("esbuild");
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL("./city-entry.ts", import.meta.url))],
+    bundle: true, minify: true, write: false, format: "iife", target: "es2020",
+  });
+  const code = outputFiles[0].contents;
+  const hash = createHash("sha256").update(code).digest("hex").slice(0, 32);
+  const src = `/_next/static/chunks/city-entry-${hash}.js`;
+  await mkdir(path.dirname(path.join(assets, src)), { recursive: true });
+  await writeFile(path.join(assets, src), code);
+  return src;
+}
+
 export async function packageStaticPublicHtml(root = process.cwd()) {
   const app = path.join(root, ".next", "server", "app");
   const assets = path.join(root, ".open-next", "assets");
@@ -322,7 +337,7 @@ export async function packageStaticPublicHtml(root = process.cwd()) {
 
     const hub = await readFile(path.join(root, CITY_TEMPLATE_FIXTURE), "utf8");
     const city = await templateCriticalCss(home, hub, assets);
-    await writeFile(path.join(assets, CITY_CRITICAL_CSS_ASSET), JSON.stringify(city));
+    await writeFile(path.join(assets, CITY_CRITICAL_CSS_ASSET), JSON.stringify({ ...city, cityEntry: await cityEntryAsset(assets) }));
     copied.push(`city critical CSS -> ${CITY_CRITICAL_CSS_ASSET}`);
 
     const picker = await readFile(path.join(root, PLANNER_TEMPLATE_FIXTURE), "utf8");

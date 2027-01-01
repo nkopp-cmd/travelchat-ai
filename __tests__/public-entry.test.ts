@@ -67,6 +67,34 @@ describe("static entry documents", () => {
     expect(fallback.disabled).toBe(false);
   });
 
+  it("queues the city Map tap until the explorer enables the filters", async () => {
+    window.history.replaceState(null, "", "/spots/city/seoul");
+    document.body.innerHTML = '<main><button type="button" class="spot-nav-action" disabled>Map</button>'
+      + '<fieldset aria-label="Spot filters" disabled></fieldset></main>';
+    const script = document.createElement("script");
+    script.dataset.chunks = files.join(" ");
+    const current = vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
+    const disconnect = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class { observe = vi.fn(); disconnect = disconnect; });
+    try {
+      await import("../scripts/city-entry");
+      const map = document.querySelector("button")!;
+      const showMap = vi.fn();
+      map.addEventListener("click", showMap);
+      expect(scripts()).toEqual([]);
+      map.click();
+      window.dispatchEvent(new Event("scroll"));
+      expect(scripts()).toEqual(files);
+      expect(showMap).not.toHaveBeenCalled();
+      document.querySelector("fieldset")!.disabled = false;
+      await Promise.resolve();
+      expect(showMap).toHaveBeenCalledOnce();
+      expect(disconnect).toHaveBeenCalledOnce();
+    } finally {
+      current.mockRestore();
+    }
+  });
+
   it("downloads once in order and replays a cold menu activation only once", () => {
     document.body.innerHTML = '<header data-app-chrome><button type="button">Menu</button></header>';
     const menu = document.querySelector("button")!;

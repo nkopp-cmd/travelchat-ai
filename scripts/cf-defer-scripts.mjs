@@ -108,3 +108,20 @@ export function deferChunkScripts(html, hero = HOME_HERO, renderLoader = loaderS
   assert.ok(out.includes(`${loader}</body>`) && out.length <= html.length + loader.length, "loader not inserted");
   return out;
 }
+
+/** City filters and cards are already HTML. Keep the streamed content, Flight and all styles in place. */
+export function deferCityChunks(html, entry) {
+  if (!html.includes('aria-label="Spot filters"') || !html.includes("</head>") || !html.includes("self.__next_f")) return html;
+  const scripts = [...html.matchAll(CHUNK_SCRIPT)].map(match => match[1]);
+  if (!scripts.length || scripts.some(src => !/^\/_next\/static\/chunks\/[\w.~-]+\.js$/.test(src))) return html;
+  // The streamed SpotsLoading placeholder animates 49 shapes even below the fold.
+  // Let the browser skip that subtree and the offscreen grid until needed.
+  // Restore normal sizing as soon as the explorer enables the controls.
+  const cards = '<style>@media(scripting:enabled){'
+    + '.space-y-6:has(>div>.animate-pulse){content-visibility:auto;contain-intrinsic-block-size:auto 1500px}'
+    + 'fieldset[aria-label="Spot filters"][disabled]~div [data-spot-view=grid]>.spot-card{content-visibility:auto;contain-intrinsic-block-size:auto clamp(510px,calc(325px + 54vw),590px)}'
+    + '}</style>';
+  // A stale or missing entry asset must still start the original app.
+  const loader = `<script defer src="${entry}" data-chunks="${scripts.join(" ")}" onerror="this.dataset.chunks.split(' ').forEach(function(u){var s=document.createElement('script');s.src=u;s.async=false;document.head.appendChild(s)})"></script>`;
+  return html.replace(CHUNK_SCRIPT, "").replace(SCRIPT_PRELOAD, "").replace("</head>", () => cards + loader + "</head>");
+}

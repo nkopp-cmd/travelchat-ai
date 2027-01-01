@@ -1,10 +1,10 @@
-// Bundled only into the prerendered entry documents. Native links, referral
+// Shared by prerendered entries and public city hubs. Native links, referral
 // counting and newsletter submission work independently of the app runtime.
 import { signInGateHref, signUpGateHref } from "../lib/auth/gate-href";
 import { getSessionSnapshot, subscribeSession } from "../lib/auth/session-store";
 import { observeHeroCard } from "../lib/landing/observe-hero-card";
 
-export function startEntry(scripts: string[]) {
+export function startEntry(scripts: string[], initialY?: number) {
   const life = new AbortController();
   const { signal } = life;
   const header = document.querySelector<HTMLElement>("header[data-app-chrome]");
@@ -106,7 +106,7 @@ export function startEntry(scripts: string[]) {
   // attributes before React takes over.
   const restore: (() => void)[] = [];
   if (header && location.pathname !== "/") {
-    let last = scrollY;
+    let last = initialY ?? scrollY;
     const move = () => {
       if (scrollY >= 20 && Math.abs(scrollY - last) < 20) return;
       const hide = scrollY >= 20 && scrollY > last;
@@ -158,4 +158,5 @@ export function startEntry(scripts: string[]) {
       else target.click();
     }
   }, { once: true });
+  return { hydrate, signal };
 }

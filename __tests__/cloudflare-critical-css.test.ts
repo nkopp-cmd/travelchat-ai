@@ -156,6 +156,30 @@ describe("spot chunks start after the hero (Push AM2)", () => {
     expect(out.slice(out.indexOf("</head>"))).toBe(html.slice(html.indexOf("</head>")));
   });
 
+  it("starts only the city entry and keeps the filters, flight data and styles intact", async () => {
+    const cityEntry = `/_next/static/chunks/city-entry-${"a".repeat(32)}.js`;
+    const assets = { ...critical, cityEntry };
+    expect(isCriticalCss(assets)).toBe(true);
+    expect(isCriticalCss({ ...assets, cityEntry: '"><script>' })).toBe(false);
+    const filters = '<fieldset disabled="" aria-label="Spot filters"></fieldset>';
+    const flight = '<script>(self.__next_f=self.__next_f||[]).push([0])</script>';
+    const html = withChunks(filters + flight).replace("</head>",
+      '<link rel="preload" as="script" href="/_next/static/chunks/main.js"/></head>');
+    const render = async (input: string) => (await withCriticalCss(new Response(input), assets, "city")).text();
+    const out = await render(html);
+    expect(out).toContain(`<script defer src="${cityEntry}" data-chunks="/_next/static/chunks/main.js /_next/static/chunks/page.js"`);
+    expect(out).not.toMatch(/<script src=|as="script"/);
+    expect(out).toContain(filters + flight);
+    expect(out).toContain(".space-y-6:has(>div>.animate-pulse){content-visibility:auto");
+    expect(out).toContain('[disabled]~div [data-spot-view=grid]>.spot-card{content-visibility:auto');
+    expect(out).toContain('media="print"');
+    expect(out).toContain("<noscript>");
+    for (const other of [html.replace(filters, ""), html.replace(flight, ""), html.replace("page.js", "bad file.js")]) {
+      expect(await render(other)).toBe(applyCriticalCss(other, assets));
+    }
+    expect(await (await withCriticalCss(new Response(html), assets, "planner")).text()).toBe(applyCriticalCss(html, assets));
+  });
+
   it("keeps the original tab icon and enables the manifest before hydration only for photo spots", async () => {
     const links = '<link rel="manifest" href="/manifest.json"/><link rel="icon" href="/favicon.ico?v=1" sizes="48x48"/>';
     const page = withChunks(hero).replace("</head>", links + "</head>");

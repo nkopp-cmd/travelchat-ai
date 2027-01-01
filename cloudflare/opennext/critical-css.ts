@@ -9,7 +9,7 @@
  *
  * Safe by default: any mismatch (other sheets, already async links, no </head>) leaves the HTML unchanged.
  */
-import { deferChunkScripts, prioritizePosterOverIcons, SPOT_HERO, SPOT_TEXT } from "../../scripts/cf-defer-scripts.mjs";
+import { deferCityChunks, deferChunkScripts, prioritizePosterOverIcons, SPOT_HERO, SPOT_TEXT } from "../../scripts/cf-defer-scripts.mjs";
 
 export const CITY_CRITICAL_CSS_PATH = "/_localley/critical-city.json";
 export const PLANNER_CRITICAL_CSS_PATH = "/_localley/critical-planner.json";
@@ -19,6 +19,7 @@ export interface CriticalCss {
   /** stylesheet href -> critical rules of the page template from that sheet */
   css: Record<string, string>;
   iconBase64?: string;
+  cityEntry?: string;
   sprite?: { href: string; source: string };
 }
 
@@ -27,7 +28,9 @@ const hrefOf = (tag: string) => /\bhref="([^"]+)"/.exec(tag)?.[1] ?? null;
 
 export function isCriticalCss(value: unknown): value is CriticalCss {
   if (!value || typeof value !== "object") return false;
-  const { css, sprite, iconBase64 } = value as Partial<CriticalCss>;
+  const { css, sprite, iconBase64, cityEntry } = value as Partial<CriticalCss>;
+  if (cityEntry !== undefined && (typeof cityEntry !== "string"
+    || !/^\/_next\/static\/chunks\/city-entry-[a-f0-9]{32}\.js$/.test(cityEntry))) return false;
   if (iconBase64 !== undefined && (typeof iconBase64 !== "string" || !/^[a-zA-Z0-9+/]+=*$/.test(iconBase64))) return false;
   if (sprite !== undefined && (!sprite || typeof sprite.href !== "string"
     || typeof sprite.source !== "string" || !sprite.source.startsWith('<svg xmlns="http://www.w3.org/2000/svg">')
@@ -141,7 +144,8 @@ export async function withCriticalCss(response: Response, critical: CriticalCss 
   headers.delete("content-length");
   // A city listing can contain a high-priority photo below the fold. It is not a spot hero.
   const styled = applyCriticalCss(html, critical);
-  const rewritten = page === "spot" ? deferSpotChunks(styled, critical) : styled;
+  const rewritten = page === "spot" ? deferSpotChunks(styled, critical)
+    : page === "city" && styled && critical.cityEntry ? deferCityChunks(styled, critical.cityEntry) : styled;
   const link = headers.get("link");
   if (rewritten !== null && link) {
     const kept = withoutSheetPreloads(link, critical);
