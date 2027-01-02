@@ -36,6 +36,7 @@ import { handleCorridorGeneration } from './corridor-generation';
 import {
   OPENAI_MODEL,
   SYSTEM_PROMPT,
+  ONE_DAY_PROMPT,
   generateWithOpenAI,
   getOrCreateUserDbId,
   parseAndSanitizeItinerary,
@@ -372,9 +373,11 @@ ${templatePrompt ? `\nIMPORTANT: Follow this template style:\n${templatePrompt}`
 Respect the pace, keep each day geographically coherent, avoid repeated categories, and prioritize the requested interests.
     `;
 
+    const oneDayCity = days === 1 && tier === "free" ? normalizedCity : undefined;
+    const systemPrompt = oneDayCity ? ONE_DAY_PROMPT : SYSTEM_PROMPT;
     const aiResponse = await generateItineraryTextWithFallback(
       {
-        systemPrompt: SYSTEM_PROMPT,
+        systemPrompt,
         userPrompt,
         temperature: 0.8,
         maxTokens: 3000,
@@ -391,28 +394,10 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
     let fallbackUsed = aiResponse.fallbackUsed;
     let fallbackReason = aiResponse.fallbackReason;
 
-    // Parse and validate the response
-    let itineraryData;
-    try {
-      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots);
-    } catch {
-      if (aiProvider === "glm") {
-        logItineraryFormatFailure("glm", rawContent);
-        rawContent = await generateWithOpenAI(SYSTEM_PROMPT, userPrompt);
-        aiProvider = "openai";
-        aiModel = OPENAI_MODEL;
-        fallbackUsed = true;
-        fallbackReason = "glm_invalid_json";
-        itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots);
-      } else {
-        logItineraryFormatFailure("openai", rawContent);
-        throw new Error("AI generated invalid response format. Please try again.");
-      }
-    }
-
-    itineraryData.dailyPlans = keepPinnedDayNear(
+    const paceStops = getPaceStopRange(groundingPace);
+    const groundPlans = (plans: Parameters<typeof groundCoveredDays>[0]) => keepPinnedDayNear(
       ensurePinnedSpot(
-        groundCoveredDays(itineraryData.dailyPlans, groundedCandidateSpots, groundingPrefs),
+        groundCoveredDays(plans, groundedCandidateSpots, groundingPrefs),
         groundedCandidateSpots,
         pinnedId,
         groundingPrefs,
@@ -421,14 +406,35 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
       pinnedId,
       groundingPrefs,
     );
+    const isFullPlan = (plans: Array<{ activities?: unknown[] }>) => plans.length === days && plans.every((day) =>
+      day.activities && day.activities.length >= paceStops.min && day.activities.length <= paceStops.max);
 
-    const paceStops = getPaceStopRange(groundingPace);
-    if (
-      itineraryData.dailyPlans.length !== days ||
-      itineraryData.dailyPlans.some((day: { activities?: unknown[] }) =>
-        !day.activities || day.activities.length < paceStops.min || day.activities.length > paceStops.max
-      )
-    ) {
+    // Parse and validate the response
+    let itineraryData;
+    try {
+      itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots, oneDayCity);
+      itineraryData.dailyPlans = groundPlans(itineraryData.dailyPlans);
+      // The short answer must give the full day too; if it does not, ask once in the long format below.
+      if (oneDayCity && !isFullPlan(itineraryData.dailyPlans)) throw new Error("Short answer without a full day");
+    } catch {
+      if (oneDayCity || aiProvider === "glm") {
+        // One second try, never more, and always in the long format that every other plan uses.
+        if (oneDayCity) console.warn("[generate] short one-day answer refused, asking once in the long format");
+        else logItineraryFormatFailure("glm", rawContent);
+        rawContent = await generateWithOpenAI(SYSTEM_PROMPT, userPrompt);
+        fallbackReason = aiProvider === "glm" ? "glm_invalid_json" : "short_answer_refused";
+        aiProvider = "openai";
+        aiModel = OPENAI_MODEL;
+        fallbackUsed = true;
+        itineraryData = parseAndSanitizeItinerary(rawContent, aiProvider, groundedCandidateSpots);
+        itineraryData.dailyPlans = groundPlans(itineraryData.dailyPlans);
+      } else {
+        logItineraryFormatFailure("openai", rawContent);
+        throw new Error("AI generated invalid response format. Please try again.");
+      }
+    }
+
+    if (!isFullPlan(itineraryData.dailyPlans)) {
       outcome.reason = "no_spots";
       await giveTripBack();
       return NextResponse.json({

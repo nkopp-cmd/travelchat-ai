@@ -100,6 +100,7 @@ vi.mock("@/app/api/itineraries/generate/provider-fallback", () => ({
 vi.mock("@/app/api/itineraries/generate/shared", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/app/api/itineraries/generate/shared")>()),
   getOrCreateUserDbId: vi.fn(async () => null),
+  generateWithOpenAI: vi.fn(async () => "{}"),
 }));
 
 const post = (body: unknown) => new NextRequest("https://www.localley.io/api/itineraries/generate", {
@@ -122,6 +123,68 @@ describe("POST /api/itineraries/generate plan cache", () => {
     vi.mocked(generateItineraryTextWithFallback).mockClear();
     vi.mocked(itinerarySpotPoolQuery).mockClear();
     vi.mocked(checkAndIncrementUsage).mockClear();
+  });
+
+  it.each([null, "user-free"])("expands one-day stops before preview and cache for %s", async (userId) => {
+    state.userId = userId;
+    const { POST } = await import("@/app/api/itineraries/generate/route");
+    const generate = vi.mocked(generateItineraryTextWithFallback);
+    const rawContent = JSON.stringify({
+      title: "Seoul like a local", subtitle: "Markets and lanes", localScore: 8, estimatedCost: "$15",
+      highlights: [], insights: [], theme: "Day 1",
+      stops: [[1, "Gwangjang Market", "10:00", "morning", "1 h", "$10"], [2, "Ikseon-dong Lanes", "14:00", "afternoon", "1 h", "$5"]],
+    });
+    generate.mockResolvedValueOnce({ ...await generate.getMockImplementation()!({} as never), rawContent });
+    const body = { city: "seoul", days: 1 };
+    const first = await (await POST(post(body))).json();
+    const cached = await (await POST(post(body))).json();
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls[0][0].systemPrompt).toContain('"stops"');
+    expect(first.itinerary).toMatchObject({
+      city: "Seoul", days: 1,
+      dailyPlans: [{ day: 1, theme: "Day 1", activities: [{ name: "Gwangjang Market" }, { name: "Ikseon-dong Lanes" }] }],
+    });
+    expect(first.itinerary).not.toHaveProperty("stops");
+    expect(cached.itinerary).toEqual(first.itinerary);
+    expect(cached.meta.cached).toBe(true);
+  });
+
+  it.each([
+    ["broken JSON", "{"],
+    ["swapped columns", { stops: [[1, "Gwangjang Market", "10:00", "morning", "$10", "1 h"], [2, "Ikseon-dong Lanes", "14:00", "afternoon", "$5", "1 h"]] }],
+    ["too few places", { stops: [[1, "Gwangjang Market", "10:00", "morning", "1 h", "$10"]] }],
+  ])("asks once in the long format after a short answer with %s", async (_case, answer) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { POST } = await import("@/app/api/itineraries/generate/route");
+    const shared = await import("@/app/api/itineraries/generate/shared");
+    const generate = vi.mocked(generateItineraryTextWithFallback);
+    const rawContent = typeof answer === "string" ? answer : JSON.stringify({
+      title: "Seoul", subtitle: "", localScore: 8, estimatedCost: "$15", highlights: [], insights: [], theme: "Day 1", ...answer,
+    });
+    generate.mockResolvedValueOnce({ ...await generate.getMockImplementation()!({} as never), rawContent, provider: "openai" });
+    vi.mocked(shared.generateWithOpenAI).mockClear();
+    vi.mocked(shared.generateWithOpenAI).mockResolvedValueOnce(modelJson(1));
+    const response = await POST(post({ city: "Seoul", days: 1 }));
+    warn.mockRestore();
+    expect(response.status).toBe(200);
+    expect((await response.json()).itinerary.dailyPlans[0].activities).toHaveLength(2);
+    expect(shared.generateWithOpenAI).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(shared.generateWithOpenAI).mock.calls[0][0]).toBe(shared.SYSTEM_PROMPT);
+  });
+
+  it("stops after one second try", async () => {
+    const quiet = [vi.spyOn(console, "warn"), vi.spyOn(console, "error")].map((spy) => spy.mockImplementation(() => {}));
+    const { POST } = await import("@/app/api/itineraries/generate/route");
+    const shared = await import("@/app/api/itineraries/generate/shared");
+    const generate = vi.mocked(generateItineraryTextWithFallback);
+    generate.mockResolvedValueOnce({ ...await generate.getMockImplementation()!({} as never), rawContent: "{", provider: "openai" });
+    vi.mocked(shared.generateWithOpenAI).mockClear();
+    vi.mocked(shared.generateWithOpenAI).mockResolvedValueOnce("{");
+    const response = await POST(post({ city: "Seoul", days: 1 }));
+    quiet.forEach((spy) => spy.mockRestore());
+    expect(response.status).toBe(500);
+    expect(shared.generateWithOpenAI).toHaveBeenCalledTimes(1);
+    expect(state.kv.size).toBe(0);
   });
 
   it("serves the second identical anonymous request from the cache with the same response shape", async () => {

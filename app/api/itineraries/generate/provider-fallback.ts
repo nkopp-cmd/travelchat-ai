@@ -7,6 +7,7 @@ export type ItineraryFallbackReason =
   | 'glm_error'
   | 'glm_empty_response'
   | 'glm_invalid_json'
+  | 'short_answer_refused'
   | null;
 
 interface GenerateItineraryTextInput {

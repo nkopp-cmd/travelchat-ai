@@ -42,3 +42,44 @@ describe("candidate numbers in the trip prompt", () => {
     expect(pinnedPromptLine(many, "id-30")).toBe("");
   });
 });
+
+describe("free one-day answer", () => {
+  const summary = {
+    title: "Seoul food walk", subtitle: "Markets and coffee", localScore: 8,
+    estimatedCost: "$20", highlights: ["Market", "Coffee", "Snacks"],
+  };
+  const full = {
+    ...summary, city: "Seoul", days: 1,
+    insights: [{ label: "Getting around", text: "Take the subway.", kind: "transport" }],
+    dailyPlans: [{ day: 1, theme: "Food", activities: [
+      { spotId: 1, name: "Mangwon Market", time: "09:00 AM", type: "morning", duration: "1 hour", cost: "$10" },
+      { spotId: 2, name: "Seongsu Roastery", time: "01:00 PM", type: "afternoon", duration: "30 min", cost: "$5" },
+    ] }],
+  };
+  const compact = {
+    ...summary, theme: "Food", insights: [["Getting around", "Take the subway.", "transport"]],
+    stops: [
+      [1, "Mangwon Market", "09:00 AM", "morning", "1 hour", "$10"],
+      [2, "Seongsu Roastery", "01:00 PM", "afternoon", "30 min", "$5"],
+    ],
+  };
+  const parse = (answer: unknown) => parseAndSanitizeItinerary(JSON.stringify(answer), "openai", seoul, "Seoul");
+
+  it("restores every field before the existing name, number and tip checks", () => {
+    const expected = parseAndSanitizeItinerary(JSON.stringify(full), "openai", seoul);
+    expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(full).length);
+    expect(parse(compact)).toEqual(expected);
+    expect(parse(full)).toEqual(expected);
+    const slipped = structuredClone(compact);
+    slipped.stops[0][0] = 2;
+    expect(parse(slipped)).toEqual(expected);
+    expect(() => parseAndSanitizeItinerary(JSON.stringify(compact), "openai", seoul)).toThrow();
+  });
+
+  it("rejects incomplete or misplaced fields, empty days and advice masquerading as a place", () => {
+    expect(() => parse({ ...compact, stops: [] })).toThrow();
+    expect(() => parse({ ...compact, stops: [compact.stops[0].slice(0, -1)] })).toThrow();
+    expect(() => parse({ ...compact, insights: [["local", "Cash tip"]] })).toThrow();
+    expect(() => parse({ ...compact, stops: [[1, "Local Tip", "09:00 AM", "morning", "1 hour", "$10"]] })).toThrow();
+  });
+});
