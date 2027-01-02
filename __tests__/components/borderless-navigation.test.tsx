@@ -19,6 +19,16 @@ describe('borderless navigation state',()=>{
   localStorage.setItem('localley:account-hint','1');render(<Navbar/>);expect(screen.getByRole('status',{name:'Checking account'})).not.toBeNull();
   expect(screen.queryByRole('link',{name:'Sign in'})).toBeNull();expect(screen.queryByRole('button',{name:'Account menu'})).toBeNull();
  });
+ it('mounts the phone menu without a lazy React part, which would wait 300 ms after its empty fallback',async()=>{
+  const source=readFileSync('components/layout/navbar.tsx','utf8');expect(source).not.toMatch(/dynamic\(\(\) => loadDrawer/);
+  render(<Navbar/>);const button=screen.getByRole('button',{name:'Open menu'});
+  await import('@/components/layout/navbar-drawer');
+  fireEvent.click(button);expect(button.getAttribute('aria-expanded')).toBe('true');
+  const menu=await screen.findByRole('dialog',{name:'Explore Localley'});
+  expect(within(menu).getByRole('link',{name:'Templates'}).getAttribute('href')).toBe('/templates');
+  fireEvent.click(within(menu).getByRole('button',{name:'Close'}));await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
+  expect(button.getAttribute('aria-expanded')).toBe('false');fireEvent.click(button);expect(await screen.findByRole('dialog')).not.toBeNull();
+ });
  it('a new visitor sees Sign in and Join free before the session returns (Push BE1)',()=>{
   state.pathname='/pricing';render(<Navbar/>);expect(screen.queryByRole('status',{name:'Checking account'})).toBeNull();
   expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/sign-in?redirect_url=%2Fpricing');expect(screen.getByRole('link',{name:'Join free'}).getAttribute('href')).toBe('/sign-up?redirect_url=%2Fpricing');
