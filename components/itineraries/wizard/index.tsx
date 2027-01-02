@@ -13,15 +13,9 @@ import { PlannerCitiesContext } from "./planner-cities-context";
 import type { PlannerCity } from "@/lib/cities-catalog";
 import { WizardProgress } from "./wizard-progress";
 import { StepDestination } from "./step-destination";
+import { LaterStep, preloadStep } from "./later-step";
 
-// The city picker is the first screen. Load the later steps and the wait screen when displayed.
-function LoadingTripOptions() {
-  return <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Loading trip options…</p>;
-}
-
-const StepDuration = dynamic(() => import("./step-duration").then((m) => m.StepDuration), { loading: LoadingTripOptions });
-const StepInterests = dynamic(() => import("./step-interests").then((m) => m.StepInterests), { loading: LoadingTripOptions });
-const StepPreferences = dynamic(() => import("./step-preferences").then((m) => m.StepPreferences), { loading: LoadingTripOptions });
+// The city picker is the first screen. Load the wait screen when displayed (the later steps: later-step.tsx).
 const GeneratingScreen = dynamic(() => import("./generating-screen").then((m) => m.GeneratingScreen), {
   loading: () => <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Preparing your trip…</p>,
 });
@@ -199,6 +193,11 @@ function WizardContent({
     stepScrollRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [currentStep]);
 
+  // Past the city step the visitor goes on to the next one, so its file is there before the tap. On the city step it
+  // waits for the first touch or focus: a page load must not fetch it, and many visitors plan without these steps.
+  const preloadNext = () => preloadStep(currentStep + 1);
+  useEffect(() => { if (currentStep > 0) preloadStep(currentStep + 1); }, [currentStep]);
+
   const runGenerate = async (input: WizardData) => {
     setRequestPending(true);
     try {
@@ -280,9 +279,9 @@ function WizardContent({
       continueLabel={quickStart ? CITY_CONTINUE_LABEL : "Continue"}
       signedIn={Boolean(isSignedIn)}
     />,
-    <StepDuration key="duration" />,
-    <StepInterests key="interests" />,
-    <StepPreferences key="preferences" />,
+    <LaterStep key="duration" index={1} />,
+    <LaterStep key="interests" index={2} />,
+    <LaterStep key="preferences" index={3} />,
   ];
 
   if (isGenerating) {
@@ -293,7 +292,7 @@ function WizardContent({
   // never moves while the city list replaces its skeleton (live CLS 0.12-0.17 when it was in
   // the flow); the step area keeps room for it.
   return (
-    <div className="flex min-w-0 flex-col" data-planner-step={currentStep}>
+    <div className="flex min-w-0 flex-col" data-planner-step={currentStep} onPointerDown={preloadNext} onFocus={preloadNext}>
       <WizardProgress />
 
       {templateApplied && !compactTemplateFooter && (

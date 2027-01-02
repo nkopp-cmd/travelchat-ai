@@ -1,21 +1,25 @@
 /**
- * Critical CSS for spot detail HTML (Push AL2, spot hero LCP).
+ * Critical CSS for city, planner and spot detail HTML (Push AL2, spot hero LCP).
  *
  * Spot pages render per request and are edge-cached for an hour (edge-html-cache.ts). Their three stylesheets
  * blocked the first paint: the hero photo arrived in 180 ms, LCP still waited on the 25 KB gzip global sheet.
- * The build writes the critical rules of the spot template per stylesheet (scripts/cf-static-public-html.mjs,
+ * The build writes the critical rules of the page template per stylesheet (scripts/cf-static-public-html.mjs,
  * SPOT_CRITICAL_CSS_ASSET); on an edge-cache miss the Worker inlines them and loads the full sheets async, the same
  * shape as the static home page. The cached copy carries the result, so a HIT costs nothing extra.
  *
  * Safe by default: any mismatch (other sheets, already async links, no </head>) leaves the HTML unchanged.
  */
-import { deferChunkScripts, SPOT_HERO, SPOT_TEXT } from "../../scripts/cf-defer-scripts.mjs";
+import { deferChunkScripts, prioritizePosterOverIcons, SPOT_HERO, SPOT_TEXT } from "../../scripts/cf-defer-scripts.mjs";
 
+export const CITY_CRITICAL_CSS_PATH = "/_localley/critical-city.json";
+export const PLANNER_CRITICAL_CSS_PATH = "/_localley/critical-planner.json";
 export const SPOT_CRITICAL_CSS_PATH = "/_localley/critical-spot.json";
 
 export interface CriticalCss {
-  /** stylesheet href -> critical rules of the spot template from that sheet */
+  /** stylesheet href -> critical rules of the page template from that sheet */
   css: Record<string, string>;
+  iconBase64?: string;
+  sprite?: { href: string; source: string };
 }
 
 const STYLESHEET_LINK = /<link\b[^>]*\brel="stylesheet"[^>]*>/g;
@@ -23,7 +27,11 @@ const hrefOf = (tag: string) => /\bhref="([^"]+)"/.exec(tag)?.[1] ?? null;
 
 export function isCriticalCss(value: unknown): value is CriticalCss {
   if (!value || typeof value !== "object") return false;
-  const css = (value as { css?: unknown }).css;
+  const { css, sprite, iconBase64 } = value as Partial<CriticalCss>;
+  if (iconBase64 !== undefined && (typeof iconBase64 !== "string" || !/^[a-zA-Z0-9+/]+=*$/.test(iconBase64))) return false;
+  if (sprite !== undefined && (!sprite || typeof sprite.href !== "string"
+    || typeof sprite.source !== "string" || !sprite.source.startsWith('<svg xmlns="http://www.w3.org/2000/svg">')
+    || !sprite.source.trimEnd().endsWith("</svg>") || /<(?!\/?(?:svg|symbol|path)\b|!--)|\son\w+\s*=/i.test(sprite.source))) return false;
   return !!css && typeof css === "object"
     && Object.values(css).every((rules) => typeof rules === "string" && !/<\/style/i.test(rules));
 }
@@ -54,15 +62,33 @@ export function applyCriticalCss(html: string, critical: CriticalCss): string | 
  * has painted (scripts/cf-defer-scripts.mjs, the same loader as "/"). Only when critical CSS applied (the sheets are
  * then async); any failure keeps the critical-CSS HTML.
  */
-export function deferSpotChunks(html: string | null): string | null {
+export function deferSpotChunks(html: string | null, assets?: CriticalCss): string | null {
   if (html === null) return null;
   try {
     // A photo spot waits for its hero; a spot without a photo waits for its intro text (Push CI2).
     const hero = deferChunkScripts(html, SPOT_HERO);
-    return hero !== html ? hero : deferChunkScripts(html, SPOT_TEXT);
+    if (hero === html) return deferChunkScripts(html, SPOT_TEXT);
+    const inline = inlineSpotIcons(hero, assets?.sprite);
+    return assets?.iconBase64 ? prioritizePosterOverIcons(inline, assets.iconBase64) : inline;
   } catch {
     return html;
   }
+}
+
+// Only the photo loader restores these references before hydration. Never
+// substitute unknown symbols or a sprite from a different build.
+function inlineSpotIcons(html: string, sprite: CriticalCss["sprite"]): string {
+  const loader = "<script>(function(){var S=";
+  if (!sprite || !/^\/icons\/sprite-[a-f0-9]+\.svg$/.test(sprite.href) || !html.includes(loader)) return html;
+  const prefix = `<use href="${sprite.href}#`;
+  if (!html.includes(prefix)) return html;
+  const ids = new Set(html.split(prefix).slice(1).map(part => part.split('"', 1)[0]));
+  const symbols = sprite.source.replace(/<symbol id="([^"]+)"[\s\S]*?<\/symbol>/g,
+    (symbol, id) => ids.delete(id) ? symbol : "");
+  if (ids.size) return html;
+  const inline = symbols.replace("<svg ", `<svg data-spot-icons="${sprite.href}" aria-hidden="true" style="display:none" `);
+  return html.replaceAll(prefix, '<use data-spot-icon="" href="#')
+    .replace(loader, () => inline + loader);
 }
 
 interface AssetFetcher {
@@ -71,17 +97,22 @@ interface AssetFetcher {
 
 // The finished value only, never the promise: a promise belongs to the request that started it, and when that visitor
 // leaves early every other request that waits on it answers 500.
-let loaded: CriticalCss | undefined;
+const loaded = new Map<string, CriticalCss>();
 
 /** Reads the build's critical CSS from the static assets once per isolate (a failed read retries on the next miss). */
-export async function loadCriticalCss(assets: AssetFetcher | undefined): Promise<CriticalCss | null> {
+export async function loadCriticalCss(
+  assets: AssetFetcher | undefined,
+  path: typeof SPOT_CRITICAL_CSS_PATH | typeof PLANNER_CRITICAL_CSS_PATH | typeof CITY_CRITICAL_CSS_PATH = SPOT_CRITICAL_CSS_PATH,
+): Promise<CriticalCss | null> {
   if (!assets) return null;
-  if (loaded) return loaded;
+  const cached = loaded.get(path);
+  if (cached) return cached;
   try {
-    const response = await assets.fetch(new Request(`https://assets.local${SPOT_CRITICAL_CSS_PATH}`));
+    const response = await assets.fetch(new Request(`https://assets.local${path}`));
     const body: unknown = response.ok ? await response.json() : null;
-    if (isCriticalCss(body)) loaded = body;
-    return loaded ?? null;
+    if (!isCriticalCss(body)) return null;
+    loaded.set(path, body);
+    return body;
   } catch {
     return null;
   }
@@ -103,12 +134,14 @@ export function withoutSheetPreloads(link: string, critical: CriticalCss): strin
 }
 
 /** Response with critical CSS applied; the original bytes when the build has none or the page does not match. */
-export async function withCriticalCss(response: Response, critical: CriticalCss | null): Promise<Response> {
+export async function withCriticalCss(response: Response, critical: CriticalCss | null, page: "spot" | "city" | "planner" = "spot"): Promise<Response> {
   if (!critical) return response;
   const html = await response.text();
   const headers = new Headers(response.headers);
   headers.delete("content-length");
-  const rewritten = deferSpotChunks(applyCriticalCss(html, critical));
+  // A city listing can contain a high-priority photo below the fold. It is not a spot hero.
+  const styled = applyCriticalCss(html, critical);
+  const rewritten = page === "spot" ? deferSpotChunks(styled, critical) : styled;
   const link = headers.get("link");
   if (rewritten !== null && link) {
     const kept = withoutSheetPreloads(link, critical);

@@ -36,6 +36,25 @@ describe("static entry documents", () => {
       expect(link.getAttribute("href")).toBe(signUpGateHref(path));
     });
 
+  it.each([true, false])("restores home metadata before React (paint first: %s)", painted => {
+    document.head.innerHTML = `<link data-entry-manifest href="/manifest.json">
+      <link rel="icon" data-entry-icon="/favicon.ico?v=1" href="data:image/x-icon;base64,AA==">`;
+    document.body.innerHTML = '<header data-app-chrome><button type="button">Menu</button></header>';
+    startEntry(files);
+    expect(document.querySelector('link[rel="manifest"]')).toBeNull();
+    if (painted) {
+      window.dispatchEvent(new Event("localley:entry-painted"));
+      expect(document.querySelector('link[rel="manifest"]')).toBeTruthy();
+      expect(scripts()).toEqual([]);
+    }
+    document.querySelector("button")!.click();
+    window.dispatchEvent(new Event("localley:entry-painted"));
+    expect(document.querySelectorAll('link[rel="manifest"][href="/manifest.json"]')).toHaveLength(1);
+    expect(document.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe("/favicon.ico?v=1");
+    expect(document.querySelector("[data-entry-manifest],[data-entry-icon]")).toBeNull();
+    expect(scripts()).toEqual(files);
+  });
+
   it("exposes the native navigation when a chunk fails on the first tap", () => {
     document.head.innerHTML = '<style id="entry-menu-fallback"></style>';
     const fallback = document.querySelector("style")!;

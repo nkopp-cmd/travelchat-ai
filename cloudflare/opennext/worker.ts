@@ -16,7 +16,7 @@ import { default as handler } from "../../.open-next/worker.js";
 import { EDGE_STALE_SECONDS, edgeTtlSeconds, serveWithEdgeCache } from "./edge-html-cache";
 import { finishStartedWork } from "./finish-started-work";
 import { serveFlight, withSplitFlight } from "./flight-split";
-import { loadCriticalCss, withCriticalCss } from "./critical-css";
+import { CITY_CRITICAL_CSS_PATH, loadCriticalCss, PLANNER_CRITICAL_CSS_PATH, withCriticalCss } from "./critical-css";
 import { withHostRobots } from "./robots-host";
 import { dropSharedPage, type SharedPagesEnv, writeSharedPage } from "./shared-pages";
 import { withAppVersion } from "./shared-trip";
@@ -56,8 +56,14 @@ const worker = {
       cache,
       (promise) => ctx.waitUntil(promise),
       (forwarded) => finishStartedWork(forwarded, handler.fetch(forwarded, env, ctx), (promise) => ctx.waitUntil(promise)),
-      async (response) => withSplitFlight(await withCriticalCss(response, await loadCriticalCss(env.ASSETS)), cache,
-        new URL(request.url).origin, SPOT_FLIGHT_LIFETIME_SECONDS),
+      async (response, page) => {
+        if (page !== "spot") {
+          const path = page === "city" ? CITY_CRITICAL_CSS_PATH : PLANNER_CRITICAL_CSS_PATH;
+          return withCriticalCss(response, await loadCriticalCss(env.ASSETS, path), page);
+        }
+        return withSplitFlight(await withCriticalCss(response, await loadCriticalCss(env.ASSETS)), cache,
+          new URL(request.url).origin, SPOT_FLIGHT_LIFETIME_SECONDS);
+      },
       Date.now,
       versionId && env.SHARED_PAGES === "on" ? {
         stored: (page, entry) => writeSharedPage(page, entry, versionId, env, cache),

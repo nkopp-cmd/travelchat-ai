@@ -48,6 +48,8 @@ describe("recordPaidInvoice", () => {
   it("never throws: no database, a missing table or a refused row only log", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const row = paidInvoiceRow(invoice(), "user_od4", null);
+    const failed: InvoiceDb = { prepare: () => ({ bind() { return this; }, run: async () => ({ success: false }) }) };
+    expect(await recordPaidInvoice(failed, row)).toBe(false);
     expect(await recordPaidInvoice(null, row)).toBe(false);
     expect(await recordPaidInvoice(new D1Sqlite() as unknown as InvoiceDb, row)).toBe(false);
     expect(await recordPaidInvoice(d1 as unknown as InvoiceDb, null)).toBe(false);

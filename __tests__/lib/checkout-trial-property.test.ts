@@ -1,3 +1,7 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { D1Sqlite } from "../helpers/d1-sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import { checkoutTrialDays, PRO_TRIAL_DAYS } from "@/lib/subscription";
@@ -25,14 +29,20 @@ describe("checkout trial days (property)", () => {
   });
 
   it("the Stripe session carries a trial only when the tier allows it and Stripe shows no canceled plan", async () => {
-    await fc.assert(fc.asyncProperty(tier, interval, row, terminal, async (t, cycle, existing, history) => {
-      m.create.mockClear();
-      m.list.mockResolvedValue({ data: history.map(status => ({ status })), has_more: false });
-      await create({ customerId: "cus", clerkUserId: "u", priceId: `price_${t}_${cycle}`, successUrl: "https://www.localley.io/s",
-        cancelUrl: "https://www.localley.io/p", trialDays: checkoutTrialDays(t, existing) });
-      const trial = m.create.mock.calls[0][0].subscription_data.trial_period_days;
-      const allowed = t === "pro" && !existing?.stripe_subscription_id && !history.includes("canceled");
-      expect(trial).toBe(allowed ? PRO_TRIAL_DAYS : undefined);
-    }), { numRuns: 200 });
+    const db = new D1Sqlite();
+    db.sqlite.exec(readFileSync(path.resolve(__dirname, "../../migrations/app-preview/0056_subscription_checkouts.sql"), "utf8"));
+    const context = Symbol.for("__cloudflare-context__");
+    (globalThis as Record<symbol, unknown>)[context] = { env: { APP_DB: db } };
+    try {
+      await fc.assert(fc.asyncProperty(tier, interval, row, terminal, async (t, cycle, existing, history) => {
+        m.create.mockClear();
+        m.list.mockResolvedValue({ data: history.map(status => ({ status })), has_more: false });
+        await create({ customerId: crypto.randomUUID(), clerkUserId: "u", priceId: `price_${t}_${cycle}`, successUrl: "https://www.localley.io/s",
+          cancelUrl: "https://www.localley.io/p", trialDays: checkoutTrialDays(t, existing) });
+        const trial = m.create.mock.calls[0][0].subscription_data.trial_period_days;
+        const allowed = t === "pro" && !existing?.stripe_subscription_id && !history.includes("canceled");
+        expect(trial).toBe(allowed ? PRO_TRIAL_DAYS : undefined);
+      }), { numRuns: 200 });
+    } finally { delete (globalThis as Record<symbol, unknown>)[context]; db.sqlite.close(); }
   });
 });

@@ -156,12 +156,36 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
       return Errors.validationError(errors || "Invalid request body");
     }
 
+    const { city, days, interests, budget, localnessLevel, pace, groupType, templatePrompt, spotId } = validation.data;
+
+    // Validate city is supported
+    const cityValidation = validateCityForItinerary(city);
+    if (!cityValidation.valid) {
+      logRejectedInput("single", [{ path: ["city"], code: "unsupported_city" }]);
+      outcome.reason = "invalid_input";
+      return Errors.validationError(cityValidation.error!);
+    }
+    const cityConfig = cityValidation.city!;
+    outcome.city = cityConfig.slug;
+    const normalizedCity = cityConfig.name;
+
+    // The reads of this request that do not depend on each other run side by side; every write waits for its check.
+    const planInput = { city: normalizedCity, days, interests, budget, localnessLevel, pace, groupType, templatePrompt, spotId };
+    const planCache = async () => {
+      const kv = previewDraftKv();
+      const key = kv ? await planCacheKey(planInput) : null;
+      return { kv, key, plan: key ? await readCachedPlan(key, days, kv) : null };
+    };
+    let planRead: ReturnType<typeof planCache> | null = isAnonymous ? planCache() : null;
+
     // Load tier without consuming quota while candidate coverage is validated.
     let refused: NextResponse | null = null;
     if (!isAnonymous) {
       tier = await getUserTier(userId!);
       outcome.tier = tier === "free" ? "free" : "paid";
-      const allowance = await checkUsageLimit(userId!, "itineraries_created", tier);
+      const allowanceRead = checkUsageLimit(userId!, "itineraries_created", tier);
+      if (tier === "free") planRead = planCache();
+      const allowance = await allowanceRead;
       if (!allowance.allowed) {
         refused = Errors.limitExceeded(
           "itineraries",
@@ -176,21 +200,10 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
       }
     }
 
-    const { city, days, interests, budget, localnessLevel, pace, groupType, templatePrompt, spotId } = validation.data;
-
-    // Validate city is supported
-    const cityValidation = validateCityForItinerary(city);
-    if (!cityValidation.valid) {
-      logRejectedInput("single", [{ path: ["city"], code: "unsupported_city" }]);
-      outcome.reason = "invalid_input";
-      return Errors.validationError(cityValidation.error!);
-    }
-    const cityConfig = cityValidation.city!;
-    outcome.city = cityConfig.slug;
-    const normalizedCity = cityConfig.name;
-
     // Signed-in plans spend one of the month's trips, also when the plan comes from the cache.
     let quotaSpent = false;
+    // KV notes about this plan (they never throw): they run beside the next step and end before the answer leaves.
+    const planNotes: Promise<void>[] = [];
     const consumeQuota = async () => {
       if (isAnonymous || quotaSpent) return null;
       quotaSpent = true;
@@ -208,7 +221,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
         );
       }
       tripTaken = { userId: userId!, at };
-      if (tier === "free" && planKey) await noteSpentPlan(userId!, planKey, planKv);
+      if (tier === "free" && planKey) planNotes.push(noteSpentPlan(userId!, planKey, planKv));
       return null;
     };
 
@@ -220,7 +233,10 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
     ) => {
       const itinerary = { id: savedId, ...itineraryData, city: normalizedCity, days };
       // Anonymous and free plans open as a preview; keep a server copy so the preview page renders it in HTML.
-      const preview = isAnonymous || tier === "free" ? await keepServerDraft(itinerary) : null;
+      const [preview] = await Promise.all([
+        isAnonymous || tier === "free" ? keepServerDraft(itinerary) : null,
+        ...planNotes,
+      ]);
       const response = NextResponse.json({
         success: true,
         isAnonymous,
@@ -261,9 +277,7 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
 
     // Push BL1: the same anonymous/free inputs return the plan kept from an earlier request (lib/trips/plan-cache.ts),
     // skipping the spot query and the 10-30 s model call. Paid tiers always generate (AI images, saved row).
-    const planKv = isAnonymous || tier === "free" ? previewDraftKv() : null;
-    const planInput = { city: normalizedCity, days, interests, budget, localnessLevel, pace, groupType, templatePrompt, spotId };
-    const planKey = planKv ? await planCacheKey(planInput) : null;
+    const { kv: planKv, key: planKey, plan: cachedPlan } = planRead ? await planRead : { kv: null, key: null, plan: null };
     const cachedResponse = (plan: CachedPlan) => {
       outcome.provider = plan.provider;
       return previewResponse(structuredClone(plan.itineraryData), undefined, {
@@ -287,7 +301,6 @@ async function generate(req: NextRequest, outcome: GenerateOutcome) {
       return cachedResponse(spent);
     };
     if (refused) return await spentPlanOr(refused);
-    const cachedPlan = planKey ? await readCachedPlan(planKey, days, planKv) : null;
     if (planKv) outcome.cache = cachedPlan ? "hit" : "miss";
     if (cachedPlan) {
       const quotaDeniedForCache = await consumeQuota();
@@ -457,7 +470,7 @@ Respect the pace, keep each day geographically coherent, avoid repeated categori
 
     itineraryData.dailyPlans = dailyPlansWithImages;
     if (planKey && planKv && (isAnonymous || tier === "free")) {
-      await writeCachedPlan(planKey, { itineraryData, provider: aiProvider, model: aiModel }, planKv, { preset: isPresetPlanInput(planInput) });
+      planNotes.push(writeCachedPlan(planKey, { itineraryData, provider: aiProvider, model: aiModel }, planKv, { preset: isPresetPlanInput(planInput) }));
     }
 
     let savedItinerary = null;

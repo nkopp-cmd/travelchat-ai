@@ -1,8 +1,8 @@
 /**
  * Push OD4: one D1 row per paid Stripe subscription invoice (migrations/app-preview/0054), so the business probe can
  * report exact revenue, previous-30-day revenue and repeat payers. Written by the signed webhook only, after the
- * subscription write. INSERT OR IGNORE on the invoice id: invoice.paid and invoice.payment_succeeded for the same
- * invoice, and every Stripe retry, keep one row. This record never decides access, so a failure only logs.
+ * subscription write. ON CONFLICT on the invoice id: invoice.paid and invoice.payment_succeeded for the same
+ * invoice, and every Stripe retry, keep one row. The webhook requests redelivery on failure without revoking access.
  */
 import type Stripe from "stripe";
 
@@ -58,10 +58,13 @@ export async function recordPaidInvoice(db: InvoiceDb | null, row: PaidInvoiceRo
   if (!row) return false;
   if (!db) { console.error(`[billing] invoice_record_skipped_no_db ${row.id}`); return false; }
   try {
-    await db.prepare(
-      `INSERT OR IGNORE INTO billing_invoices (id, owner_id, subscription_id, amount_paid, currency, livemode, paid_at, recorded_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    const result = await db.prepare(
+      `INSERT INTO billing_invoices (id, owner_id, subscription_id, amount_paid, currency, livemode, paid_at, recorded_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
     ).bind(row.id, row.ownerId, row.subscriptionId, row.amountPaid, row.currency, row.livemode, row.paidAt, now).run();
+    if (result && typeof result === "object" && "success" in result && result.success === false) {
+      throw new Error("Invoice insert failed");
+    }
     return true;
   } catch {
     console.error(`[billing] invoice_record_failed ${row.id}`);
