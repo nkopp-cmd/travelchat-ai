@@ -171,6 +171,23 @@ describe("POST /api/itineraries/generate plan cache", () => {
     expect(checkAndIncrementUsage).toHaveBeenCalledTimes(2);
   });
 
+  it("reads the stored plan beside the trip count, and takes no trip before the count is checked", async () => {
+    state.userId = "user-free";
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    let answer!: (value: Awaited<ReturnType<typeof checkUsageLimit>>) => void;
+    vi.mocked(checkUsageLimit).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    const { POST } = await import("@/app/api/itineraries/generate/route");
+    const response = POST(post({ city: "Seoul", days: 2 }));
+    await vi.waitFor(() => expect(state.kvReads).toBe(1));
+    expect(itinerarySpotPoolQuery).not.toHaveBeenCalled();
+    expect(checkAndIncrementUsage).not.toHaveBeenCalled();
+    answer({ allowed: false, currentUsage: 1, limit: 1, periodResetAt: "2027-02-01" } as Awaited<ReturnType<typeof checkUsageLimit>>);
+    expect((await response).status).toBe(429);
+    info.mockRestore();
+    expect(checkAndIncrementUsage).not.toHaveBeenCalled();
+    expect(generateItineraryTextWithFallback).not.toHaveBeenCalled();
+  });
+
   it("never reads or writes the cache for a paid tier", async () => {
     state.userId = "user-pro";
     state.tier = "pro";
