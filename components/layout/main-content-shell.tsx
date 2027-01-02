@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { markStarted } from "@/components/layout/first-load";
 import { isMobileBottomNavHidden } from "@/lib/layout/mobile-chrome";
+import { watchPageWait } from "@/lib/page-wait";
 
 interface MainContentShellProps {
   children: React.ReactNode;
@@ -9,6 +12,10 @@ interface MainContentShellProps {
 
 export function MainContentShell({ children }: MainContentShellProps) {
   const pathname = usePathname();
+  useEffect(() => {
+    markStarted();
+    watchPageWait();
+  }, []);
   const reserveBottomNavSpace = !isMobileBottomNavHidden(pathname);
 
   return (

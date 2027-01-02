@@ -1469,3 +1469,7 @@ body:has(.beauty-sub input[value="services"]:checked) [data-beauty-group]:not([d
 body:has(.beauty-sub input[value="cosmetics"]:checked) [data-beauty-group]:not([data-beauty-group="cosmetics"]) {
   display: none;
 }
+
+/* The next page is on its way (lib/page-wait.ts). Nothing shows on a normal wait; the fade always ends by itself. */
+@keyframes page-wait { 5%, 95% { opacity: 0.45; } }
+html[data-wait] main { animation: page-wait 6s 0.25s; }
