@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -71,6 +72,21 @@ const currentFilters: SpotsFilterState = {
 
 describe("spots scroll layout", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("links from the city header to the server-rendered results before the city filters", () => {
+    const hub = readFileSync("app/spots/page.tsx", "utf8");
+    const header = hub.slice(hub.indexOf('data-testid="hub-plan-trip"'), hub.indexOf("<CityQuickFilters "));
+    const target = header.match(/<a href="(#[\w-]+)"[^>]*>\s*See spots in \{hub.city.name\}/)?.[1];
+    expect(target).toBe("#spot-results");
+    const html = renderToString(
+      <SpotsExplorer initialSpots={[]} spotCount={1} totalCount={1} currentPage={1} pageSize={24}
+        hasMore={false} filterOptions={filterOptions} currentFilters={currentFilters} cards={null} />,
+    );
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    expect(container.querySelectorAll(target!)).toHaveLength(1);
+    expect(container.querySelector(target!)?.textContent).toContain("1 spot");
+  });
 
   it("enables search, filters and view controls only after hydration", () => {
     const explorer = (
