@@ -19,9 +19,10 @@ const NavbarAccount = dynamic(() => import("@/components/layout/navbar-account")
 });
 
 const loadDrawer = () => import("@/components/layout/navbar-drawer");
-const preloadDrawer = () => { void loadDrawer(); };
-// The mobile drawer (Radix Dialog) loads on first intent, not with every page.
-const NavbarDrawer = dynamic(() => loadDrawer().then((module) => module.NavbarDrawer), { ssr: false });
+const preloadDrawer = () => { loadDrawer().catch(() => { /* The tap tries again. */ }); };
+// The mobile drawer (Radix Dialog) loads on first intent, not with every page. It is kept in state and not in
+// next/dynamic: React holds a lazy part back for 300 ms after its empty fallback, and the first tap paid for that.
+type DrawerComponent = Awaited<ReturnType<typeof loadDrawer>>["NavbarDrawer"];
 
 
 // Push BE1: the session call takes 0.5-1 s on phones. A browser that never rendered a signed-in header shows
@@ -64,13 +65,17 @@ export function Navbar() {
   const isHidden = !isLanding && scrollDirection === "down";
   const [menuOpen, setMenuOpen] = useState(false);
   // Stays mounted after the first open so Radix can animate the close and restore focus.
-  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [Drawer, setDrawer] = useState<DrawerComponent | null>(null);
+  const openMenu = () => {
+    setMenuOpen(true);
+    if (!Drawer) loadDrawer().then((module) => setDrawer(() => module.NavbarDrawer), () => setMenuOpen(false));
+  };
   const menuButton = useRef<HTMLButtonElement>(null);
   return <header data-app-chrome className={`sticky top-0 z-50 w-full bg-background/95 shadow-surface backdrop-blur-xl transition-transform duration-[var(--ll-motion-short)] motion-reduce:transition-none${isHidden ? " -translate-y-full focus-within:translate-y-0 md:translate-y-0" : ""}`}>
     <div className={`container flex h-[var(--ll-topbar-height)] items-center justify-between gap-3 px-4 ${showDesktopJoin ? "md:gap-1 md:px-1 lg:gap-3 lg:px-4" : ""}`}>
       <div className="flex items-center gap-2">
-        <button type="button" data-slot="button" ref={menuButton} className={`${buttonVariants({ variant: "ghost", size: "icon" })} md:hidden`} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} onPointerEnter={preloadDrawer} onFocus={preloadDrawer} onTouchStart={preloadDrawer} onClick={() => { setDrawerMounted(true); setMenuOpen(true); }}><Menu className="size-5" /></button>
-        {drawerMounted && <NavbarDrawer open={menuOpen} onOpenChange={setMenuOpen} returnFocusTo={menuButton} pathname={pathname} isLanding={isLanding} />}
+        <button type="button" data-slot="button" ref={menuButton} className={`${buttonVariants({ variant: "ghost", size: "icon" })} md:hidden`} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} onPointerEnter={preloadDrawer} onFocus={preloadDrawer} onTouchStart={preloadDrawer} onClick={openMenu}><Menu className="size-5" /></button>
+        {Drawer && <Drawer open={menuOpen} onOpenChange={setMenuOpen} returnFocusTo={menuButton} pathname={pathname} isLanding={isLanding} />}
         <Logo size="md" isLanding={isLanding} />
       </div>
       <nav aria-label="Main pages" className="hidden items-center gap-1 md:flex">{routes.map(route => {
