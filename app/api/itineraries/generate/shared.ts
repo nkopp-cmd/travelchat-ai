@@ -142,8 +142,9 @@ const oneDayAnswer = z.object({
   insights: z.array(z.tuple([z.string(), z.string(), z.enum(["local", "transport", "insight"])])),
   theme: z.string(),
   stops: z.array(z.tuple([
-    z.number().int().positive(), z.string().min(1), z.string(), z.enum(["morning", "afternoon", "evening"]),
-    z.string(), z.string(),
+    // The patterns catch swapped columns: a clock time, a length of time, a price.
+    z.number().int().positive(), z.string().min(1), z.string().regex(/^\d{1,2}:\d{2}/), z.enum(["morning", "afternoon", "evening"]),
+    z.string().regex(/\d.*(h|m)/i), z.string().regex(/\d|free/i),
   ])),
 });
 
